@@ -1,5 +1,6 @@
 // リリースまでの残課題：タイムラインとカードの切り替え。割合や点数は出さない
 import { t } from './i18n.js'
+import { hasMixedIssues, issueSelectHtml, issueTagHtml, issuesOfItem, selectIssue, selectedIssue } from './issues.js'
 import { chip, day, isApproved, esc, fullDate, getWho, isMine, kindLabel, lateColor, shortDate, isDoneStatus, whoFilterChip, judgeBadge, personChips } from './util.js'
 
 // つながりを辿るボタンの印（「つながりを辿る」の画面と同じ形）
@@ -165,11 +166,11 @@ function ruleStatus(state, rule) {
     }
     return chip('wait', a ? `${esc(t(APPROVAL_STATUS_NAMES[a.status] ?? a.status))} ${esc(a.who)} · ${esc(a.when)}` : esc(t('Pending approval'))) + fixHtml(pending?.fix)
   }
-  const leaks = state.leaks.filter(l => l.rule === rule.id)
+  const leaks = leaksOf(state, rule)
   if (!leaks.length) return chip('ok', esc(t('No gaps')))
   // 1 つのルールに漏れが数百あっても読めるよう、最初は 3 件だけ。残りはその場で開く
   const limit = expandedRules.has(rule.id) ? leaks.length : LEAKS_PER_RULE
-  const rows = leaks.slice(0, limit).map(l => `<div class="hole-row"><span class="leak-id" title="${esc(t('Gap name (rule·row)'))}">${esc(l.rule)}·${esc(l.itemId)}</span><span>${esc(l.message)}${fixHtml(l.fix, l)}</span><a class="btn-ghost btn-trace" href="#trace" data-trace="${esc(l.itemId)}">${ICON_TRACE}<span>${esc(t('Trace it'))}</span></a></div>`).join('')
+  const rows = leaks.slice(0, limit).map(l => `<div class="hole-row"><span class="leak-id" title="${esc(t('Gap name (rule·row)'))}">${esc(l.rule)}·${esc(l.itemId)}</span><span>${issueTagsHtml(state, l.itemId)}${esc(l.message)}${fixHtml(l.fix, l)}</span><a class="btn-ghost btn-trace" href="#trace" data-trace="${esc(l.itemId)}">${ICON_TRACE}<span>${esc(t('Trace it'))}</span></a></div>`).join('')
   const more = leaks.length > limit ? `<button type="button" class="btn-ghost leaks-more" data-expand="${esc(rule.id)}">${esc(t('Show {n} more', { n: leaks.length - limit }))}</button>` : ''
   return rows + more
 }
@@ -198,7 +199,28 @@ function pendingOf(state, rule) {
  */
 function isRemaining(state, rule) {
   if (rule.kind === 'approval') return !isApproved(state, rule.id)
-  return state.leaks.some(l => l.rule === rule.id)
+  return leaksOf(state, rule).length > 0
+}
+
+/**
+ * そのルールの漏れ。課題で絞っているときは、その課題の行の漏れだけ
+ * （どの課題の行かは、漏れた行から refs をたどって決める）
+ * @param {ProjectState} state
+ * @param {Rule} rule
+ */
+function leaksOf(state, rule) {
+  const issue = hasMixedIssues(state.tasks) ? selectedIssue() : 'all'
+  return state.leaks.filter(l => l.rule === rule.id && (issue === 'all' || issuesOfItem(state, l.itemId).includes(issue)))
+}
+
+/**
+ * 漏れの行に添える課題（課題の違う行が混ざる案件だけ。課題の無い行には付けない）
+ * @param {ProjectState} state
+ * @param {string} itemId
+ */
+function issueTagsHtml(state, itemId) {
+  if (!hasMixedIssues(state.tasks)) return ''
+  return issuesOfItem(state, itemId).filter(id => id !== '-').map(id => issueTagHtml(state, id)).join('')
 }
 
 
@@ -243,6 +265,7 @@ export function renderGates(view, state, onTrace, phaseId) {
       <h2>${esc(gate.phase.name)} <span class="count-badge" title="${esc(t('Remaining rules: {n} of {total}', { n: remaining.length, total: allRules.length }))}">${esc(t('{n} left of {total}', { n: remaining.length, total: allRules.length }))}</span></h2>
       <span class="gate-filters">
         ${whoFilterChip()}
+        ${hasMixedIssues(state.tasks) ? issueSelectHtml(state, 'gate-issue') : ''}
         <label class="switch"><input type="checkbox" id="show-satisfied" ${showSatisfied ? 'checked' : ''}><span class="switch-track" aria-hidden="true"></span><span>${esc(t('Also show rules that are met'))}</span></label>
       </span>
     </div>
@@ -255,6 +278,8 @@ export function renderGates(view, state, onTrace, phaseId) {
   const rerender = () => renderGates(view, state, onTrace)
   const satisfiedBox = /** @type {HTMLInputElement | null} */ (view.querySelector('#show-satisfied'))
   satisfiedBox?.addEventListener('change', () => { showSatisfied = satisfiedBox.checked; rulesShown = RULES_PAGE; rerender() })
+  const issueSelect = /** @type {HTMLSelectElement | null} */ (view.querySelector('#gate-issue'))
+  issueSelect?.addEventListener('change', () => { selectIssue(issueSelect.value); rulesShown = RULES_PAGE; rerender() })
   view.querySelector('#gate-more')?.addEventListener('click', () => { rulesShown += RULES_PAGE; rerender() })
   // 下の data-* は、どれも直前に描いた要素に付けたもの
   const all = (/** @type {string} */ selector) => /** @type {NodeListOf<HTMLElement>} */ (view.querySelectorAll(selector))

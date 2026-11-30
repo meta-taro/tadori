@@ -192,6 +192,8 @@ Lines a person added or edited under "Next workday" on the previous workday (the
 The WBS (`ledger/wbs.tsv`) and the ledger have optional columns.
 - WBS `owner`: the owner. For 2 or more people, separate them (any of ・、, /. You can filter by either name)
 - WBS `issue`: the ID of the issue this work is for (a ledger row). Work for the same issue is merged into one line. Nothing is merged by guessing
+  - When a WBS mixes rows of different issues, the Product screen shows the issues with their task counts under the project heading. Click one to filter by that issue, or use the Issue select. Switch to "By issue" to see a tree of issue → phase → task
+  - On the Remaining work screen, each gap row shows which issue its row belongs to. tadori follows refs up from that row until it reaches the issue row or a WBS task that has an issue. The same Issue select filters it, and the chosen issue is shared by both screens
 - `short` on the ledger's issue row: a short name. The text uses `short`, and the formal name (title) goes in the notes
 
 The day a status changed is read from the WBS git history (the content of each commit). Edits not committed yet count as today's changes.

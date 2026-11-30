@@ -1097,6 +1097,69 @@ test.describe('承認のあとの変更と、一覧に無い状態', () => {
     await expect(note.locator('.status-unknown code')).toHaveText(['W-01', 'W-02'])
     await expect(note).toBeVisible()
   })
+
+  test('WBS に課題の違う行が混ざるときは、課題の一覧と件数を出し、課題で絞り込め、課題 → 工程 → タスクのツリーにも分けられる', async ({ page }) => {
+    const issueOf: Record<string, string> = { 'W-04': 'F-02', 'W-06': 'F-02', 'W-05': 'Q-1', 'W-07': 'Q-1' }
+    await page.route('**/api/state*', async route => {
+      const res = await route.fetch()
+      const state = await res.json() as { tasks: { id: string }[] }
+      const tasks = state.tasks.map(task => (issueOf[task.id] ? { ...task, issue: issueOf[task.id] } : task))
+      await route.fulfill({ response: res, json: { ...state, tasks } })
+    })
+    await page.goto('/#browse')
+    // プロジェクトの見出しの下に、課題ごとの件数（課題の無い行もまとめて数える）
+    const issues = page.locator('.wbs-issues')
+    await expect(issues.locator('[data-issue="F-02"]')).toContainText('延滞中なのに借りられた')
+    await expect(issues.locator('[data-issue="F-02"] .count')).toHaveText('2')
+    await expect(issues.locator('[data-issue="Q-1"] .count')).toHaveText('2')
+    await expect(issues.locator('[data-issue="-"] .count')).toHaveText('7')
+    // 工程ごとの並びでも、どの課題の行かが見分けられる
+    await expect(page.locator('#task-W-04 .task-issue')).toHaveText('F-02')
+    await expect(page.locator('#task-W-01 .task-issue')).toHaveCount(0)
+    // 課題で絞る
+    await page.locator('#wbs-issue').selectOption('F-02')
+    await expect(page.locator('.wbs-task .tid')).toHaveText(['W-04', 'W-06'])
+    // 見出しの課題を押しても同じように絞れる
+    await issues.locator('[data-issue="Q-1"]').click()
+    await expect(page.locator('#wbs-issue')).toHaveValue('Q-1')
+    await expect(page.locator('.wbs-task .tid')).toHaveText(['W-05', 'W-07'])
+    await page.locator('#wbs-issue').selectOption('all')
+    // 課題で分ける：課題 → 工程 → タスク
+    await page.getByRole('button', { name: '課題ごと' }).click()
+    const group = page.locator('.wbs-issue-group[data-issue="F-02"]')
+    await expect(group.locator('> summary')).toContainText('F-02')
+    await expect(group.locator('.wbs-phase')).toHaveCount(2)
+    await expect(group.locator('.wbs-task .tid')).toHaveText(['W-04', 'W-06'])
+    await expect(page.locator('.wbs-issue-group[data-issue="-"] .wbs-task')).toHaveCount(7)
+    // 選んだ分け方は描き直しても残る
+    await page.reload()
+    await expect(page.getByRole('button', { name: '課題ごと' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('残課題でも、漏れの行にどの課題の行かを添え、プロダクトの画面と同じ選び方で課題で絞れる', async ({ page }) => {
+    // 同じ工程に、違う行の漏れが 2 つある所を選び、その 2 行をそれぞれ課題として WBS に付ける
+    const base = await (await page.request.get('/api/state')).json() as { gates: { phase: { id: string }, leaks: { itemId: string }[] }[] }
+    const gate = base.gates.find(g => new Set(g.leaks.map(l => l.itemId)).size >= 2)
+    expect(gate).toBeTruthy()
+    const [a, b] = [...new Set(gate!.leaks.map(l => l.itemId))]
+    const issueOf: Record<string, string> = { 'W-01': a!, 'W-02': b! }
+    await page.route('**/api/state*', async route => {
+      const res = await route.fetch()
+      const state = await res.json() as { tasks: { id: string }[] }
+      const tasks = state.tasks.map(task => (issueOf[task.id] ? { ...task, issue: issueOf[task.id] } : task))
+      await route.fulfill({ response: res, json: { ...state, tasks } })
+    })
+    await page.goto(`/#phases-${gate!.phase.id}`)
+    await page.locator('#gate-issue').selectOption(a!)
+    const rows = page.locator('.hole-row')
+    await expect(rows.first()).toBeVisible()
+    for (const id of await rows.locator('.leak-id').allTextContents()) expect(id.endsWith(`·${a}`)).toBe(true)
+    await expect(rows.first().locator('.task-issue')).toHaveText(a!)
+    // 選んだ課題はプロダクトの画面でもそのまま
+    await page.goto('/#browse')
+    await expect(page.locator('#wbs-issue')).toHaveValue(a!)
+    await expect(page.locator('.wbs-task .tid')).toHaveText(['W-01'])
+  })
 })
 
 test.describe('1 日の進行：課題ごとの要約', () => {
