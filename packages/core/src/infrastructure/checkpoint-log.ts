@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { basename, dirname, isAbsolute, join } from 'node:path'
 import { promisify } from 'node:util'
 import { STAGED_CHECKPOINT } from '../domain/model.js'
 import { t } from '../i18n.js'
@@ -43,6 +43,43 @@ export async function stagedDigest(dir: string): Promise<string | null> {
   return createHash('sha256').update(stdout).digest('hex').slice(0, 16)
 }
 
+export interface StagedTarget {
+  /** 対象の印。stage が空なら null */
+  readonly target: string | null
+  /** 印を決められなかった理由（リポジトリでない・競合が残っている など） */
+  readonly problem?: string
+}
+
+/**
+ * 別のリポジトリ（案件の台帳とは別の、実際に commit するリポジトリ）の stage の印。
+ * 「<リポジトリのフォルダ名>@<git write-tree の値>」にする。write-tree は stage の中身全体で 1 つに決まり、中身が変われば変わるので、
+ * そのリポジトリのフックが commit の直前に同じ値を計算して、記録があるかを突き合わせられる
+ */
+export async function repoStagedTarget(repo: string): Promise<StagedTarget> {
+  const path = repo.trim()
+  if (!isAbsolute(path)) return { target: null, problem: t('Give repo as an absolute path: {repo}', { repo: path }) }
+  let top: string
+  try {
+    top = (await run('git', ['-C', path, 'rev-parse', '--show-toplevel'])).stdout.trim()
+  } catch {
+    // フォルダが無い・git のリポジトリでない。どちらも、渡されたパスを直してもらう
+    return { target: null, problem: t('{repo} is not a git repository', { repo: path }) }
+  }
+  try {
+    await run('git', ['-C', path, 'diff', '--cached', '--quiet'])
+    return { target: null }
+  } catch {
+    // --quiet は差があると 1 で終わる（＝stage してある変更がある）。印を作る
+  }
+  try {
+    const tree = (await run('git', ['-C', path, 'write-tree'])).stdout.trim()
+    return { target: `${basename(top)}@${tree}` }
+  } catch {
+    // 競合が解けていない行が stage にあると write-tree は失敗する
+    return { target: null, problem: t('Could not read the staged change of {repo} (resolve the conflicts first)', { repo: path }) }
+  }
+}
+
 /** その時点のルールセットの版（ルールの TSV の最後の commit。手元で直したままなら +dirty。git でなければ空） */
 export async function rulesetVersion(dir: string): Promise<string> {
   try {
@@ -59,6 +96,8 @@ export interface CheckpointInput {
   readonly at: string
   /** WBS のタスク ID か台帳の ID。コミット前の節目では使わない（stage の印を使う） */
   readonly target?: string
+  /** コミット前の節目で、案件とは別のリポジトリの stage を対象にするとき、そのリポジトリの絶対パス */
+  readonly repo?: string
   readonly who: string
   readonly answers: readonly CheckpointAnswer[]
 }
@@ -77,6 +116,13 @@ const stamp = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.
 
 /** 対象を決める。コミット前は stage の印、ほかは台帳か WBS にある ID でなければ断る */
 async function targetOf(dir: string, input: CheckpointInput, ids: ReadonlySet<string>): Promise<{ target: string; problems: string[] }> {
+  const repo = (input.repo ?? '').trim()
+  if (repo && input.at !== STAGED_CHECKPOINT) return { target: '', problems: [t('repo is only for {at}', { at: STAGED_CHECKPOINT })] }
+  if (repo) {
+    const staged = await repoStagedTarget(repo)
+    if (staged.problem) return { target: '', problems: [staged.problem] }
+    return staged.target ? { target: staged.target, problems: [] } : { target: '', problems: [t('Nothing is staged. Stage the change you are about to commit, then record')] }
+  }
   if (input.at === STAGED_CHECKPOINT) {
     const digest = await stagedDigest(dir)
     return digest ? { target: digest, problems: [] } : { target: '', problems: [t('Nothing is staged. Stage the change you are about to commit, then record')] }

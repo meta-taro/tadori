@@ -26,13 +26,14 @@ export function checkpointTools(options: { projectDir?: string; today?: string }
   }
   const AT = { type: 'string', description: t('Checkpoint ID (e.g. cases-written, before-judge, before-post, before-commit). Omit to list the checkpoints') }
   const TARGET = { type: 'string', description: t('WBS task ID or ledger ID the check is for. For a checkpoint that comes once a day (such as before a regular meeting), the date as YYYY-MM-DD; if it comes more than once a day, the date with a slot such as YYYY-MM-DD-1. Not used for before-commit (the staged change is the target)') }
+  const REPO = { type: 'string', description: t('Only for before-commit: the absolute path of the repository you are about to commit to, when it is not the project folder. The target becomes <folder name of the repository>@<git write-tree of its staged change>') }
   return [
     {
       name: 'checkpoint',
       description: t('At a checkpoint in your work (test cases written, before a verdict, before posting outside, before committing), return the rules that apply there as check items, '
         + 'and whether there is already a record for the target. Check every item by looking, then record the results with checkpoint_record. This is not a human approval.'),
-      inputSchema: { type: 'object', properties: { at: AT, target: TARGET }, additionalProperties: false },
-      run: async args => withDir(async dir => reply(str(args.at) ? await checklistText(dir, { at: str(args.at), target: str(args.target) }, options.today) : await checkpointListText(dir))),
+      inputSchema: { type: 'object', properties: { at: AT, target: TARGET, repo: REPO }, additionalProperties: false },
+      run: async args => withDir(async dir => reply(str(args.at) ? await checklistText(dir, { at: str(args.at), target: str(args.target), repo: str(args.repo) }, options.today) : await checkpointListText(dir))),
     },
     {
       name: 'checkpoint_record',
@@ -44,6 +45,7 @@ export function checkpointTools(options: { projectDir?: string; today?: string }
         properties: {
           at: { ...AT, description: t('Checkpoint ID') },
           target: TARGET,
+          repo: REPO,
           who: { type: 'string', description: t('Who checked (your seat name, or the person who asked)') },
           answers: {
             type: 'array',
@@ -65,7 +67,7 @@ export function checkpointTools(options: { projectDir?: string; today?: string }
       },
       run: async args => withDir(async dir => {
         try {
-          const written = await recordCheckpoint(dir, { at: str(args.at), target: str(args.target), who: str(args.who), answers: answersOf(args.answers) })
+          const written = await recordCheckpoint(dir, { at: str(args.at), target: str(args.target), repo: str(args.repo), who: str(args.who), answers: answersOf(args.answers) })
           return reply(t('Recorded ({target}, record ID {run}): {summary}. {commit}', { target: written.target, run: written.run, summary: written.summary, commit: committed(written.commit) }))
         } catch (error: unknown) {
           if (error instanceof WriteRefused) return reply(t('Nothing was written (the files are unchanged):\n- {problems}', { problems: error.problems.join('\n- ') }), true)

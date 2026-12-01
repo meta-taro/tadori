@@ -334,8 +334,8 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   tadori projects [project folder...] [--today YYYY-MM-DD]
   tadori serve [project folder] [--port {port}] [--today YYYY-MM-DD]
   tadori daily [project folder] [--who owner] [--date YYYY-MM-DD]
-  tadori checkpoint [project folder] [--at checkpoint] [--target ID]
-  tadori checkpoint verify [project folder] --at checkpoint [--target ID]
+  tadori checkpoint [project folder] [--at checkpoint] [--target ID] [--repo path]
+  tadori checkpoint verify [project folder] --at checkpoint [--target ID] [--repo path]
   tadori nudge [project folder] [--at checkpoint] [--target ID] [--since HH:MM] [--stale-waits] [--hook event]
   tadori how-to [topic]
   tadori mcp [project folder] [--screen http://127.0.0.1:4873]
@@ -349,6 +349,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   daily  Daily progress per person (Today, Next working day, Questions, Notes). --who filters by owner
   checkpoint  Show the checkpoints, or the check items at one checkpoint (--at). verify exits with 1 if the last record does not cover every applicable rule
               (call it from git pre-commit with --at before-commit, or from an agent hook before posting)
+              --repo checks the staged change of another repository (absolute path) at before-commit. The target is <folder name>@<git write-tree>
   nudge  Tell an agent that it passed a checkpoint without a record (call it from agent hooks or on a timer). Without --at, today's records
          --since counts only records from that time on (for a checkpoint that comes more than once a day). --stale-waits also looks at stale waiting lines in today's daily progress. --hook prints JSON that Claude Code hooks read as is
   how-to Show how to use tadori (same content as MCP how_to). Topics: start, ledger, rules, check, daily, write, screen, links, sources, agent-rules
@@ -362,8 +363,8 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   tadori projects [案件のフォルダ...] [--today YYYY-MM-DD]
   tadori serve [案件のフォルダ] [--port {port}] [--today YYYY-MM-DD]
   tadori daily [案件のフォルダ] [--who 担当] [--date YYYY-MM-DD]
-  tadori checkpoint [案件のフォルダ] [--at 節目] [--target ID]
-  tadori checkpoint verify [案件のフォルダ] --at 節目 [--target ID]
+  tadori checkpoint [案件のフォルダ] [--at 節目] [--target ID] [--repo パス]
+  tadori checkpoint verify [案件のフォルダ] --at 節目 [--target ID] [--repo パス]
   tadori nudge [案件のフォルダ] [--at 節目] [--target ID] [--since HH:MM] [--stale-waits] [--hook フックの種類]
   tadori how-to [話題]
   tadori mcp [案件のフォルダ] [--screen http://127.0.0.1:4873]
@@ -377,6 +378,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   daily  人単位の 1 日の進行（今日・次の作業日・相談・補足）。--who で担当を絞る
   checkpoint  節目の一覧か、1 つの節目（--at）で確かめる項目を出す。verify は、最後の記録が効くルールを全部当てていなければ終了コード 1
               （git の pre-commit から --at before-commit で、エージェントのフックから投稿の前に呼ぶ）
+              --repo を付けると、before-commit で別のリポジトリ（絶対パス）の stage を見る。対象は「<フォルダ名>@<git write-tree の値>」
   nudge  記録の無いまま節目を過ぎようとしていることをエージェントに知らせる（エージェントのフックや定時の起動から呼ぶ）。--at が無ければ今日の記録のまとめ
          --since でその時刻以降の記録だけを数える（1 日に何回かある節目を分けて見る）。--stale-waits で今日の 1 日の進行の古い待ちの行も見る。--hook で Claude Code の hooks がそのまま読める JSON を出す
   how-to 使い方を出す（MCP の how_to と同じ中身）。話題：start・ledger・rules・check・daily・write・screen・links・sources・agent-rules
@@ -459,6 +461,8 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'Read the items with checkpoint (MCP) or tadori checkpoint --at {at}, check each one, and record with checkpoint_record': 'checkpoint（MCP）か tadori checkpoint --at {at} で項目を読み、1 つずつ確かめて checkpoint_record で記録してください',
   'Give the checkpoint with --at (e.g. --at before-commit)': '節目を --at で渡してください（例：--at before-commit）',
   'Checkpoint ID (e.g. cases-written, before-judge, before-post, before-commit). Omit to list the checkpoints': '節目の ID（例：cases-written・before-judge・before-post・before-commit）。省くと節目の一覧',
+  'Only for before-commit: the absolute path of the repository you are about to commit to, when it is not the project folder. The target becomes <folder name of the repository>@<git write-tree of its staged change>': 'before-commit でだけ使う：コミットするリポジトリが案件のフォルダと別のとき、そのリポジトリの絶対パス。対象は「<リポジトリのフォルダ名>@<その stage の git write-tree の値>」になる',
+  'Target: {target}': '対象：{target}',
   'WBS task ID or ledger ID the check is for. For a checkpoint that comes once a day (such as before a regular meeting), the date as YYYY-MM-DD; if it comes more than once a day, the date with a slot such as YYYY-MM-DD-1. Not used for before-commit (the staged change is the target)': 'このチェックの対象（WBS のタスク ID か台帳の ID）。1 日に 1 回の節目（定例の会議の前など）は日付を YYYY-MM-DD で、1 日に何回かある節目は YYYY-MM-DD-1 のように枠を付けて。before-commit では使わない（stage してある変更が対象）',
   'At a checkpoint in your work (test cases written, before a verdict, before posting outside, before committing), return the rules that apply there as check items, and whether there is already a record for the target. Check every item by looking, then record the results with checkpoint_record. This is not a human approval.': '仕事の節目（試験ケースを書き終えた・判定の前・外へ投稿する前・コミット前）で、そこに効くルールをチェック項目として返し、対象の記録がもうあるかも返す。項目を 1 つずつ実物を見て確かめ、結果を checkpoint_record で記録する。人の承認ではない。',
   'Record the results of every check item at a checkpoint (.tadori/checkpoint-log.tsv, append only, committed). Every item needs a result and where you checked; fixed and open need a note on what was missing and what you did. If any item is missing, nothing is written. The record keeps the ruleset version at that time, so a later defect can be told apart: a rule was missing, or a rule was not applied.': '節目のチェック項目の結果を全部記録する（.tadori/checkpoint-log.tsv。追記だけで commit する）。どの項目にも結果と確かめた場所が要り、fixed と open には何が抜けていて何をしたかを note に書く。1 つでも欠ければ何も書かない。記録にはその時点のルールセットの版が残るので、後で不具合が見つかったとき「ルールが無かった」のか「ルールを当てていなかった」のかを切り分けられる。',

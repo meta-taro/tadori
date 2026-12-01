@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { execFile } from 'node:child_process'
-import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { verifyCheckpoint } from '../src/checkpoint.js'
 import { createMcpHandler } from '../src/mcp.js'
@@ -91,6 +91,53 @@ describe('コミット前の確かめ（tadori checkpoint verify）', () => {
     await writeFile(join(dir, 'note.txt'), 'two\n')
     await run('git', ['add', 'note.txt'], { cwd: dir })
     expect((await verifyCheckpoint(dir, { at: 'before-commit' })).ok).toBe(false)
+  })
+})
+
+describe('別のリポジトリへのコミット前（repo を渡す）', () => {
+  let repo = ''
+  beforeAll(async () => {
+    repo = await mkdtemp(join(tmpdir(), 'tadori-other-repo-'))
+    await run('git', ['init', '-q'], { cwd: repo })
+  })
+  afterAll(async () => { await rm(repo, { recursive: true, force: true }) })
+  const writeTree = async () => (await run('git', ['write-tree'], { cwd: repo })).stdout.trim()
+
+  test('そのリポジトリの stage が空なら、記録は断り、確かめは通す', async () => {
+    const result = await tool('checkpoint_record', { at: 'before-commit', repo, who: 'エージェント', answers: [{ rule: 'N1', result: 'ok', where: 'a.txt:1' }] })
+    expect(result.isError).toBe(true)
+    expect(textOf(result)).toMatch(/stage してある変更がありません/)
+    expect((await verifyCheckpoint(dir, { at: 'before-commit', repo })).ok).toBe(true)
+  })
+
+  test('対象は「フォルダ名@write-tree」。記録すれば通り、stage の中身を替えたら また止める', async () => {
+    await writeFile(join(repo, 'a.txt'), 'one\n')
+    await run('git', ['add', 'a.txt'], { cwd: repo })
+    const expected = `${basename(repo)}@${await writeTree()}`
+    expect((await verifyCheckpoint(dir, { at: 'before-commit', repo })).ok).toBe(false)
+    expect(textOf(await tool('checkpoint', { at: 'before-commit', repo }))).toContain(expected)
+
+    const recorded = await tool('checkpoint_record', { at: 'before-commit', repo, who: 'エージェント', answers: [{ rule: 'N1', result: 'ok', where: 'a.txt:1' }] })
+    expect(textOf(recorded)).toContain(expected)
+    expect((await verifyCheckpoint(dir, { at: 'before-commit', repo })).ok).toBe(true)
+    const log = await readFile(join(dir, '.tadori/checkpoint-log.tsv'), 'utf8')
+    expect(log).toContain(`\tbefore-commit\t${expected}\t`)
+
+    await writeFile(join(repo, 'a.txt'), 'two\n')
+    await run('git', ['add', 'a.txt'], { cwd: repo })
+    expect((await verifyCheckpoint(dir, { at: 'before-commit', repo })).ok).toBe(false)
+  })
+
+  test('open が 1 つでもある記録は通らない', async () => {
+    await tool('checkpoint_record', { at: 'before-commit', repo, who: 'エージェント', answers: [{ rule: 'N1', result: 'open', where: 'a.txt:1', note: '直していない' }] })
+    expect((await verifyCheckpoint(dir, { at: 'before-commit', repo })).ok).toBe(false)
+  })
+
+  test('相対パス・リポジトリでないフォルダ・ほかの節目では断る', async () => {
+    const answers = [{ rule: 'N1', result: 'ok', where: 'a.txt:1' }]
+    expect(textOf(await tool('checkpoint_record', { at: 'before-commit', repo: 'relative/path', who: 'x', answers }))).toMatch(/絶対パス/)
+    expect(textOf(await tool('checkpoint_record', { at: 'before-commit', repo: tmpdir(), who: 'x', answers }))).toMatch(/git のリポジトリではありません/)
+    expect(textOf(await tool('checkpoint_record', { at: 'cases-written', target: 'TC-04', repo, who: 'x', answers }))).toMatch(/before-commit の節目でだけ/)
   })
 })
 

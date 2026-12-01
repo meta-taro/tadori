@@ -1,6 +1,6 @@
 import './i18n.js'
 import {
-  appendCheckpoint, checklistOf, checkpointsOf, joinList, CHECKPOINT_RESULTS, coverageOf, loadProject, readCheckpointLog, stagedDigest,
+  appendCheckpoint, checklistOf, checkpointsOf, joinList, CHECKPOINT_RESULTS, coverageOf, loadProject, readCheckpointLog, repoStagedTarget, stagedDigest,
   sourcesOf, STAGED_CHECKPOINT, t, type CheckpointAnswer, type CheckpointWritten, type Coverage, type MergedMisses, type Project, type Rule,
 } from '@tadori/core'
 import { localToday, mergedMisses, MISS_DAYS } from './state.js'
@@ -15,6 +15,8 @@ export interface CheckpointTarget {
   readonly at: string
   /** WBS のタスク ID か台帳の ID。コミット前の節目では使わない（stage してある変更が対象） */
   readonly target?: string
+  /** コミット前の節目で、案件とは別のリポジトリの stage を対象にするとき、その絶対パス */
+  readonly repo?: string
 }
 
 /** 節目の一覧と、それぞれに効くルールの数 */
@@ -24,10 +26,13 @@ export async function checkpointListText(dir: string): Promise<string> {
   return [t('Checkpoints (rules apply through the at column of the rulesets):'), ...lines].join('\n')
 }
 
-/** 対象を決める（コミット前は stage の印。stage が空なら null） */
-async function resolveTarget(dir: string, request: CheckpointTarget): Promise<string | null> {
-  if (request.at === STAGED_CHECKPOINT) return stagedDigest(dir)
-  return (request.target ?? '').trim()
+/** 対象を決める（コミット前は stage の印。stage が空なら null）。repo を渡されたら、そのリポジトリの stage を見る */
+async function resolveTarget(dir: string, request: CheckpointTarget): Promise<{ target: string | null; problem?: string }> {
+  const repo = (request.repo ?? '').trim()
+  if (repo && request.at !== STAGED_CHECKPOINT) return { target: null, problem: t('repo is only for {at}', { at: STAGED_CHECKPOINT }) }
+  if (repo) return repoStagedTarget(repo)
+  if (request.at === STAGED_CHECKPOINT) return { target: await stagedDigest(dir) }
+  return { target: (request.target ?? '').trim() }
 }
 
 /** 記録の様子を 1 文にする */
@@ -65,7 +70,8 @@ export async function checklistText(dir: string, request: CheckpointTarget, toda
   const items = checklistOf(project.rules, request.at)
   if (!checkpointsOf(project).some(c => c.id === request.at)) return t('The checkpoint "{at}" is not defined ({allowed})', { at: request.at, allowed: checkpointsOf(project).map(c => c.id).join(' / ') })
   if (!items.length) return t('No rule applies at the checkpoint {at}', { at: request.at })
-  const target = await resolveTarget(dir, request)
+  const { target, problem } = await resolveTarget(dir, request)
+  if (problem) return problem
   const log = await readCheckpointLog(dir)
   const misses = mergedMisses(project, log, today)
   const lines = [
@@ -75,7 +81,7 @@ export async function checklistText(dir: string, request: CheckpointTarget, toda
       return [`- ${i.rule}${missText(misses[i.rule])}: ${i.check}`, ...originLines(project, rule)]
     }),
   ]
-  if (target) lines.push('', coverageText(coverageOf(project.rules, request.at, target, log)))
+  if (target) lines.push('', t('Target: {target}', { target }), coverageText(coverageOf(project.rules, request.at, target, log)))
   return lines.join('\n')
 }
 
@@ -95,7 +101,8 @@ export interface Verified {
  */
 export async function verifyCheckpoint(dir: string, request: CheckpointTarget): Promise<Verified> {
   const project = await loadProject(dir)
-  const target = await resolveTarget(dir, request)
+  const { target, problem } = await resolveTarget(dir, request)
+  if (problem) return { ok: false, text: problem }
   if (request.at === STAGED_CHECKPOINT && target === null) return { ok: true, text: t('Nothing to check: nothing is staged') }
   if (!target) return { ok: false, text: t('Give the target: the WBS task ID or ledger ID this check is for') }
   if (!checklistOf(project.rules, request.at).length) return { ok: true, text: t('No rule applies at the checkpoint {at}', { at: request.at }) }

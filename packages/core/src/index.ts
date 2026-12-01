@@ -8,7 +8,7 @@ export { approvalTargets, changedAfterApproval, sourceFile, type ChangeAfterAppr
 export { docDiff, docVersions, versionAt, DOC_VERSION_LIMIT, type DocVersion } from './infrastructure/doc-versions.js'
 export { ledgerDocument, type LedgerDocument } from './usecase/documents.js'
 export { checklistOf, checkpointsOf, CHECKPOINT_RESULTS, coverageOf, refusalsOf, missesByRule, missesOfRule, runsById, runsOn, summaryOf, SUMMARY_RULE, type CheckpointAnswer, type CheckpointResult, type CheckpointRow, type CheckpointRun, type ChecklistEntry, type Coverage, type MergedMisses, type RuleMisses } from './usecase/checkpoint.js'
-export { appendCheckpoint, CHECKPOINT_LOG, CHECKPOINT_LOG_COLUMNS, readCheckpointLog, rulesetVersion, stagedDigest, type CheckpointInput, type CheckpointWritten } from './infrastructure/checkpoint-log.js'
+export { appendCheckpoint, CHECKPOINT_LOG, CHECKPOINT_LOG_COLUMNS, readCheckpointLog, repoStagedTarget, rulesetVersion, stagedDigest, type CheckpointInput, type StagedTarget, type CheckpointWritten } from './infrastructure/checkpoint-log.js'
 export { trace, type TraceResult, type TraceStep } from './usecase/trace.js'
 export { summarizeProject, type ProjectSummary, type LateTask, type TaskFact } from './usecase/project-summary.js'
 export { lessonsByFailure, FAILURE_KINDS, type FailureLessons } from './usecase/lessons.js'
