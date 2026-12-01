@@ -14,6 +14,7 @@ import { runCheck } from './check-log.js'
 import { checklistText, checkpointListText, verifyCheckpoint } from './checkpoint.js'
 import { hookJson, nudge } from './nudge.js'
 import { readLastReported, reportText, writeLastReported } from './report.js'
+import { commandOfHookInput, stageHookJson, stageText } from './stage.js'
 import { isDay, loadDaily } from './daily.js'
 import { parentPidFromEnv, watchParent } from './parent-watch.js'
 import { projectsText, readRecentProjects } from './projects.js'
@@ -31,6 +32,7 @@ const usage = (): string => t(`Usage:
   tadori checkpoint verify [project folder] --at checkpoint [--target ID] [--repo path]
   tadori nudge [project folder] [--at checkpoint] [--target ID] [--since HH:MM] [--stale-waits] [--hook event]
   tadori report [project folder] [--screen URL] [--hook Stop]
+  tadori stage [project folder] [--command "typed command"] [--hook PostToolUse]
   tadori how-to [topic]
   tadori mcp [project folder] [--screen http://127.0.0.1:4873]
 
@@ -46,6 +48,7 @@ const usage = (): string => t(`Usage:
               --repo checks the staged change of another repository (absolute path) at before-commit. The target is <folder name>@<git write-tree>
   nudge  Tell an agent that it passed a checkpoint without a record (call it from agent hooks or on a timer). Without --at, today's records
          --since counts only records from that time on (for a checkpoint that comes more than once a day). --stale-waits also looks at stale waiting lines in today's daily progress. --hook prints JSON that Claude Code hooks read as is
+  stage  When a typed command matches the enter pattern of a stage (enter column of .tadori/checkpoints.tsv), give the steps of that stage in order (the rules at that stage). --hook reads the command from the hook input
   report Tell the person, from tadori itself, the checkpoint records written since the last report: counts per signal and where to look on the screen. --hook Stop prints it to the person's screen, not to the agent
   how-to Show how to use tadori (same content as MCP how_to). Topics: start, ledger, rules, check, daily, write, screen, links, sources, agent-rules
   mcp    Open the MCP server on standard input/output (how-to, glossary, remaining work, gaps, links, ledger search, the dedicated screen cursor)
@@ -68,6 +71,7 @@ const { values, positionals } = parseArgs({
     at: { type: 'string' },
     target: { type: 'string' },
     repo: { type: 'string' },
+    command: { type: 'string' },
     'stale-waits': { type: 'boolean' },
     hook: { type: 'string' },
     since: { type: 'string' },
@@ -89,6 +93,13 @@ if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) fail(t('Write --today as YYYY-MM-DD: {va
 function fail(message: string): never {
   process.stderr.write(`${message}\n`)
   process.exit(2)
+}
+
+/** 標準入力をすべて読む（フックの入力の JSON） */
+async function readStdin(): Promise<string> {
+  const chunks: Buffer[] = []
+  for await (const chunk of process.stdin) chunks.push(Buffer.from(chunk))
+  return Buffer.concat(chunks).toString('utf8')
 }
 
 async function main(): Promise<void> {
@@ -215,6 +226,22 @@ async function main(): Promise<void> {
     return
   }
 
+  if (command === 'stage') {
+    const dir = resolve(rest[0] ?? '.')
+    // フックから呼ぶときは、打ったコマンドを標準入力の JSON から読む。--command で直接渡してもよい（試すとき）
+    const typed = values.command ?? (values.hook !== undefined ? commandOfHookInput(await readStdin()) : '')
+    const result = await stageText(dir, typed, today)
+    if (values.hook !== undefined) {
+      const json = stageHookJson(result, values.hook.trim())
+      if (json) process.stdout.write(`${json}
+`)
+      return
+    }
+    if (result.text) process.stdout.write(`${result.text}
+`)
+    return
+  }
+
   if (command === 'report') {
     const dir = resolve(rest[0] ?? '.')
     const result = await reportText(dir, { afterRun: await readLastReported(dir), today, screen: values.screen ?? DEFAULT_SCREEN_URL })
@@ -226,7 +253,8 @@ async function main(): Promise<void> {
   }
 
   if (command === 'how-to') {
-    const result = await howTo(fileURLToPath(new URL('../guide.md', import.meta.url)), (rest[0] ?? '').trim())
+    // 案件の手順（.tadori/howto/）は、いまいるフォルダの案件から読む
+    const result = await howTo(fileURLToPath(new URL('../guide.md', import.meta.url)), (rest[0] ?? '').trim(), process.cwd())
     process.stdout.write(`${result.text}
 `)
     process.exitCode = result.isError ? 2 : 0

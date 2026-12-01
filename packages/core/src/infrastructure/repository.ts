@@ -51,6 +51,20 @@ function unknownCheckpointProblems(project: Project): string[] {
     t('Rule {id}: the checkpoint "{at}" is not defined ({allowed})', { id: rule.id, at: id, allowed: [...known].join(' / ') })))
 }
 
+/** 段に入る合図（enter 列）が正規表現として読めるか */
+function enterPatternProblems(project: Project): string[] {
+  return (project.checkpoints ?? []).flatMap(c => {
+    if (!c.enter) return []
+    try {
+      new RegExp(c.enter, 'i')
+      return []
+    } catch {
+      // 読めない合図は、黙って合わないままにせず、どの節目のどの値かを返す
+      return [t('Checkpoint {id}: the enter pattern is not a valid regular expression: {pattern}', { id: c.id, pattern: c.enter })]
+    }
+  })
+}
+
 /** 読み込みで見つかった問題をまとめて返す（1 つずつ直させない） */
 export class ProjectLoadError extends Error {
   constructor(readonly problems: readonly string[]) {
@@ -440,9 +454,13 @@ export async function loadProject(dir: string): Promise<Project> {
     links: toLinks(linkRows, problems),
     sources: toSources(sourceRows, problems),
     ruleGroups: toRuleGroups(ruleGroupRows, problems),
-    ...(checkpointRows.length ? { checkpoints: checkpointRows.map(r => ({ id: (r.id ?? '').trim(), name: (r.name ?? '').trim() || (r.id ?? '').trim(), ...((r.nudge ?? '').trim() === 'block' ? { nudge: 'block' as const } : {}) })) } : {}),
+    ...(checkpointRows.length ? { checkpoints: checkpointRows.map(r => ({
+      id: (r.id ?? '').trim(), name: (r.name ?? '').trim() || (r.id ?? '').trim(),
+      ...((r.nudge ?? '').trim() === 'block' ? { nudge: 'block' as const } : {}),
+      ...((r.enter ?? '').trim() ? { enter: (r.enter ?? '').trim() } : {}),
+    })) } : {}),
   }
-  problems.push(...unknownCheckpointProblems(project))
+  problems.push(...unknownCheckpointProblems(project), ...enterPatternProblems(project))
   if (problems.length) throw new ProjectLoadError(problems)
   return project
 }

@@ -157,6 +157,11 @@ export interface Checkpoint {
    * notify＝知らせるだけ（既定）/ block＝フックに止めさせる
    */
   readonly nudge?: 'notify' | 'block'
+  /**
+   * その段に入った合図（checkpoints.tsv の enter 列）。エージェントが打ったコマンドに合う正規表現（大文字小文字は区別しない）。
+   * tadori stage がフックから受けたコマンドと突き合わせ、合えばその段の手順を一覧で返す
+   */
+  readonly enter?: string
 }
 
 /** 既定の節目の ID（名前はそのときの言語で付ける） */

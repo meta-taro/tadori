@@ -393,7 +393,7 @@ function dailyTools(options: McpOptions): Tool[] {
 async function howToText(options: McpOptions, topic: string): Promise<ToolResult> {
   const path = options.guidePath
   if (!path) return text(t('The how-to document was not found (no guidePath was given)'), true)
-  const result = await howTo(path, topic)
+  const result = await howTo(path, topic, options.projectDir)
   // 話題の一覧の 1 行目に版を出す（席が道具の一覧を始めのまま持っていて version が見えなくても、どの版か分かるように）
   if (!topic && !result.isError) return text(`tadori ${await versionLabel(options)}\n\n${result.text}`)
   return text(result.text, result.isError)

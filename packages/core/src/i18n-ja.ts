@@ -180,6 +180,7 @@ export const JA: Readonly<Record<string, string>> = {
   '{repo} is not a git repository': '{repo} は git のリポジトリではありません',
   'Could not read the staged change of {repo} (resolve the conflicts first)': '{repo} の stage してある変更を読めません（先に競合を解いてください）',
   'repo is only for {at}': 'repo は {at} の節目でだけ使えます',
+  'Checkpoint {id}: the enter pattern is not a valid regular expression: {pattern}': '節目 {id}：enter の合図が正規表現として読めません：{pattern}',
   'Give the target: the WBS task ID or ledger ID this check is for': '対象（このチェックがどの WBS のタスクか、台帳のどの ID か）を渡してください',
   '{id} is not in the ledger or the WBS': '{id} は台帳にも WBS にもありません',
   '{id} is not in the ledger or the WBS (for a checkpoint that comes once a day, give the date as YYYY-MM-DD; if it comes more than once a day, add a slot such as YYYY-MM-DD-1)': '{id} は台帳にも WBS にもありません（1 日に 1 回の節目なら、日付を YYYY-MM-DD で。1 日に何回かある節目なら、YYYY-MM-DD-1 のように枠を付けて渡してください）',
