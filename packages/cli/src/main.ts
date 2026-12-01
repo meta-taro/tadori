@@ -15,6 +15,7 @@ import { checklistText, checkpointListText, verifyCheckpoint } from './checkpoin
 import { hookJson, nudge } from './nudge.js'
 import { readLastReported, reportText, writeLastReported } from './report.js'
 import { commandOfHookInput, stageHookJson, stageText } from './stage.js'
+import { briefText } from './brief.js'
 import { isDay, loadDaily } from './daily.js'
 import { parentPidFromEnv, watchParent } from './parent-watch.js'
 import { projectsText, readRecentProjects } from './projects.js'
@@ -33,6 +34,7 @@ const usage = (): string => t(`Usage:
   tadori nudge [project folder] [--at checkpoint] [--target ID] [--since HH:MM] [--stale-waits] [--hook event]
   tadori report [project folder] [--screen URL] [--hook Stop]
   tadori stage [project folder] [--command "typed command"] [--hook PostToolUse]
+  tadori brief [project folder] [--days N] [--at checkpoint] [--hook SessionStart]
   tadori how-to [topic]
   tadori mcp [project folder] [--screen http://127.0.0.1:4873]
 
@@ -48,6 +50,7 @@ const usage = (): string => t(`Usage:
               --repo checks the staged change of another repository (absolute path) at before-commit. The target is <folder name>@<git write-tree>
   nudge  Tell an agent that it passed a checkpoint without a record (call it from agent hooks or on a timer). Without --at, today's records
          --since counts only records from that time on (for a checkpoint that comes more than once a day). --stale-waits also looks at stale waiting lines in today's daily progress. --hook prints JSON that Claude Code hooks read as is
+  brief  The morning summary: tasks past or near their end date, what is left per issue, the WBS columns named in brief_columns of project.tsv, and the steps at --at (such as known pitfalls)
   stage  When a typed command matches the enter pattern of a stage (enter column of .tadori/checkpoints.tsv), give the steps of that stage in order (the rules at that stage). --hook reads the command from the hook input
   report Tell the person, from tadori itself, the checkpoint records written since the last report: counts per signal and where to look on the screen. --hook Stop prints it to the person's screen, not to the agent
   how-to Show how to use tadori (same content as MCP how_to). Topics: start, ledger, rules, check, daily, write, screen, links, sources, agent-rules
@@ -72,6 +75,7 @@ const { values, positionals } = parseArgs({
     target: { type: 'string' },
     repo: { type: 'string' },
     command: { type: 'string' },
+    days: { type: 'string' },
     'stale-waits': { type: 'boolean' },
     hook: { type: 'string' },
     since: { type: 'string' },
@@ -223,6 +227,18 @@ async function main(): Promise<void> {
     ;(result.ok ? process.stdout : process.stderr).write(`${result.text}
 `)
     process.exitCode = result.ok ? 0 : 1
+    return
+  }
+
+  if (command === 'brief') {
+    const dir = resolve(rest[0] ?? '.')
+    if (values.days !== undefined && !/^[1-9]d*$/.test(values.days)) fail(t('Write --days as a whole number of 1 or more: {value}', { value: values.days }))
+    const brief = await briefText(dir, { today, ...(values.days ? { days: Number(values.days) } : {}), ...(values.at ? { at: values.at } : {}) })
+    // フックから呼ぶときは、まとめ全体をエージェントの文脈へ、件数の 1 行を人の画面へ
+    if (values.hook !== undefined) process.stdout.write(`${JSON.stringify({ systemMessage: brief.notice, hookSpecificOutput: { hookEventName: values.hook.trim(), additionalContext: brief.text } })}
+`)
+    else process.stdout.write(`${brief.text}
+`)
     return
   }
 

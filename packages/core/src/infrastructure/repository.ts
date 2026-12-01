@@ -195,6 +195,9 @@ function sheetRowsToItems(rows: readonly TestSheetRow[], columns: SheetColumns, 
   })
 }
 
+/** wbs.tsv の決まった列（これ以外の列は fields に入れる） */
+const TASK_COLUMNS = new Set(['id', 'phase', 'name', 'start', 'end', 'status', 'owner', 'issue', 'url', 'links'])
+
 function toTask({ row, line }: NumberedRow, problems: string[]): Task {
   const start = row.start ?? ''
   const end = row.end ?? ''
@@ -214,8 +217,15 @@ function toTask({ row, line }: NumberedRow, problems: string[]): Task {
     ...(row.issue?.trim() ? { issue: row.issue.trim() } : {}),
     ...(/^https?:\/\//i.test(row.url?.trim() ?? '') ? { url: (row.url ?? '').trim() } : {}),
     ...(taskLinks.length ? { links: taskLinks } : {}),
+    ...extraFieldsOf(row),
     line,
   }
+}
+
+/** 決まった列のほかの、値のある列 */
+function extraFieldsOf(row: Readonly<Record<string, string | undefined>>): { fields?: Record<string, string> } {
+  const entries = Object.entries(row).flatMap(([key, value]) => (!TASK_COLUMNS.has(key) && value?.trim() ? [[key, value.trim()] as const] : []))
+  return entries.length ? { fields: Object.fromEntries(entries) } : {}
 }
 
 /** 「a|b」を値の並びにする（前後の空白を外し、空は捨てる） */
@@ -438,6 +448,7 @@ export async function loadProject(dir: string): Promise<Project> {
   problems.push(...duplicateIdProblems(items))
   const project: Project = {
     name: projectRows.at(0)?.name ?? '',
+    ...(splitValues(projectRows.at(0)?.brief_columns ?? '').length ? { briefColumns: splitValues(projectRows.at(0)?.brief_columns ?? '') } : {}),
     ...(projectRows.at(0)?.schedule_label?.trim() ? { scheduleLabel: (projectRows.at(0)?.schedule_label as string).trim() } : {}),
     phases,
     rules,

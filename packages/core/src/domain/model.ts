@@ -60,6 +60,8 @@ export interface Task {
    * 語（anchor）が作業の名前にあれば、画面ではその語をリンクにする。無ければ名前の後ろに「表示名 ↗」
    */
   readonly links?: readonly TaskLink[]
+  /** 上の決まった列のほかに案件が足した列（備考など）。空の値は入れない。朝のまとめ（tadori brief）で project.tsv の brief_columns に挙げた列を出す */
+  readonly fields?: Readonly<Record<string, string>>
   /** wbs.tsv の何行目か */
   readonly line?: number
 }
@@ -252,6 +254,8 @@ export interface Project {
   readonly name: string
   /** 予定の表（ledger/wbs.tsv）の呼び名（project.tsv の schedule_label。例：スケジュール・工程表）。書かなければ画面は「WBS」 */
   readonly scheduleLabel?: string
+  /** 朝のまとめ（tadori brief）で、タスクに添えて出す wbs.tsv の列（project.tsv の brief_columns。「備考|版」のように | で区切る） */
+  readonly briefColumns?: readonly string[]
   readonly phases: readonly Phase[]
   readonly rules: readonly Rule[]
   readonly items: readonly Item[]

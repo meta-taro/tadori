@@ -339,6 +339,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   tadori nudge [project folder] [--at checkpoint] [--target ID] [--since HH:MM] [--stale-waits] [--hook event]
   tadori report [project folder] [--screen URL] [--hook Stop]
   tadori stage [project folder] [--command "typed command"] [--hook PostToolUse]
+  tadori brief [project folder] [--days N] [--at checkpoint] [--hook SessionStart]
   tadori how-to [topic]
   tadori mcp [project folder] [--screen http://127.0.0.1:4873]
 
@@ -354,6 +355,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
               --repo checks the staged change of another repository (absolute path) at before-commit. The target is <folder name>@<git write-tree>
   nudge  Tell an agent that it passed a checkpoint without a record (call it from agent hooks or on a timer). Without --at, today's records
          --since counts only records from that time on (for a checkpoint that comes more than once a day). --stale-waits also looks at stale waiting lines in today's daily progress. --hook prints JSON that Claude Code hooks read as is
+  brief  The morning summary: tasks past or near their end date, what is left per issue, the WBS columns named in brief_columns of project.tsv, and the steps at --at (such as known pitfalls)
   stage  When a typed command matches the enter pattern of a stage (enter column of .tadori/checkpoints.tsv), give the steps of that stage in order (the rules at that stage). --hook reads the command from the hook input
   report Tell the person, from tadori itself, the checkpoint records written since the last report: counts per signal and where to look on the screen. --hook Stop prints it to the person's screen, not to the agent
   how-to Show how to use tadori (same content as MCP how_to). Topics: start, ledger, rules, check, daily, write, screen, links, sources, agent-rules
@@ -372,6 +374,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   tadori nudge [案件のフォルダ] [--at 節目] [--target ID] [--since HH:MM] [--stale-waits] [--hook フックの種類]
   tadori report [案件のフォルダ] [--screen URL] [--hook Stop]
   tadori stage [案件のフォルダ] [--command "打ったコマンド"] [--hook PostToolUse]
+  tadori brief [案件のフォルダ] [--days 日数] [--at 節目] [--hook SessionStart]
   tadori how-to [話題]
   tadori mcp [案件のフォルダ] [--screen http://127.0.0.1:4873]
 
@@ -387,6 +390,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
               --repo を付けると、before-commit で別のリポジトリ（絶対パス）の stage を見る。対象は「<フォルダ名>@<git write-tree の値>」
   nudge  記録の無いまま節目を過ぎようとしていることをエージェントに知らせる（エージェントのフックや定時の起動から呼ぶ）。--at が無ければ今日の記録のまとめ
          --since でその時刻以降の記録だけを数える（1 日に何回かある節目を分けて見る）。--stale-waits で今日の 1 日の進行の古い待ちの行も見る。--hook で Claude Code の hooks がそのまま読める JSON を出す
+  brief  朝のまとめ：期限を過ぎた・近いタスク、課題ごとの残り、project.tsv の brief_columns に挙げた WBS の列、--at の節目の手順（既知の詰まりどころなど）
   stage  打ったコマンドが段の合図（.tadori/checkpoints.tsv の enter 列）に合えば、その段の手順（その段に付けたルール）を順に出す。--hook ではフックの入力からコマンドを読む
   report 前に知らせたあとに書かれた節目の記録を、tadori 自身が人へ知らせる（色ごとの件数と、画面のどこを見るか）。--hook Stop で、エージェントではなく人の画面に出す
   how-to 使い方を出す（MCP の how_to と同じ中身）。話題：start・ledger・rules・check・daily・write・screen・links・sources・agent-rules
@@ -473,6 +477,21 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'Target: {target}': '対象：{target}',
   '{at} {target} ({who}, {time}): {counts}': '{at} {target}（{who}・{time}）：{counts}',
   'See: {url}': '見る所：{url}',
+  ', ': '・',
+  ' ({meta})': '（{meta}）',
+  '{n} left': '残り {n} 件',
+  ', nearest end {date}': '・いちばん近い終了予定 {date}',
+  'tadori brief ({date}, {name})': 'tadori 朝のまとめ（{date}・{name}）',
+  'Past the end date ({n}):': '終了予定を過ぎたタスク（{n} 件）：',
+  'Past the end date: none': '終了予定を過ぎたタスク：なし',
+  '{n} days late': '{n} 日遅れ',
+  'Ending by {date} ({n}):': '{date} までに終了予定のタスク（{n} 件）：',
+  'Ending by {date}: none': '{date} までに終了予定のタスク：なし',
+  'ends {date}': '終了予定 {date}',
+  'Left per issue:': '課題ごとの残り：',
+  'tadori brief: past the end date {late}, ending within {days} days {soon}{steps}': 'tadori 朝のまとめ：終了予定を過ぎた {late} 件・{days} 日以内に終了予定 {soon} 件{steps}',
+  ', morning steps {n}': '・朝の手順 {n} 件',
+  'Write --days as a whole number of 1 or more: {value}': '--days は 1 以上の整数で書いてください：{value}',
   'You entered the stage {id} ({name}). Do these steps in order, then record with checkpoint_record (at={id}):': '段 {id}（{name}）に入りました。次の手順を順にやり、終えたら checkpoint_record（at={id}）で記録してください：',
   'There is no record today for the previous stage {id} ({name}). If you skipped it, go back and do it first': '前の段 {id}（{name}）の今日の記録がありません。飛ばしたなら、先に戻ってやってください',
   'tadori: entered {stages}. Gave the agent the steps': 'tadori：{stages} に入りました。手順をエージェントへ渡しました',
