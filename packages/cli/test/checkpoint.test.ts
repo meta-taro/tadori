@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { verifyCheckpoint } from '../src/checkpoint.js'
+import { reportText } from '../src/report.js'
+import { localToday } from '../src/state.js'
 import { createMcpHandler } from '../src/mcp.js'
 
 const run = promisify(execFile)
@@ -138,6 +140,17 @@ describe('別のリポジトリへのコミット前（repo を渡す）', () =>
     expect(textOf(await tool('checkpoint_record', { at: 'before-commit', repo: 'relative/path', who: 'x', answers }))).toMatch(/絶対パス/)
     expect(textOf(await tool('checkpoint_record', { at: 'before-commit', repo: tmpdir(), who: 'x', answers }))).toMatch(/git のリポジトリではありません/)
     expect(textOf(await tool('checkpoint_record', { at: 'cases-written', target: 'TC-04', repo, who: 'x', answers }))).toMatch(/before-commit の節目でだけ/)
+  })
+})
+
+describe('tadori report（記録を tadori 自身が人へ知らせる）', () => {
+  test('新しい記録だけを、色ごとの件数と画面の場所で知らせ、知らせたあとは黙る', async () => {
+    const first = await reportText(dir, { today: localToday(), screen: 'http://127.0.0.1:4873/' })
+    expect(first.text).toMatch(/新しい節目の記録/)
+    expect(first.text).toContain(`http://127.0.0.1:4873/#log-${encodeURIComponent(first.lastRun)}`)
+    expect(first.text).toContain('🟡')
+    expect(first.text).toMatch(/赤：N1/)
+    expect((await reportText(dir, { afterRun: first.lastRun, today: localToday(), screen: 'http://127.0.0.1:4873' })).text).toBe('')
   })
 })
 

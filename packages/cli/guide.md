@@ -148,6 +148,14 @@ Written agreements are easy to forget at the moment they matter. A checkpoint pu
   }
   ```
 
+- At the end of each turn, tadori itself tells the person about the checkpoint records written meanwhile (`tadori report`). What an agent says about its checks is its own claim, so this skips the agent's words and prints, from the records, the counts per signal (🟡 the agent says it checked, 🔴 a miss not fixed or no record, ⚪ the agent says it does not apply) and where to look on the screen (`#log-<record ID>`). With no new records it prints nothing
+
+  ```json
+  { "hooks": { "Stop": [{ "hooks": [{ "type": "command", "command": "node <tadori>/packages/cli/dist/main.js report <project> --hook Stop" }] }] } }
+  ```
+
+  The agent only says in the terminal what it did and where to look in tadori; the results are read on the tadori screen (the `checkpoint_record` reply also carries the link)
+
 - You can also block `before-commit` with Claude Code's `PreToolUse`, but it can only match by tool name, so any other command run while changes are staged is blocked too. The git pre-commit hook is the surer place to stop a commit
 
 This is the agent's own record, not a human approval. It never marks a gap as filled.

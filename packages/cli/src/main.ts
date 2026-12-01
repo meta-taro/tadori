@@ -8,11 +8,12 @@ import { formatCheck, formatTrace } from './format.js'
 import { loadState, localToday } from './state.js'
 import { startServer } from './server.js'
 import { CLI_VERSION } from './version.js'
-import { serveMcp } from './mcp.js'
+import { DEFAULT_SCREEN_URL, serveMcp } from './mcp.js'
 import { howTo } from './guide.js'
 import { runCheck } from './check-log.js'
 import { checklistText, checkpointListText, verifyCheckpoint } from './checkpoint.js'
 import { hookJson, nudge } from './nudge.js'
+import { readLastReported, reportText, writeLastReported } from './report.js'
 import { isDay, loadDaily } from './daily.js'
 import { parentPidFromEnv, watchParent } from './parent-watch.js'
 import { projectsText, readRecentProjects } from './projects.js'
@@ -29,6 +30,7 @@ const usage = (): string => t(`Usage:
   tadori checkpoint [project folder] [--at checkpoint] [--target ID] [--repo path]
   tadori checkpoint verify [project folder] --at checkpoint [--target ID] [--repo path]
   tadori nudge [project folder] [--at checkpoint] [--target ID] [--since HH:MM] [--stale-waits] [--hook event]
+  tadori report [project folder] [--screen URL] [--hook Stop]
   tadori how-to [topic]
   tadori mcp [project folder] [--screen http://127.0.0.1:4873]
 
@@ -44,6 +46,7 @@ const usage = (): string => t(`Usage:
               --repo checks the staged change of another repository (absolute path) at before-commit. The target is <folder name>@<git write-tree>
   nudge  Tell an agent that it passed a checkpoint without a record (call it from agent hooks or on a timer). Without --at, today's records
          --since counts only records from that time on (for a checkpoint that comes more than once a day). --stale-waits also looks at stale waiting lines in today's daily progress. --hook prints JSON that Claude Code hooks read as is
+  report Tell the person, from tadori itself, the checkpoint records written since the last report: counts per signal and where to look on the screen. --hook Stop prints it to the person's screen, not to the agent
   how-to Show how to use tadori (same content as MCP how_to). Topics: start, ledger, rules, check, daily, write, screen, links, sources, agent-rules
   mcp    Open the MCP server on standard input/output (how-to, glossary, remaining work, gaps, links, ledger search, the dedicated screen cursor)
          --screen is where the screen operated by the dedicated cursor lives (default: the desktop app at http://127.0.0.1:4873)
@@ -209,6 +212,16 @@ async function main(): Promise<void> {
     ;(result.ok ? process.stdout : process.stderr).write(`${result.text}
 `)
     process.exitCode = result.ok ? 0 : 1
+    return
+  }
+
+  if (command === 'report') {
+    const dir = resolve(rest[0] ?? '.')
+    const result = await reportText(dir, { afterRun: await readLastReported(dir), today, screen: values.screen ?? DEFAULT_SCREEN_URL })
+    await writeLastReported(dir, result.lastRun)
+    // フックから呼ぶときは、新しい記録が無ければ何も出さない。出すときは人の画面に出る systemMessage にする（エージェントの文脈には入れない）
+    if (result.text) process.stdout.write(`${values.hook !== undefined ? JSON.stringify({ systemMessage: result.text }) : result.text}
+`)
     return
   }
 

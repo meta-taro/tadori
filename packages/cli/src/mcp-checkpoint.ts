@@ -2,6 +2,7 @@ import './i18n.js'
 import { t, WriteRefused } from '@tadori/core'
 import { answersOf, checkpointListText, checklistText, recordCheckpoint, RESULT_VALUES } from './checkpoint.js'
 import { committed } from './mcp-write.js'
+import { DEFAULT_SCREEN_URL } from './mcp.js'
 
 interface ToolResult {
   content: Array<{ type: 'text'; text: string }>
@@ -19,7 +20,7 @@ const reply = (body: string, isError = false): ToolResult => ({ content: [{ type
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 
 /** 節目のチェックの道具。案件は options.projectDir（open_project で替わる）を読む */
-export function checkpointTools(options: { projectDir?: string; today?: string }): Tool[] {
+export function checkpointTools(options: { projectDir?: string; today?: string; screenUrl?: string }): Tool[] {
   const withDir = async (work: (dir: string) => Promise<ToolResult>): Promise<ToolResult> => {
     if (!options.projectDir) return reply(t('No project is open. Open one with open_project'), true)
     return work(options.projectDir)
@@ -68,7 +69,10 @@ export function checkpointTools(options: { projectDir?: string; today?: string }
       run: async args => withDir(async dir => {
         try {
           const written = await recordCheckpoint(dir, { at: str(args.at), target: str(args.target), repo: str(args.repo), who: str(args.who), answers: answersOf(args.answers) })
-          return reply(t('Recorded ({target}, record ID {run}): {summary}. {commit}', { target: written.target, run: written.run, summary: written.summary, commit: committed(written.commit) }))
+          // 人へは中身を言い換えずに、画面のどこを見ればよいかだけを伝えてもらう（エージェントの「確かめました」は自己申告で、人が見て確かめる所は画面にある）
+          const url = `${(options.screenUrl ?? DEFAULT_SCREEN_URL).replace(/\/$/, '')}/#log-${encodeURIComponent(written.run)}`
+          return reply([t('Recorded ({target}, record ID {run}): {summary}. {commit}', { target: written.target, run: written.run, summary: written.summary, commit: committed(written.commit) }),
+            t('Tell the person only what you did and where to look, without restating the results: {url}', { url })].join('\n'))
         } catch (error: unknown) {
           if (error instanceof WriteRefused) return reply(t('Nothing was written (the files are unchanged):\n- {problems}', { problems: error.problems.join('\n- ') }), true)
           throw error

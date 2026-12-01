@@ -337,6 +337,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   tadori checkpoint [project folder] [--at checkpoint] [--target ID] [--repo path]
   tadori checkpoint verify [project folder] --at checkpoint [--target ID] [--repo path]
   tadori nudge [project folder] [--at checkpoint] [--target ID] [--since HH:MM] [--stale-waits] [--hook event]
+  tadori report [project folder] [--screen URL] [--hook Stop]
   tadori how-to [topic]
   tadori mcp [project folder] [--screen http://127.0.0.1:4873]
 
@@ -352,6 +353,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
               --repo checks the staged change of another repository (absolute path) at before-commit. The target is <folder name>@<git write-tree>
   nudge  Tell an agent that it passed a checkpoint without a record (call it from agent hooks or on a timer). Without --at, today's records
          --since counts only records from that time on (for a checkpoint that comes more than once a day). --stale-waits also looks at stale waiting lines in today's daily progress. --hook prints JSON that Claude Code hooks read as is
+  report Tell the person, from tadori itself, the checkpoint records written since the last report: counts per signal and where to look on the screen. --hook Stop prints it to the person's screen, not to the agent
   how-to Show how to use tadori (same content as MCP how_to). Topics: start, ledger, rules, check, daily, write, screen, links, sources, agent-rules
   mcp    Open the MCP server on standard input/output (how-to, glossary, remaining work, gaps, links, ledger search, the dedicated screen cursor)
          --screen is where the screen operated by the dedicated cursor lives (default: the desktop app at http://127.0.0.1:4873)
@@ -366,6 +368,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   tadori checkpoint [案件のフォルダ] [--at 節目] [--target ID] [--repo パス]
   tadori checkpoint verify [案件のフォルダ] --at 節目 [--target ID] [--repo パス]
   tadori nudge [案件のフォルダ] [--at 節目] [--target ID] [--since HH:MM] [--stale-waits] [--hook フックの種類]
+  tadori report [案件のフォルダ] [--screen URL] [--hook Stop]
   tadori how-to [話題]
   tadori mcp [案件のフォルダ] [--screen http://127.0.0.1:4873]
 
@@ -381,6 +384,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
               --repo を付けると、before-commit で別のリポジトリ（絶対パス）の stage を見る。対象は「<フォルダ名>@<git write-tree の値>」
   nudge  記録の無いまま節目を過ぎようとしていることをエージェントに知らせる（エージェントのフックや定時の起動から呼ぶ）。--at が無ければ今日の記録のまとめ
          --since でその時刻以降の記録だけを数える（1 日に何回かある節目を分けて見る）。--stale-waits で今日の 1 日の進行の古い待ちの行も見る。--hook で Claude Code の hooks がそのまま読める JSON を出す
+  report 前に知らせたあとに書かれた節目の記録を、tadori 自身が人へ知らせる（色ごとの件数と、画面のどこを見るか）。--hook Stop で、エージェントではなく人の画面に出す
   how-to 使い方を出す（MCP の how_to と同じ中身）。話題：start・ledger・rules・check・daily・write・screen・links・sources・agent-rules
   mcp    MCP の口を標準入出力で開く（使い方・用語・残課題・漏れ・つながり・台帳の行を探す・画面の専用カーソル）
          --screen は専用カーソルで操作する画面の場所（既定はデスクトップアプリの http://127.0.0.1:4873）
@@ -463,6 +467,12 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'Checkpoint ID (e.g. cases-written, before-judge, before-post, before-commit). Omit to list the checkpoints': '節目の ID（例：cases-written・before-judge・before-post・before-commit）。省くと節目の一覧',
   'Only for before-commit: the absolute path of the repository you are about to commit to, when it is not the project folder. The target becomes <folder name of the repository>@<git write-tree of its staged change>': 'before-commit でだけ使う：コミットするリポジトリが案件のフォルダと別のとき、そのリポジトリの絶対パス。対象は「<リポジトリのフォルダ名>@<その stage の git write-tree の値>」になる',
   'Target: {target}': '対象：{target}',
+  '{at} {target} ({who}, {time}): {counts}': '{at} {target}（{who}・{time}）：{counts}',
+  'See: {url}': '見る所：{url}',
+  'Tell the person only what you did and where to look, without restating the results: {url}': '人へは、結果を言い換えずに、何をしたかと見る所だけを伝えてください：{url}',
+  'Red: {ids}': '赤：{ids}',
+  'tadori: new checkpoint records ({n})': 'tadori：新しい節目の記録（{n} 件）',
+  '🟡 = the agent says it checked (not looked at by a person yet) / 🔴 = a miss not fixed, or no record / ⚪ = the agent says it does not apply': '🟡＝エージェントが「確かめた」と言っている（人はまだ見ていない）／🔴＝直していないミスか、記録が無い／⚪＝エージェントが「当てはまらない」と言っている',
   'WBS task ID or ledger ID the check is for. For a checkpoint that comes once a day (such as before a regular meeting), the date as YYYY-MM-DD; if it comes more than once a day, the date with a slot such as YYYY-MM-DD-1. Not used for before-commit (the staged change is the target)': 'このチェックの対象（WBS のタスク ID か台帳の ID）。1 日に 1 回の節目（定例の会議の前など）は日付を YYYY-MM-DD で、1 日に何回かある節目は YYYY-MM-DD-1 のように枠を付けて。before-commit では使わない（stage してある変更が対象）',
   'At a checkpoint in your work (test cases written, before a verdict, before posting outside, before committing), return the rules that apply there as check items, and whether there is already a record for the target. Check every item by looking, then record the results with checkpoint_record. This is not a human approval.': '仕事の節目（試験ケースを書き終えた・判定の前・外へ投稿する前・コミット前）で、そこに効くルールをチェック項目として返し、対象の記録がもうあるかも返す。項目を 1 つずつ実物を見て確かめ、結果を checkpoint_record で記録する。人の承認ではない。',
   'Record the results of every check item at a checkpoint (.tadori/checkpoint-log.tsv, append only, committed). Every item needs a result and where you checked; fixed and open need a note on what was missing and what you did. If any item is missing, nothing is written. The record keeps the ruleset version at that time, so a later defect can be told apart: a rule was missing, or a rule was not applied.': '節目のチェック項目の結果を全部記録する（.tadori/checkpoint-log.tsv。追記だけで commit する）。どの項目にも結果と確かめた場所が要り、fixed と open には何が抜けていて何をしたかを note に書く。1 つでも欠ければ何も書かない。記録にはその時点のルールセットの版が残るので、後で不具合が見つかったとき「ルールが無かった」のか「ルールを当てていなかった」のかを切り分けられる。',
