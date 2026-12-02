@@ -1194,22 +1194,26 @@ test.describe('1 日の進行：課題ごとの要約', () => {
     const tree = page.locator('.daily-preview .tree-issue[data-issue="F-02"]')
     await expect(tree.locator('.tree-summary')).toContainText('再レビュー待ちです')
     await expect(tree.locator('.tree-step').filter({ hasText: '結合試験' }).locator('li')).toHaveText([/次の作業日\s*予定\s*再レビューの指摘を直す$/])
-    // 文をコピーもツリーの形
+    // 文をコピーもツリーの形（箇条書きを選んだとき）
+    await page.getByRole('button', { name: '箇条書き' }).click()
+    await expect(page.getByRole('button', { name: '箇条書き' })).toHaveAttribute('aria-pressed', 'true')
     await page.locator('#daily-copy').click()
     const copied = (await page.evaluate(() => navigator.clipboard.readText())).split(String.fromCharCode(13)).join('') // Windows のクリップボードは改行を CRLF にする
     expect(copied).toContain('■ F-02')
     expect(copied).toContain(['  ・結合試験', '    次の作業日［予定］再レビューの指摘を直す', '  ・待ち', '    再レビューを頼んだ'].join(String.fromCharCode(10)))
-    // 番号に切り替えると、画面のツリーと文をコピーに同じ番号（課題 #n・工程 #n-m・行 #n-m-k。待ちは工程の後ろの番号）
+    // 番号に切り替えると、画面のツリーと文をコピーに同じ番号（工程 n・行 n-k。工程は課題をまたいで通し番号、待ちも工程と同じ段。課題の見出しには付けない）
     await page.getByRole('button', { name: '番号', exact: true }).click()
-    const head = await page.locator('.daily-preview .tree-issue[data-issue="F-02"] h3 .tree-no').textContent()
-    const n = Number(head?.replace('#', ''))
-    expect(n).toBeGreaterThan(0)
-    await expect(page.locator('.daily-preview .tree-issue[data-issue="F-02"] .tree-step .tree-no').first()).toHaveText(`#${n}-1`)
+    await expect(page.getByRole('button', { name: '番号', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    const treeIssue = page.locator('.daily-preview .tree-issue[data-issue="F-02"]')
+    await expect(treeIssue.locator('h3 .tree-no')).toHaveCount(0)
+    const first = Number(await treeIssue.locator('.tree-step > .tree-no').first().textContent())
+    expect(first).toBeGreaterThan(0)
+    const n = first + 1
+    await expect(treeIssue.locator('.tree-step').filter({ hasText: '結合試験' }).locator('li .tree-no')).toHaveText([`${n}-1`])
     await page.locator('#daily-copy').click()
     const numbered = (await page.evaluate(() => navigator.clipboard.readText())).split(String.fromCharCode(13)).join('')
-    expect(numbered).toContain(`#${n} F-02`)
-    expect(numbered).toContain([`  #${n}-2 結合試験`, `    #${n}-2-1 次の作業日［予定］再レビューの指摘を直す`, `  #${n}-3 待ち`, `    #${n}-3-1 再レビューを頼んだ`].join(String.fromCharCode(10)))
-    await page.getByRole('button', { name: '箇条書き' }).click()
+    expect(numbered).toContain('■ F-02')
+    expect(numbered).toContain([`  ${n} 結合試験`, `    ${n}-1 次の作業日［予定］再レビューの指摘を直す`, `  ${n + 1} 待ち`, `    ${n + 1}-1 再レビューを頼んだ`].join(String.fromCharCode(10)))
     // 欄ごとへ戻すと、その PC で覚える（開き直しても欄ごと）
     await page.getByRole('button', { name: '欄ごと' }).click()
     await expect(page.locator('.daily-section[data-section="today"]')).toHaveCount(1)

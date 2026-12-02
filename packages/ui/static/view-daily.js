@@ -27,9 +27,10 @@ let pickedGroup = /** @type {string | undefined} */ (undefined)
 /** 並べ方を覚えておく所（その PC の画面だけ。覚えられない環境では、その日の行に課題があれば課題ごと） */
 const GROUP_KEY = 'tadori.daily.group'
 const savedGroup = () => { try { return localStorage.getItem(GROUP_KEY) } catch { return null } }
-/** 課題ごとのツリーを、箇条書きか番号（#1・#1-1・#1-1-1）で出すか。番号で指して話すため。選んだものは覚えておく */
+/** 課題ごとのツリーを、箇条書きか番号（工程 1・行 1-1）で出すか。番号で指して話すため。選んだものは覚えておく */
 const NUMBERS_KEY = 'tadori.daily.numbers'
-const savedNumbers = () => { try { return localStorage.getItem(NUMBERS_KEY) === '1' } catch { return false } }
+// 既定は番号（エージェントと番号で指して話すため）。箇条書きを選んだ PC だけ箇条書き
+const savedNumbers = () => { try { return localStorage.getItem(NUMBERS_KEY) !== '0' } catch { return true } }
 
 /** 古いままの待ちの行（server が案件の stale_hours・wait_words で選んだもの）の ID と、何時間で古いとするか */
 let stale = { ids: /** @type {Set<string>} */ (new Set()), hours: 0 }
@@ -303,7 +304,7 @@ export async function renderDaily(view, state) {
       </div>
       ${byIssue ? `<div class="seg" role="group" aria-label="${esc(t('How to mark the tree'))}">
         <button type="button" data-numbers="0" aria-pressed="${!numbered}" class="${numbered ? '' : 'on'}">${esc(t('Bullets'))}</button>
-        <button type="button" data-numbers="1" aria-pressed="${numbered}" class="${numbered ? 'on' : ''}" title="${esc(t('Number the tree (#1, #1-1, #1-1-1) so you can point at a line by its number. Copy text uses the same numbers'))}">${esc(t('Numbers'))}</button>
+        <button type="button" data-numbers="1" aria-pressed="${numbered}" class="${numbered ? 'on' : ''}" title="${esc(t('Number the steps and lines (1, 1-1, 1-2) so you can point at a line by its number. Copy text uses the same numbers'))}">${esc(t('Numbers'))}</button>
       </div>` : ''}
     </div>
     ${stale.ids.size ? `<div class="note daily-stale-note" role="status">${ICON_INFO}<span>${esc(t('{n} waiting rows have not been updated for {hours} hours or more. Update them before the meeting.', { n: stale.ids.size, hours: stale.hours }))}</span></div>` : ''}
@@ -330,7 +331,7 @@ export async function renderDaily(view, state) {
     rerender()
   }))
   view.querySelectorAll('[data-numbers]').forEach(button => button.addEventListener('click', () => {
-    try { localStorage.setItem(NUMBERS_KEY, /** @type {HTMLElement} */ (button).dataset.numbers === '1' ? '1' : '0') } catch { /* 覚えられないときは、箇条書きのまま */ }
+    try { localStorage.setItem(NUMBERS_KEY, /** @type {HTMLElement} */ (button).dataset.numbers === '1' ? '1' : '0') } catch { /* 覚えられないときは、既定（番号）のまま */ }
     rerender()
   }))
   view.querySelectorAll('[data-group]').forEach(button => button.addEventListener('click', () => {
