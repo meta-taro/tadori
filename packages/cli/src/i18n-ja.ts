@@ -499,7 +499,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'Tell the person only what you did and where to look, without restating the results: {url}': '人へは、結果を言い換えずに、何をしたかと見る所だけを伝えてください：{url}',
   'Red: {ids}': '赤：{ids}',
   'tadori: new checkpoint records ({n})': 'tadori：新しい節目の記録（{n} 件）',
-  '🟡 = the agent says it checked (not looked at by a person yet) / 🔴 = a miss not fixed, or no record / ⚪ = the agent says it does not apply': '🟡＝エージェントが「確かめた」と言っている（人はまだ見ていない）／🔴＝直していないミスか、記録が無い／⚪＝エージェントが「当てはまらない」と言っている',
+  '🟡 = the agent says it checked (not looked at by a person yet) / 🔵 = a person looked at the evidence on the screen / 🔴 = a miss not fixed, or no record / ⚪ = the agent says it does not apply': '🟡＝エージェントが「確かめた」と言っている（人はまだ見ていない）／🔵＝人が画面で証拠を見た／🔴＝直していないミスか、記録が無い／⚪＝エージェントが「当てはまらない」と言っている',
   'WBS task ID or ledger ID the check is for. For a checkpoint that comes once a day (such as before a regular meeting), the date as YYYY-MM-DD; if it comes more than once a day, the date with a slot such as YYYY-MM-DD-1. Not used for before-commit (the staged change is the target)': 'このチェックの対象（WBS のタスク ID か台帳の ID）。1 日に 1 回の節目（定例の会議の前など）は日付を YYYY-MM-DD で、1 日に何回かある節目は YYYY-MM-DD-1 のように枠を付けて。before-commit では使わない（stage してある変更が対象）',
   'At a checkpoint in your work (test cases written, before a verdict, before posting outside, before committing), return the rules that apply there as check items, and whether there is already a record for the target. Check every item by looking, then record the results with checkpoint_record. This is not a human approval.': '仕事の節目（試験ケースを書き終えた・判定の前・外へ投稿する前・コミット前）で、そこに効くルールをチェック項目として返し、対象の記録がもうあるかも返す。項目を 1 つずつ実物を見て確かめ、結果を checkpoint_record で記録する。人の承認ではない。',
   'Record the results of every check item at a checkpoint (.tadori/checkpoint-log.tsv, append only, committed). Every item needs a result and where you checked; fixed and open need a note on what was missing and what you did. If any item is missing, nothing is written. The record keeps the ruleset version at that time, so a later defect can be told apart: a rule was missing, or a rule was not applied.': '節目のチェック項目の結果を全部記録する（.tadori/checkpoint-log.tsv。追記だけで commit する）。どの項目にも結果と確かめた場所が要り、fixed と open には何が抜けていて何をしたかを note に書く。1 つでも欠ければ何も書かない。記録にはその時点のルールセットの版が残るので、後で不具合が見つかったとき「ルールが無かった」のか「ルールを当てていなかった」のかを切り分けられる。',
@@ -575,4 +575,5 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'The stage in {repo} changed after this record. Below is the change as recorded': '記録のあとで {repo} の stage が変わりました。下は記録したときの変更です',
   'That record is not a before-commit record': 'その記録は、コミット前の記録ではありません',
   'Optional: the ledger or WBS ID of the issue this work is for. Lets the person narrow the check log to that issue (#log?issue=ID)': '任意：この作業が何の課題のものか（台帳か WBS の ID）。人が記録の画面をその課題だけに絞れる（#log?issue=ID）',
+  'Could not mark as seen': '見た印を付けられませんでした',
 }

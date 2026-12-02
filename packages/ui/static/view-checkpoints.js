@@ -1,6 +1,6 @@
 // 節目の確かめの記録（.tadori/checkpoint-log.tsv）。1 行 = 1 回の確かめを新しい順に流し、押すと当てたルールと根拠が開く
 import { t } from './i18n.js'
-import { api, chip, esc, messageOf, personChips, sourcesOf, webUrl } from './util.js'
+import { api, chip, esc, getWho, messageOf, personChips, sourcesOf, toast, webUrl } from './util.js'
 import { diffHtml } from './view-doc.js'
 
 /** @typedef {import('./types').ProjectState} ProjectState */
@@ -99,15 +99,70 @@ async function showDiff(button) {
   }
 }
 
+/** 人が証拠を見た印（信号の青）。画面を描くたびに state から入れ、［見た］を押したら足す */
+let seenRows = /** @type {ProjectState['checkpointSeen']} */ ([])
+
+/** その回のそのルールを見た人の印 @param {string} run @param {string} rule */
+const seenOf = (run, rule) => seenRows.filter(s => s.run === run && s.rule === rule)
+
+/**
+ * 信号の色：open と記録の無いルールは赤（人が見ても赤のまま）、na は灰、人が［見た］を押したら青、それ以外（エージェントの申告）は黄
+ * @param {string} result @param {boolean} seen
+ * @returns {'red' | 'yellow' | 'blue' | 'gray'}
+ */
+export function signalOf(result, seen) {
+  if (result === 'open' || result === '') return 'red'
+  if (result === 'na') return 'gray'
+  return seen ? 'blue' : 'yellow'
+}
+
+const SIGNAL_TITLE = /** @type {const} */ ({
+  red: 'Red: a miss not fixed, or no record', yellow: 'Yellow: the agent says it checked. A person has not looked yet',
+  blue: 'Blue: a person looked at the evidence', gray: 'Gray: the agent says it does not apply',
+})
+
+/** いま効くのに、この回の記録に無いルール（赤で並べる） @param {ProjectState} state @param {Run} run */
+const missingRules = (state, run) => state.rules.filter(r => r.at?.includes(run.at) && !run.rows.some(x => x.rule === r.id))
+
+/** 回の信号（行ごと）。記録に無いルールは result を空にして赤 @param {ProjectState} state @param {Run} run */
+const signalsOf = (state, run) => [
+  ...run.rows.map(r => ({ rule: r.rule, signal: signalOf(r.result, seenOf(run.run, r.rule).length > 0) })),
+  ...missingRules(state, run).map(r => ({ rule: r.id, signal: /** @type {const} */ ('red') })),
+]
+
+/** 色ごとの件数（無い色は出さない。割合にはしない） @param {ProjectState} state @param {Run} run */
+function signalCounts(state, run) {
+  const signals = signalsOf(state, run)
+  return /** @type {const} */ (['red', 'yellow', 'blue', 'gray']).flatMap(s => {
+    const n = signals.filter(x => x.signal === s).length
+    return n ? [`<span class="light-count" title="${esc(t(SIGNAL_TITLE[s]))}"><span class="light ${s}"></span>${n}</span>`] : []
+  }).join('')
+}
+
+/** 信号の 1 つ @param {'red' | 'yellow' | 'blue' | 'gray'} signal */
+const lightHtml = signal => `<span class="light ${signal}" role="img" aria-label="${esc(t(SIGNAL_TITLE[signal]))}" title="${esc(t(SIGNAL_TITLE[signal]))}"></span>`
+
+/** 見た人の欄：見た人と時刻、まだなら［見た］（黄だけ。赤は直すまで青にしない） @param {Run} run @param {string} rule @param {string} signal */
+function seenCell(run, rule, signal) {
+  const seen = seenOf(run.run, rule)
+  if (seen.length) return seen.map(s => `<span class="cond">${esc(s.who)} ${esc(s.when.slice(5, 16))}</span>`).join('<br>')
+  return signal === 'yellow' ? `<button type="button" class="btn-ghost cp-seen" data-seen-run="${esc(run.run)}" data-seen-rule="${esc(rule)}">${esc(t('Seen'))}</button>` : ''
+}
+
 /** 当てたルールの表 @param {ProjectState} state @param {Run} run */
 function rulesTable(state, run) {
   const rows = run.rows.map(r => {
     const rule = state.rules.find(x => x.id === r.rule)
     const [tone, label] = RESULT_LABEL[r.result] ?? ['', r.result]
-    return `<tr><td class="mono">${esc(r.rule)}</td><td>${esc(rule ? (rule.check || rule.label) : t('(no longer in the rules)'))}</td>
-      <td>${chip(tone, esc(t(label)))}</td><td class="mono cp-where">${linkedHtml(r.where)}</td><td>${linkedHtml(r.note)}</td></tr>`
-  }).join('')
-  return `<table class="cp-rules"><thead><tr><th>${esc(t('Rule'))}</th><th>${esc(t('Check item'))}</th><th>${esc(t('Result'))}</th><th>${esc(t('Where it was checked'))}</th><th>${esc(t('What was missing and what was done'))}</th></tr></thead><tbody>${rows}</tbody></table>`
+    const signal = signalOf(r.result, seenOf(run.run, r.rule).length > 0)
+    return `<tr data-signal="${signal}"><td>${lightHtml(signal)}</td><td class="mono">${esc(r.rule)}</td><td>${esc(rule ? (rule.check || rule.label) : t('(no longer in the rules)'))}</td>
+      <td>${chip(tone, esc(t(label)))}</td><td class="mono cp-where">${linkedHtml(r.where)}</td><td>${linkedHtml(r.note)}</td><td>${seenCell(run, r.rule, signal)}</td></tr>`
+  })
+  const missing = missingRules(state, run).map(rule => `<tr data-signal="red"><td>${lightHtml('red')}</td><td class="mono">${esc(rule.id)}</td><td>${esc(rule.check || rule.label)}</td>
+      <td>${chip('hole', esc(t('No record')))}</td><td></td><td class="cond">${esc(t('Applies at this checkpoint now, but this record does not cover it'))}</td><td></td></tr>`)
+  const yellow = run.rows.some(r => signalOf(r.result, seenOf(run.run, r.rule).length > 0) === 'yellow')
+  return `<table class="cp-rules"><thead><tr><th><span class="sr-only">${esc(t('Signal'))}</span></th><th>${esc(t('Rule'))}</th><th>${esc(t('Check item'))}</th><th>${esc(t('Result'))}</th><th>${esc(t('Where it was checked'))}</th><th>${esc(t('What was missing and what was done'))}</th><th>${esc(t('Seen by'))}</th></tr></thead><tbody>${[...rows, ...missing].join('')}</tbody></table>
+    ${yellow ? `<p class="cp-seen-all"><button type="button" class="btn-ghost cp-seen" data-seen-run="${esc(run.run)}" data-seen-rule="">${esc(t('Looked at all the yellow ones'))}</button> <span class="cond">${esc(t('Press after you have opened and looked at the evidence. Your name and the time are kept in the record'))}</span></p>` : ''}`
 }
 
 /** 1 回の確かめの行 @param {ProjectState} state @param {Run} run */
@@ -120,6 +175,7 @@ function runRow(state, run) {
       <span class="cp-target">${run.issue && run.issue !== target.id ? `<span class="chip cp-issue mono">${esc(run.issue)}</span> ` : ''}${target.id ? `<span class="mono">${esc(target.id)}</span> ` : ''}${esc(target.label)}</span>
       <span class="cp-at">${esc(checkpointName(state)(run.at))}</span>
       <span class="cp-result">${chip(result.tone, esc(result.text))}</span>
+      <span class="cp-signals">${signalCounts(state, run)}</span>
       <span class="cp-who">${personChips(run.who)}</span>
     </summary>
     ${rulesTable(state, run)}
@@ -203,6 +259,7 @@ export function renderCheckpoints(holder, state, runId) {
   const issueQuery = runId?.startsWith(ISSUE_PREFIX) ? runId.slice(ISSUE_PREFIX.length) : ''
   if (runId) { filter.period = ''; filter.target = issueQuery }
   const all = runsOf(state.checkpointLog ?? [])
+  seenRows = state.checkpointSeen ?? []
   // 絞り込みの候補：タスク（コミット前の stage の印は除く）と、記録に付けた課題
   const targets = [...new Set([...all.filter(r => r.at !== STAGED).map(r => r.target), ...all.map(r => r.issue), issueQuery].filter(Boolean))].sort()
   const draw = () => {
@@ -238,9 +295,32 @@ export function renderCheckpoints(holder, state, runId) {
       report.select()
     }
   })
+  /** ［見た］：見た人の名前（画面の上で選ぶ人）で印を残し、その回を開いたまま描き直す @param {HTMLElement} button */
+  const markSeen = async button => {
+    const who = getWho()
+    if (!who) { toast(t('Choose who you are at the top of the screen, then press Seen')); return }
+    const runId = button.dataset.seenRun ?? ''
+    const run = all.find(r => r.run === runId)
+    if (!run) return
+    const rules = button.dataset.seenRule ? [button.dataset.seenRule] : run.rows.filter(r => signalOf(r.result, seenOf(runId, r.rule).length > 0) === 'yellow').map(r => r.rule)
+    try {
+      await api('/api/seen', { method: 'POST', body: { run: runId, rules, who } })
+      const now = new Date()
+      const when = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+      seenRows = [...seenRows, ...rules.filter(rule => !seenOf(runId, rule).some(s => s.who === who)).map(rule => ({ run: runId, rule, who, when }))]
+      draw()
+      const again = [...holder.querySelectorAll('.cp-run')].find(el => el.getAttribute('data-run') === runId)
+      if (again instanceof HTMLDetailsElement) again.open = true
+    } catch (error) {
+      toast(messageOf(error))
+    }
+  }
   holder.querySelector('.cp-list')?.addEventListener('click', e => {
-    const button = e.target instanceof Element ? e.target.closest('[data-diff-run]') : null
-    if (button instanceof HTMLElement) void showDiff(button)
+    const target = e.target instanceof Element ? e.target : null
+    const diff = target?.closest('[data-diff-run]')
+    if (diff instanceof HTMLElement) void showDiff(diff)
+    const seen = target?.closest('[data-seen-run]')
+    if (seen instanceof HTMLElement) void markSeen(seen)
   })
   draw()
   const opened = runId && !issueQuery ? [...holder.querySelectorAll('.cp-run')].find(el => el.getAttribute('data-run') === runId) : undefined

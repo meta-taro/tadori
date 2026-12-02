@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { checklistOf, loadProject, readCheckpointLog, SUMMARY_RULE, t, type CheckpointRow } from '@tadori/core'
+import { checklistOf, loadProject, readCheckpointLog, readSeen, SUMMARY_RULE, t, type CheckpointRow, type SeenRow } from '@tadori/core'
 
 /**
  * 節目の記録を、tadori 自身が人へ知らせる（tadori report）。
@@ -12,8 +12,8 @@ import { checklistOf, loadProject, readCheckpointLog, SUMMARY_RULE, t, type Chec
  * Claude Code の Stop フックから --hook Stop で呼ぶと、人の画面に直接出る（エージェントの文脈には入らない）
  */
 
-/** 信号の色。人が見て確かめた（青）は、人の確認の口を作るまで出さない */
-export type Signal = 'red' | 'yellow' | 'gray'
+/** 信号の色。青は、人が画面で証拠を見て［見た］を押したもの */
+export type Signal = 'red' | 'yellow' | 'blue' | 'gray'
 
 export interface RuleSignal {
   readonly rule: string
@@ -31,16 +31,16 @@ export interface RunReport {
 
 /**
  * 1 回の記録の結果を色にする。
- * ok・fixed はエージェントの申告なので黄、open と「いま効くのに当てていないルール」は赤、na は灰
+ * ok・fixed はエージェントの申告なので黄、人が見たら青。open と「いま効くのに当てていないルール」は赤（人が見ても赤のまま）、na は灰
  */
-export function signalOf(result: string): Signal {
+export function signalOf(result: string, seen = false): Signal {
   if (result === 'open') return 'red'
   if (result === 'na') return 'gray'
-  return 'yellow'
+  return seen ? 'blue' : 'yellow'
 }
 
 /** 書いた順の行を、回ごとの信号にまとめる（書いた順）。いま効くのに記録に無いルールは赤で足す */
-export function runReports(log: readonly CheckpointRow[], expectedAt: (at: string) => readonly string[]): RunReport[] {
+export function runReports(log: readonly CheckpointRow[], expectedAt: (at: string) => readonly string[], seen: readonly SeenRow[] = []): RunReport[] {
   const runs = new Map<string, { head: CheckpointRow; rows: CheckpointRow[] }>()
   for (const row of log) {
     const run = runs.get(row.run) ?? { head: row, rows: [] }
@@ -50,15 +50,15 @@ export function runReports(log: readonly CheckpointRow[], expectedAt: (at: strin
   return [...runs.values()].map(({ head, rows }) => {
     const answered = new Set(rows.map(r => r.rule))
     const missing = expectedAt(head.at).filter(id => !answered.has(id)).map(rule => ({ rule, signal: 'red' as const }))
-    return { run: head.run, when: head.when, who: head.who, at: head.at, target: head.target, rules: [...rows.map(r => ({ rule: r.rule, signal: signalOf(r.result) })), ...missing] }
+    return { run: head.run, when: head.when, who: head.who, at: head.at, target: head.target, rules: [...rows.map(r => ({ rule: r.rule, signal: signalOf(r.result, seen.some(x => x.run === r.run && x.rule === r.rule)) })), ...missing] }
   })
 }
 
-const SIGNAL_MARK: Record<Signal, string> = { red: '🔴', yellow: '🟡', gray: '⚪' }
+const SIGNAL_MARK: Record<Signal, string> = { red: '🔴', yellow: '🟡', blue: '🔵', gray: '⚪' }
 
 /** 色ごとの件数（無い色は書かない。割合にはしない） */
 function countsText(rules: readonly RuleSignal[]): string {
-  const order: Signal[] = ['red', 'yellow', 'gray']
+  const order: Signal[] = ['red', 'yellow', 'blue', 'gray']
   return order.flatMap(s => {
     const n = rules.filter(r => r.signal === s).length
     return n ? [`${SIGNAL_MARK[s]} ${n}`] : []
@@ -87,13 +87,13 @@ export interface ReportResult {
  * afterRun より後に書かれた記録を知らせる。afterRun が記録に無ければ（初めて・記録を消した）、その日の記録を知らせる
  */
 export async function reportText(dir: string, options: { readonly afterRun?: string; readonly today: string; readonly screen: string }): Promise<ReportResult> {
-  const [project, log] = await Promise.all([loadProject(dir), readCheckpointLog(dir)])
-  const all = runReports(log, at => checklistOf(project.rules, at).map(c => c.rule))
+  const [project, log, seen] = await Promise.all([loadProject(dir), readCheckpointLog(dir), readSeen(dir)])
+  const all = runReports(log, at => checklistOf(project.rules, at).map(c => c.rule), seen)
   const index = options.afterRun ? all.findIndex(r => r.run === options.afterRun) : -1
   const fresh = index >= 0 ? all.slice(index + 1) : all.filter(r => r.when.startsWith(options.today))
   const lastRun = all.at(-1)?.run ?? ''
   if (!fresh.length) return { text: '', lastRun }
-  const legend = t('🟡 = the agent says it checked (not looked at by a person yet) / 🔴 = a miss not fixed, or no record / ⚪ = the agent says it does not apply')
+  const legend = t('🟡 = the agent says it checked (not looked at by a person yet) / 🔵 = a person looked at the evidence on the screen / 🔴 = a miss not fixed, or no record / ⚪ = the agent says it does not apply')
   return { text: [t('tadori: new checkpoint records ({n})', { n: fresh.length }), ...fresh.map(r => runText(r, options.screen)), legend].join('\n'), lastRun }
 }
 

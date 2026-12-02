@@ -4,7 +4,7 @@ import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
-import { readCheckpointLog } from '@tadori/core'
+import { appendSeen, readCheckpointLog, readSeen } from '@tadori/core'
 import { recordCheckpoint } from '../src/checkpoint.js'
 import { createMcpHandler } from '../src/mcp.js'
 import { stagedDiff } from '../src/staged-diff.js'
@@ -91,6 +91,16 @@ describe('コミット前の記録の差分を画面で見せる', () => {
     expect(log.filter(r => r.run === written.run).every(r => r.issue === 'F-02')).toBe(true)
     expect(log.filter(r => r.run !== written.run).every(r => r.issue === '')).toBe(true)
     expect((await readFile(logFile, 'utf8')).split('\n')[0]?.endsWith('\tnote\tissue')).toBe(true)
+  })
+
+  test('人の［見た］：記録にある回とルールだけ、名前つきで残す（同じ人の同じ印は重ねない）', async () => {
+    const id = await lastRun()
+    await expect(appendSeen(dir, { run: id, rules: ['N1'], who: '' })).rejects.toThrow()
+    await expect(appendSeen(dir, { run: 'no-such', rules: ['N1'], who: '人' })).rejects.toThrow()
+    await expect(appendSeen(dir, { run: id, rules: ['N9'], who: '人' })).rejects.toThrow()
+    expect(await appendSeen(dir, { run: id, rules: ['N1'], who: '人' })).not.toBeNull()
+    expect(await appendSeen(dir, { run: id, rules: ['N1'], who: '人' })).toBeNull()
+    expect((await readSeen(dir)).map(s => [s.run, s.rule, s.who])).toEqual([[id, 'N1', '人']])
   })
 
   test('この PC が場所を知らない・記録に無い回は、読まずに断る', async () => {

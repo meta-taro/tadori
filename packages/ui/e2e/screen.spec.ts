@@ -1004,6 +1004,31 @@ test.describe('節目の確かめの記録', () => {
     await page.unrouteAll({ behavior: 'ignoreErrors' })
   })
 
+  test('信号：エージェントの申告は黄、人が［見た］を押すと青（名前と時刻つき）。名前を選ぶまでは押せない', async ({ page }) => {
+    const posted: unknown[] = []
+    await page.route('**/api/seen', async route => { posted.push(route.request().postDataJSON()); await route.fulfill({ json: { commit: null } }) })
+    await page.goto('/#log')
+    const row = page.locator('.cp-run').nth(2)
+    await expect(row.locator('.cp-signals .light.yellow')).toHaveCount(1)
+    await row.locator('summary').click()
+    await expect(row.locator('tr[data-signal="yellow"]')).toHaveCount(2)
+    await row.locator('tr[data-signal="yellow"] .cp-seen').first().click()
+    await expect(page.locator('#toast')).toContainText('名前を選んで')
+    expect(posted).toHaveLength(0)
+
+    await page.locator('#who-filter').selectOption('設計担当')
+    const again = page.locator('.cp-run').nth(2)
+    if (!(await again.evaluate(el => (el as HTMLDetailsElement).open))) await again.locator('summary').click()
+    await again.getByRole('button', { name: '黄を全部見た' }).click()
+    await expect(again.locator('tr[data-signal="blue"]')).toHaveCount(2)
+    await expect(again.locator('tr[data-signal="blue"]').first()).toContainText('設計担当')
+    await expect(again.locator('.cp-signals .light.blue')).toHaveCount(1)
+    expect(posted).toHaveLength(1)
+    expect((posted[0] as { rules: string[]; who: string }).who).toBe('設計担当')
+    await page.locator('#who-filter').selectOption('')
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+  })
+
   test('タスクで絞ると行と報告用のまとめが変わり、まとめは事実だけの文', async ({ page }) => {
     await page.goto('/#log')
     await page.locator('#cp-target').selectOption('W-05')

@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { unknownTaskStatuses, type UnknownTaskStatus, approvalTargets, buildGates, buildLink, lastCommits, loadProject, originOf, type Origin, readChecks, readCheckpointLog, checkpointsOf, missesByRule, missesOfRule, type MergedMisses, type Checkpoint, type CheckpointRow, readMembers, repositoryPrefix, resolvedItems, ruleAddedDates, runChecks, type Member, type Gate, type Leak, type Project, type ResolvedItem } from '@tadori/core'
+import { unknownTaskStatuses, type UnknownTaskStatus, approvalTargets, buildGates, buildLink, lastCommits, loadProject, originOf, type Origin, readChecks, readCheckpointLog, readSeen, type SeenRow, checkpointsOf, missesByRule, missesOfRule, type MergedMisses, type Checkpoint, type CheckpointRow, readMembers, repositoryPrefix, resolvedItems, ruleAddedDates, runChecks, type Member, type Gate, type Leak, type Project, type ResolvedItem } from '@tadori/core'
 
 /** 漏れに「md-business で開く」の URL を付けたもの（雛形が .tadori/links.tsv にあるとき） */
 export type LeakWithLink = Leak & {
@@ -30,6 +30,8 @@ export interface ProjectState {
   readonly checks: Awaited<ReturnType<typeof readChecks>>
   /** 節目で確かめた記録（.tadori/checkpoint-log.tsv。書いた順） */
   readonly checkpointLog: readonly CheckpointRow[]
+  /** 人が節目の記録の証拠を見た印（.tadori/checkpoint-seen.tsv。信号の青） */
+  readonly checkpointSeen: readonly SeenRow[]
   /** ルールごとの、この 30 日に節目でミスを見つけた回数と最後の日（ミスの無いルールは入らない。事実だけで、割合にはしない） */
   readonly ruleMisses: Readonly<Record<string, MergedMisses>>
   /** ルールごとの、ルールセットに最初に入った commit の日（git の履歴から読む。commit していないルールは入らない） */
@@ -68,6 +70,7 @@ export async function loadState(dir: string, today: string): Promise<{ project: 
     gates: buildGates(project, leaks, today, await approvalChanges(dir, project)),
     checks,
     checkpointLog,
+    checkpointSeen: await readSeen(dir),
     ruleMisses: mergedMisses(project, checkpointLog, today),
     ruleAdded: await ruleAddedDates(dir),
     checkpoints: checkpointsOf(project),

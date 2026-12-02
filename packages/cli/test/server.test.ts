@@ -459,3 +459,14 @@ describe('POST /api/open-local', () => {
     await app.close()
   })
 })
+
+describe('POST /api/seen', () => {
+  test('人の［見た］は画面からだけ受け、記録に無い回は断る（MCP には口が無い）', async () => {
+    const url = `${base}/api/seen`
+    const post = (body: unknown, headers: Record<string, string> = WRITE_HEADERS) => fetch(url, { method: 'POST', headers, body: JSON.stringify(body) })
+    expect((await post({ run: 'r1', rules: ['N1'], who: '人' }, { 'content-type': 'application/json' })).status).toBe(403)
+    const refused = await post({ run: 'no-such-run', rules: ['N1'], who: '人' })
+    expect(refused.status).toBe(400)
+    expect(JSON.stringify(await refused.json())).toContain('no-such-run')
+  })
+})

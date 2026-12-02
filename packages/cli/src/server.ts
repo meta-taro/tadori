@@ -10,7 +10,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path'
 import {
-  langOf, ProjectLoadError, removeRule, saveRule, saveSettings, saveTaskStatus, t, trace, validatePhases, validateStatuses, withLang, WriteRefused,
+  appendSeen, langOf, ProjectLoadError, removeRule, saveRule, saveSettings, saveTaskStatus, t, trace, validatePhases, validateStatuses, withLang, WriteRefused,
   type Lang, type Phase, type RuleInput, type StatusDef,
 } from '@tadori/core'
 import { loadState, localToday } from './state.js'
@@ -377,6 +377,20 @@ async function route(options: ServerOptions, port: number, notifier: ChangeNotif
       return sendJson(res, 200, await docView(dir, url.searchParams))
     } catch (error: unknown) {
       if (error instanceof DocRefused) throw new HttpError(400, error.message)
+      throw error
+    }
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/seen') {
+    // 人が節目の記録の証拠を見た印（信号の青）。画面からだけ受ける（MCP には口を作らない）
+    assertWriteAllowed(req)
+    const body = await readJson(req) as { run?: unknown; rules?: unknown; who?: unknown }
+    const rules = Array.isArray(body.rules) ? body.rules.filter((r): r is string => typeof r === 'string') : []
+    try {
+      const commit = await serialized(() => appendSeen(dir, { run: String(body.run ?? ''), rules, who: String(body.who ?? '') }))
+      return sendJson(res, 200, { commit })
+    } catch (error: unknown) {
+      if (error instanceof WriteRefused) throw new HttpError(400, t('Could not mark as seen'), [...error.problems])
       throw error
     }
   }
