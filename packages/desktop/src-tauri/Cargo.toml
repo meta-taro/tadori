@@ -1,6 +1,6 @@
 [package]
 name = "tadori-desktop"
-version = "0.2.36"
+version = "0.2.37"
 description = "tadori のデスクトップアプリ"
 edition = "2021"
 publish = false
