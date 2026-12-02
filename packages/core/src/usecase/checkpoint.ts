@@ -44,6 +44,8 @@ export interface CheckpointRow {
   readonly result: string
   readonly where: string
   readonly note: string
+  /** 何の課題の作業か（台帳か WBS の ID。付けなかった記録は空か無し） */
+  readonly issue?: string
 }
 
 export interface ChecklistEntry {

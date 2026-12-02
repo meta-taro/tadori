@@ -67,6 +67,30 @@ describe('コミット前の記録の差分を画面で見せる', () => {
     const committed = await stagedDiff(dir, id, reposFile)
     expect(committed?.state).toBe('committed')
     expect(committed?.diff).toMatch(/second[\s\S]*-one\n\+two/)
+    // そのあとにコミットを重ねても、記録した木のコミットと親の差分を出す
+    await writeFile(join(repo, 'b.txt'), 'later\n')
+    await git(repo, 'add', 'b.txt')
+    await git(repo, 'commit', '-q', '-m', 'third')
+    const later = await stagedDiff(dir, id, reposFile)
+    expect(later?.state).toBe('committed')
+    expect(later?.diff).toMatch(/second[\s\S]*\+two/)
+    expect(later?.diff).not.toContain('later')
+  })
+
+  test('課題を付けて記録できる（台帳か WBS にある ID だけ）。issue の列が無い古い記録は、中身を変えずに列を足す', async () => {
+    const logFile = join(dir, '.tadori/checkpoint-log.tsv')
+    // issue の列が無かったころの見出しに戻しておく
+    const text = await readFile(logFile, 'utf8')
+    const [head = '', ...body] = text.split('\n')
+    await writeFile(logFile, [head.replace(/\tissue$/, ''), ...body.map(l => l.replace(/\t[^\t]*$/, ''))].join('\n'))
+    await writeFile(join(repo, 'a.txt'), 'four\n')
+    await git(repo, 'add', 'a.txt')
+    await expect(recordCheckpoint(dir, { at: 'before-commit', repo, issue: 'NO-SUCH', who: 'エージェント', answers }, reposFile)).rejects.toThrow()
+    const written = await recordCheckpoint(dir, { at: 'before-commit', repo, issue: 'F-02', who: 'エージェント', answers }, reposFile)
+    const log = await readCheckpointLog(dir)
+    expect(log.filter(r => r.run === written.run).every(r => r.issue === 'F-02')).toBe(true)
+    expect(log.filter(r => r.run !== written.run).every(r => r.issue === '')).toBe(true)
+    expect((await readFile(logFile, 'utf8')).split('\n')[0]?.endsWith('\tnote\tissue')).toBe(true)
   })
 
   test('この PC が場所を知らない・記録に無い回は、読まずに断る', async () => {

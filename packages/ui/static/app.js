@@ -4,6 +4,7 @@ import { api, ApiError, byId, chip, esc, getWho, ICON_INFO, messageOf, peopleOf,
 import { renderGates } from './view-gates.js'
 import { renderWbs } from './view-wbs.js'
 import { renderLog, renderTrace } from './view-records.js'
+import { ISSUE_PREFIX } from './view-checkpoints.js'
 import { renderRules, setRulesQuery } from './view-rules.js'
 import { initSearch } from './search.js'
 import { initDesktop } from './desktop.js'
@@ -142,8 +143,10 @@ function route() {
   const hash = decodeURIComponent(location.hash.slice(1))
   // #trace-F-02・#browse-W-03・#log-記録の ID のように、画面の名前のあとに ID を付けて、その行を開ける（会議で URL を渡せるように）
   const withId = hash.match(/^(trace|browse|phases|log|doc)-(.+)$/)
-  const key = withId ? withId[1] : (VIEWS[hash] ? hash : 'phases')
-  const id = withId ? withId[2] : undefined
+  // #log?issue=ID は、記録の画面をその課題に絞って開く
+  const issue = hash.match(/^log\?issue=(.+)$/)?.[1]
+  const key = issue ? 'log' : withId ? withId[1] : (VIEWS[hash] ? hash : 'phases')
+  const id = issue ? `${ISSUE_PREFIX}${issue}` : withId ? withId[2] : undefined
   renderChrome(key)
   VIEWS[key].render(id)
 }

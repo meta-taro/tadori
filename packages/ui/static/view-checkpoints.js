@@ -13,7 +13,7 @@ const STAGED = 'before-commit'
 
 /**
  * 1 回の確かめ
- * @typedef {{ run: string, when: string, who: string, at: string, target: string, ruleset: string, rows: CheckpointRow[] }} Run
+ * @typedef {{ run: string, when: string, who: string, at: string, target: string, ruleset: string, issue: string, rows: CheckpointRow[] }} Run
  */
 
 /** 書いた順の行を、回ごとにまとめる（新しい回が上） @param {readonly CheckpointRow[]} log @returns {Run[]} */
@@ -21,7 +21,7 @@ export function runsOf(log) {
   /** @type {Map<string, Run>} */
   const runs = new Map()
   for (const row of log) {
-    const run = runs.get(row.run) ?? { run: row.run, when: row.when, who: row.who, at: row.at, target: row.target, ruleset: row.ruleset, rows: [] }
+    const run = runs.get(row.run) ?? { run: row.run, when: row.when, who: row.who, at: row.at, target: row.target, ruleset: row.ruleset, issue: row.issue ?? '', rows: [] }
     if (row.rule !== SUMMARY_RULE) run.rows.push(row)
     runs.set(row.run, run)
   }
@@ -117,7 +117,7 @@ function runRow(state, run) {
   return `<details class="cp-run ${result.tone}" data-run="${esc(run.run)}">
     <summary>
       <span class="cp-when mono">${esc(run.when.slice(0, 16))}</span>
-      <span class="cp-target">${target.id ? `<span class="mono">${esc(target.id)}</span> ` : ''}${esc(target.label)}</span>
+      <span class="cp-target">${run.issue && run.issue !== target.id ? `<span class="chip cp-issue mono">${esc(run.issue)}</span> ` : ''}${target.id ? `<span class="mono">${esc(target.id)}</span> ` : ''}${esc(target.label)}</span>
       <span class="cp-at">${esc(checkpointName(state)(run.at))}</span>
       <span class="cp-result">${chip(result.tone, esc(result.text))}</span>
       <span class="cp-who">${personChips(run.who)}</span>
@@ -187,6 +187,9 @@ function since(today, days) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+/** #log?issue=ID で来たときに、記録の ID の代わりに渡される印（app.js が付ける） */
+export const ISSUE_PREFIX = 'issue:'
+
 /** 画面の中で覚えておく絞り込み */
 const filter = { period: '', target: '' }
 
@@ -196,12 +199,15 @@ const filter = { period: '', target: '' }
  * @param {string} [runId] 開いて見せる回（絞り込みを外して、その回を開き、見える所へ動かす）
  */
 export function renderCheckpoints(holder, state, runId) {
-  if (runId) { filter.period = ''; filter.target = '' }
+  // #log?issue=ID で来たら、その課題に絞って開く。#log-記録の ID なら、絞り込みを外してその回を開く
+  const issueQuery = runId?.startsWith(ISSUE_PREFIX) ? runId.slice(ISSUE_PREFIX.length) : ''
+  if (runId) { filter.period = ''; filter.target = issueQuery }
   const all = runsOf(state.checkpointLog ?? [])
-  const targets = [...new Set(all.filter(r => r.at !== STAGED).map(r => r.target))].sort()
+  // 絞り込みの候補：タスク（コミット前の stage の印は除く）と、記録に付けた課題
+  const targets = [...new Set([...all.filter(r => r.at !== STAGED).map(r => r.target), ...all.map(r => r.issue), issueQuery].filter(Boolean))].sort()
   const draw = () => {
     const from = since(state.today, filter.period)
-    const runs = all.filter(r => (!from || r.when.slice(0, 10) >= from) && (!filter.target || r.target === filter.target))
+    const runs = all.filter(r => (!from || r.when.slice(0, 10) >= from) && (!filter.target || r.target === filter.target || r.issue === filter.target))
     const list = /** @type {HTMLElement} */ (holder.querySelector('.cp-list'))
     list.innerHTML = runs.length ? runs.map(r => runRow(state, r)).join('') : `<p class="cond">${esc(t('No checkpoint checks in this range'))}</p>`
     const report = /** @type {HTMLTextAreaElement} */ (holder.querySelector('#cp-report'))
@@ -212,7 +218,7 @@ export function renderCheckpoints(holder, state, runId) {
     <p class="lede">${esc(t('One row per check. At each checkpoint the agent checked every rule that applied, and wrote where it looked. Open a row to see the rules and the evidence.'))}</p>
     ${all.length ? `<div class="cp-filters">
       <label>${esc(t('Period'))} <select id="cp-period" class="inline-select">${PERIODS.map(([v, l]) => `<option value="${v}" ${filter.period === v ? 'selected' : ''}>${esc(t(l))}</option>`).join('')}</select></label>
-      <label>${esc(t('Task'))} <select id="cp-target" class="inline-select"><option value="">${esc(t('All'))}</option>${targets.map(id => `<option value="${esc(id)}" ${filter.target === id ? 'selected' : ''}>${esc(id)}</option>`).join('')}</select></label>
+      <label>${esc(t('Task / issue'))} <select id="cp-target" class="inline-select"><option value="">${esc(t('All'))}</option>${targets.map(id => `<option value="${esc(id)}" ${filter.target === id ? 'selected' : ''}>${esc(id)}</option>`).join('')}</select></label>
     </div>
     <div class="cp-list"></div>
     <details class="cp-report-box" open>
@@ -237,7 +243,7 @@ export function renderCheckpoints(holder, state, runId) {
     if (button instanceof HTMLElement) void showDiff(button)
   })
   draw()
-  const opened = runId ? [...holder.querySelectorAll('.cp-run')].find(el => el.getAttribute('data-run') === runId) : undefined
+  const opened = runId && !issueQuery ? [...holder.querySelectorAll('.cp-run')].find(el => el.getAttribute('data-run') === runId) : undefined
   if (opened instanceof HTMLDetailsElement) {
     opened.open = true
     opened.classList.add('cp-focus')

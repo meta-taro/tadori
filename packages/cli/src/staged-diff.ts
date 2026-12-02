@@ -55,6 +55,15 @@ export interface StagedDiff {
 const git = async (repo: string, args: readonly string[]) => (await run('git', ['-C', repo, ...args], { maxBuffer: 32 * 1024 * 1024 })).stdout
 const cut = (diff: string) => (diff.length > MAX_DIFF_CHARS ? `${diff.slice(0, MAX_DIFF_CHARS)}\n${t('(the diff is too long; the rest is cut)')}` : diff)
 
+/** HEAD から遡って探すコミットの数（記録のあとに重ねたコミットがこれより多ければ、コミット前の差分として出す） */
+const MAX_COMMITS_BACK = 200
+
+/** その木をそのまま持つコミット（HEAD から遡って最初に見つかったもの）。無ければ空 */
+async function commitOfTree(repo: string, tree: string): Promise<string> {
+  const log = await git(repo, ['log', `-n${MAX_COMMITS_BACK}`, '--format=%H %T', 'HEAD']).catch(() => '') // コミットがまだ無いリポジトリでは失敗する
+  return log.split('\n').map(line => line.split(' ')).find(([, treeOf]) => treeOf === tree)?.[0] ?? ''
+}
+
 /** 記録の回（run）の、コミット前の変更の差分。記録に無い回・コミット前でない回は null（画面から任意のパスを読ませない） */
 export async function stagedDiff(dir: string, runId: string, file = reposFile()): Promise<StagedDiff | null> {
   const row = (await readCheckpointLog(dir)).find(r => r.run === runId && r.at === STAGED_CHECKPOINT)
@@ -70,11 +79,11 @@ export async function stagedDiff(dir: string, runId: string, file = reposFile())
   } catch {
     return missing(t('The recorded change is no longer in {repo}', { repo }))
   }
-  const headTree = (await git(repo, ['rev-parse', '--verify', 'HEAD^{tree}']).catch(() => '')).trim()
-  if (headTree === tree) {
-    // 記録した変更がそのままコミットされた。そのコミットの差分を出す
-    const commit = (await git(repo, ['rev-parse', '--short', 'HEAD'])).trim()
-    const diff = await git(repo, ['show', '--format=%H%n%s%n', '--stat', '--patch', 'HEAD'])
+  const committedAs = await commitOfTree(repo, tree)
+  if (committedAs) {
+    // 記録した変更がそのままコミットされた（そのあとにコミットを重ねていても、同じ木のコミットを探す）。そのコミットと親の差分を出す
+    const commit = committedAs.slice(0, 7)
+    const diff = await git(repo, ['show', '--format=%H%n%s%n', '--stat', '--patch', committedAs])
     return { state: 'committed', target: row.target, commit, diff: cut(diff), message: t('Committed as {commit}', { commit }) }
   }
   const diff = await git(repo, ['diff', '--stat', '--patch', 'HEAD', tree])

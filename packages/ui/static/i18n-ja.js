@@ -487,6 +487,7 @@ export const JA = {
   "Last 30 days": "この 30 日",
   "Period": "期間",
   "Task": "タスク",
+  'Task / issue': 'タスク・課題',
   "No checkpoint checks in this range": "この範囲には、節目の確かめがありません",
   "Summary for a report (facts only)": "報告用のまとめ（事実だけ）",
   "Copy": "写す",

@@ -15,7 +15,9 @@ const run = promisify(execFile)
 
 /** 節目で確かめた記録。追記だけで、過去の行は書き換えない（後から「そのとき何を当てたか」を読むための証拠） */
 export const CHECKPOINT_LOG = '.tadori/checkpoint-log.tsv'
-export const CHECKPOINT_LOG_COLUMNS = ['run', 'when', 'who', 'at', 'target', 'ruleset', 'rule', 'result', 'where', 'note'] as const
+export const CHECKPOINT_LOG_COLUMNS = ['run', 'when', 'who', 'at', 'target', 'ruleset', 'rule', 'result', 'where', 'note', 'issue'] as const
+/** issue の列が無かったころの見出し（読めるし、次に書くときに issue の列を足す） */
+const OLD_COLUMNS = CHECKPOINT_LOG_COLUMNS.slice(0, -1)
 
 async function readLogText(dir: string): Promise<string | null> {
   try {
@@ -98,6 +100,8 @@ export interface CheckpointInput {
   readonly target?: string
   /** コミット前の節目で、案件とは別のリポジトリの stage を対象にするとき、そのリポジトリの絶対パス */
   readonly repo?: string
+  /** この記録が何の課題の作業か（台帳か WBS の ID）。コミット前の記録を課題で絞るため */
+  readonly issue?: string
   readonly who: string
   readonly answers: readonly CheckpointAnswer[]
 }
@@ -141,14 +145,17 @@ async function targetOf(dir: string, input: CheckpointInput, ids: ReadonlySet<st
 export async function appendCheckpoint(dir: string, input: CheckpointInput): Promise<CheckpointWritten> {
   const project = await loadProject(dir)
   const { target, problems } = await targetOf(dir, input, new Set(project.items.map(i => i.id)))
-  const all = [...problems, ...refusalsOf(project.rules, input.at, input.answers)]
+  const issue = (input.issue ?? '').trim()
+  const known = new Set([...project.items.map(i => i.id), ...project.tasks.map(x => x.id)])
+  const issueProblems = issue && !known.has(issue) ? [t('The issue {id} is not in the ledger or the WBS', { id: issue })] : []
+  const all = [...problems, ...issueProblems, ...refusalsOf(project.rules, input.at, input.answers)]
   if (!project.rules.some(r => r.at?.includes(input.at))) all.push(t('No rule applies at the checkpoint {at}', { at: input.at }))
   if (all.length) throw new WriteRefused(all)
 
   const log = await readCheckpointLog(dir)
   const now = new Date()
   const runId = `${stamp(now).replace(/[-: ]/g, '')}-${new Set(log.map(r => r.run)).size + 1}`
-  const base = { run: runId, when: stamp(now), who: input.who, at: input.at, target, ruleset: await rulesetVersion(dir) }
+  const base = { run: runId, when: stamp(now), who: input.who, at: input.at, target, ruleset: await rulesetVersion(dir), issue }
   const summary = summaryOf(input.at, input.answers)
   const rows: CheckpointRow[] = [
     ...input.answers.map(a => ({ ...base, rule: a.rule, result: a.result, where: a.where.trim(), note: (a.note ?? '').trim() })),
@@ -167,7 +174,14 @@ async function writeRows(dir: string, rows: readonly CheckpointRow[]): Promise<v
     await writeFile(join(dir, CHECKPOINT_LOG), `${text ?? ''}${text && !text.endsWith('\n') ? '\n' : ''}${body}`, 'utf8')
     return
   }
-  if (parseTsv(text).header.join('\t') !== CHECKPOINT_LOG_COLUMNS.join('\t')) {
+  const header = parseTsv(text).header.join('\t')
+  if (header === OLD_COLUMNS.join('\t')) {
+    // issue の列が無かったころの記録：過去の行は中身を変えずに issue の列（空）だけ足して書き直し、その後ろに足す
+    const old = parseTsv(text).rows.map(r => Object.fromEntries(CHECKPOINT_LOG_COLUMNS.map(c => [c, r[c] ?? ''])))
+    await writeFile(join(dir, CHECKPOINT_LOG), toTsv(CHECKPOINT_LOG_COLUMNS, [...old, ...rows.map(r => ({ ...r }))]), 'utf8')
+    return
+  }
+  if (header !== CHECKPOINT_LOG_COLUMNS.join('\t')) {
     throw new Error(t('Not appending: the header of {file} differs from the expected one ({columns})', { file: CHECKPOINT_LOG, columns: CHECKPOINT_LOG_COLUMNS.join(' ') }))
   }
   const separator = text.endsWith('\n') ? '' : '\n' // 末尾に改行が無いと、前の行にくっついてしまう

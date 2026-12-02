@@ -574,4 +574,5 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'Still staged in {repo}, not committed yet': '{repo} の stage にあり、まだコミットされていません',
   'The stage in {repo} changed after this record. Below is the change as recorded': '記録のあとで {repo} の stage が変わりました。下は記録したときの変更です',
   'That record is not a before-commit record': 'その記録は、コミット前の記録ではありません',
+  'Optional: the ledger or WBS ID of the issue this work is for. Lets the person narrow the check log to that issue (#log?issue=ID)': '任意：この作業が何の課題のものか（台帳か WBS の ID）。人が記録の画面をその課題だけに絞れる（#log?issue=ID）',
 }

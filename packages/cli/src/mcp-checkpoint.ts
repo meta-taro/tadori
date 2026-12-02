@@ -47,6 +47,7 @@ export function checkpointTools(options: { projectDir?: string; today?: string; 
           at: { ...AT, description: t('Checkpoint ID') },
           target: TARGET,
           repo: REPO,
+          issue: { type: 'string', description: t('Optional: the ledger or WBS ID of the issue this work is for. Lets the person narrow the check log to that issue (#log?issue=ID)') },
           who: { type: 'string', description: t('Who checked (your seat name, or the person who asked)') },
           answers: {
             type: 'array',
@@ -68,7 +69,7 @@ export function checkpointTools(options: { projectDir?: string; today?: string; 
       },
       run: async args => withDir(async dir => {
         try {
-          const written = await recordCheckpoint(dir, { at: str(args.at), target: str(args.target), repo: str(args.repo), who: str(args.who), answers: answersOf(args.answers) })
+          const written = await recordCheckpoint(dir, { at: str(args.at), target: str(args.target), repo: str(args.repo), issue: str(args.issue), who: str(args.who), answers: answersOf(args.answers) })
           // 人へは中身を言い換えずに、画面のどこを見ればよいかだけを伝えてもらう（エージェントの「確かめました」は自己申告で、人が見て確かめる所は画面にある）
           const url = `${(options.screenUrl ?? DEFAULT_SCREEN_URL).replace(/\/$/, '')}/#log-${encodeURIComponent(written.run)}`
           return reply([t('Recorded ({target}, record ID {run}): {summary}. {commit}', { target: written.target, run: written.run, summary: written.summary, commit: committed(written.commit) }),

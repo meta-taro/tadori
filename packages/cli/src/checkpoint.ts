@@ -18,6 +18,8 @@ export interface CheckpointTarget {
   readonly target?: string
   /** コミット前の節目で、案件とは別のリポジトリの stage を対象にするとき、その絶対パス */
   readonly repo?: string
+  /** 何の課題の作業か（記録するときだけ使う。台帳か WBS の ID） */
+  readonly issue?: string
 }
 
 /** 節目の一覧と、それぞれに効くルールの数 */

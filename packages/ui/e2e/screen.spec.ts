@@ -981,7 +981,7 @@ test.describe('節目の確かめの記録', () => {
     const tree = 'a'.repeat(40)
     await page.route('**/api/state*', async route => {
       const body = await (await route.fetch()).json() as { checkpointLog: Array<Record<string, string>> }
-      const base = { run: 'r-staged', when: '2026-10-31 10:00:00', who: 'エージェント', at: 'before-commit', target: `other-repo@${tree}`, ruleset: '' }
+      const base = { run: 'r-staged', when: '2026-10-31 10:00:00', who: 'エージェント', at: 'before-commit', target: `other-repo@${tree}`, ruleset: '', issue: 'F-02' }
       const checkpointLog = [...body.checkpointLog,
         { ...base, rule: 'N1', result: 'ok', where: 'MR https://git.example.com/mr/7', note: '' },
         { ...base, rule: '*', result: 'clear', where: '', note: 'N1' }]
@@ -996,6 +996,11 @@ test.describe('節目の確かめの記録', () => {
     await row.getByRole('button', { name: '差分を見る' }).click()
     await expect(row.locator('.cp-diff-body')).toContainText('まだコミットされていません')
     await expect(row.locator('.cp-diff-body .diff-add')).toHaveText('+two')
+    // 課題を付けた記録は、#log?issue=ID でその課題だけに絞って開ける
+    await expect(row.locator('.cp-issue')).toHaveText('F-02')
+    await page.goto('/#log?issue=F-02')
+    await expect(page.locator('#cp-target')).toHaveValue('F-02')
+    await expect(page.locator('.cp-run')).toHaveCount(1)
     await page.unrouteAll({ behavior: 'ignoreErrors' })
   })
 
