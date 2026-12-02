@@ -1,6 +1,7 @@
 // 節目の確かめの記録（.tadori/checkpoint-log.tsv）。1 行 = 1 回の確かめを新しい順に流し、押すと当てたルールと根拠が開く
 import { t } from './i18n.js'
-import { chip, esc, personChips, sourcesOf } from './util.js'
+import { api, chip, esc, messageOf, personChips, sourcesOf, webUrl } from './util.js'
+import { diffHtml } from './view-doc.js'
 
 /** @typedef {import('./types').ProjectState} ProjectState */
 /** @typedef {ProjectState['checkpointLog'][number]} CheckpointRow */
@@ -47,7 +48,13 @@ const checkpointName = state => (/** @type {string} */ at) => state.checkpoints.
 
 /** 対象の読み方（工程・タスクの名前。コミット前は stage の印） @param {ProjectState} state @param {Run} run */
 function targetOf(state, run) {
-  if (run.at === STAGED) return { id: '', label: t('Staged change ({digest})', { digest: run.target.slice(0, 8) }) }
+  if (run.at === STAGED) {
+    // 別のリポジトリの記録は「フォルダ名@tree」
+    const at = run.target.lastIndexOf('@')
+    const name = at > 0 ? run.target.slice(0, at) : ''
+    const digest = run.target.slice(at + 1, at + 9)
+    return { id: '', label: name ? t('Staged change of {name} ({digest})', { name, digest }) : t('Staged change ({digest})', { digest }) }
+  }
   const task = state.tasks.find(x => x.id === run.target)
   const item = state.items.find(i => i.id === run.target)
   const phase = task ? state.phases.find(p => p.id === task.phase)?.name : ''
@@ -58,13 +65,47 @@ const RESULT_LABEL = /** @type {Record<string, [string, string]>} */ ({
   ok: ['ok', 'Checked'], na: ['none', 'Not applicable'], fixed: ['wait', 'Miss → fixed'], open: ['hole', 'Miss → not fixed'],
 })
 
+/** URL の終わりとみなす文字（空白・山かっこ・引用符・全角の閉じかっこと句読点） */
+const URL_PART = /(https?:\/\/[^\s<>"'）」』、。]+)/
+
+/**
+ * 文の中の URL をリンクにする（MR やレビューの結果の URL を、記録から開けるように）。http・https だけ
+ * @param {string} text
+ */
+export function linkedHtml(text) {
+  return String(text ?? '').split(URL_PART).map((part, i) => {
+    const url = i % 2 ? webUrl(part) : ''
+    return url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-external>${esc(part)}</a>` : esc(part)
+  }).join('')
+}
+
+/** 差分の欄（別のリポジトリのコミット前の記録だけ。中身は押したときに読む） @param {Run} run */
+const diffBox = run => (run.at === STAGED && run.target.lastIndexOf('@') > 0
+  ? `<div class="cp-diff"><button type="button" class="btn-ghost" data-diff-run="${esc(run.run)}">${esc(t('Show the diff'))}</button><div class="cp-diff-body"></div></div>`
+  : '')
+
+/** 差分を読んで欄に出す（server がその PC のリポジトリから読む。保存しない） @param {HTMLElement} button */
+async function showDiff(button) {
+  const body = button.parentElement?.querySelector('.cp-diff-body')
+  if (!(body instanceof HTMLElement)) return
+  body.innerHTML = `<p class="cond">${esc(t('Reading...'))}</p>`
+  try {
+    /** @type {{ state: string, message: string, diff: string }} */
+    const diff = await api(`/api/staged-diff?run=${encodeURIComponent(button.dataset.diffRun ?? '')}`)
+    const tone = diff.state === 'staged' || diff.state === 'committed' ? 'ok' : 'wait'
+    body.innerHTML = `<p>${chip(tone, esc(diff.message))}</p>${diff.diff ? diffHtml(diff.diff) : ''}`
+  } catch (error) {
+    body.innerHTML = `<p class="cond">${esc(messageOf(error))}</p>`
+  }
+}
+
 /** 当てたルールの表 @param {ProjectState} state @param {Run} run */
 function rulesTable(state, run) {
   const rows = run.rows.map(r => {
     const rule = state.rules.find(x => x.id === r.rule)
     const [tone, label] = RESULT_LABEL[r.result] ?? ['', r.result]
     return `<tr><td class="mono">${esc(r.rule)}</td><td>${esc(rule ? (rule.check || rule.label) : t('(no longer in the rules)'))}</td>
-      <td>${chip(tone, esc(t(label)))}</td><td class="mono cp-where">${esc(r.where)}</td><td>${esc(r.note)}</td></tr>`
+      <td>${chip(tone, esc(t(label)))}</td><td class="mono cp-where">${linkedHtml(r.where)}</td><td>${linkedHtml(r.note)}</td></tr>`
   }).join('')
   return `<table class="cp-rules"><thead><tr><th>${esc(t('Rule'))}</th><th>${esc(t('Check item'))}</th><th>${esc(t('Result'))}</th><th>${esc(t('Where it was checked'))}</th><th>${esc(t('What was missing and what was done'))}</th></tr></thead><tbody>${rows}</tbody></table>`
 }
@@ -82,6 +123,7 @@ function runRow(state, run) {
       <span class="cp-who">${personChips(run.who)}</span>
     </summary>
     ${rulesTable(state, run)}
+    ${diffBox(run)}
     <p class="cond">${esc(t('Ruleset at that time: {version}. Every rule that applied at this checkpoint then is listed above.', { version: run.ruleset || t('unknown') }))}</p>
   </details>`
 }
@@ -189,6 +231,10 @@ export function renderCheckpoints(holder, state, runId) {
       // クリップボードを使えない画面（権限が無いなど）では、選んだ状態にして人に写してもらう
       report.select()
     }
+  })
+  holder.querySelector('.cp-list')?.addEventListener('click', e => {
+    const button = e.target instanceof Element ? e.target.closest('[data-diff-run]') : null
+    if (button instanceof HTMLElement) void showDiff(button)
   })
   draw()
   const opened = runId ? [...holder.querySelectorAll('.cp-run')].find(el => el.getAttribute('data-run') === runId) : undefined

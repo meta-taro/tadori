@@ -21,6 +21,7 @@ import { AgentActionError, parseAgentAction } from './agent.js'
 import { replyReaders } from './replies.js'
 import { openLocalLink, OpenLocalError, parseLocalLinkRef, type Opener } from './open-local.js'
 import { addDaily, DailyInputError, generateDaily, isDay, loadDaily, removeDaily, updateDaily } from './daily.js'
+import { stagedDiff } from './staged-diff.js'
 
 export interface ServerOptions {
   readonly dir: string
@@ -37,6 +38,8 @@ export interface ServerOptions {
   readonly logDir?: string
   /** 最近の案件の一覧のファイル（テストでは差し替える）。既定はデスクトップアプリが書く場所 */
   readonly recentProjectsFile?: string
+  /** 記録したリポジトリの場所の一覧（試験で差し替える。既定はこの PC の tadori の置き場所） */
+  readonly reposFile?: string
   /** 手元のフォルダ・ファイルを OS に開かせる（テストでは差し替える）。既定はエクスプローラー・Finder */
   readonly openLocal?: Opener
 }
@@ -376,6 +379,13 @@ async function route(options: ServerOptions, port: number, notifier: ChangeNotif
       if (error instanceof DocRefused) throw new HttpError(400, error.message)
       throw error
     }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/staged-diff') {
+    // コミット前の記録の差分。読むのは記録にある回の、この PC が覚えたリポジトリだけ
+    const diff = await stagedDiff(dir, url.searchParams.get('run') ?? '', options.reposFile)
+    if (!diff) throw new HttpError(404, t('That record is not a before-commit record'))
+    return sendJson(res, 200, diff)
   }
 
   const traceMatch = url.pathname.match(/^\/api\/trace\/([^/]+)$/)

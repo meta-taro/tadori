@@ -977,6 +977,28 @@ test.describe('節目の確かめの記録', () => {
     await expect(rows.nth(1)).toContainText('a1b2c3d')
   })
 
+  test('別のリポジトリのコミット前の記録には［差分を見る］。見た所とメモの URL はリンクになる', async ({ page }) => {
+    const tree = 'a'.repeat(40)
+    await page.route('**/api/state*', async route => {
+      const body = await (await route.fetch()).json() as { checkpointLog: Array<Record<string, string>> }
+      const base = { run: 'r-staged', when: '2026-10-31 10:00:00', who: 'エージェント', at: 'before-commit', target: `other-repo@${tree}`, ruleset: '' }
+      const checkpointLog = [...body.checkpointLog,
+        { ...base, rule: 'N1', result: 'ok', where: 'MR https://git.example.com/mr/7', note: '' },
+        { ...base, rule: '*', result: 'clear', where: '', note: 'N1' }]
+      await route.fulfill({ json: { ...body, checkpointLog } })
+    })
+    await page.route('**/api/staged-diff*', route => route.fulfill({ json: { state: 'staged', target: `other-repo@${tree}`, message: 'まだコミットされていません', diff: 'diff --git a/a.txt b/a.txt\n-one\n+two' } }))
+    await page.goto('/#log')
+    const row = page.locator('.cp-run[data-run="r-staged"]')
+    await expect(row.locator('.cp-target')).toContainText('other-repo のコミット前の変更（aaaaaaaa）')
+    await row.locator('summary').click()
+    await expect(row.locator('.cp-where a')).toHaveAttribute('href', 'https://git.example.com/mr/7')
+    await row.getByRole('button', { name: '差分を見る' }).click()
+    await expect(row.locator('.cp-diff-body')).toContainText('まだコミットされていません')
+    await expect(row.locator('.cp-diff-body .diff-add')).toHaveText('+two')
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+  })
+
   test('タスクで絞ると行と報告用のまとめが変わり、まとめは事実だけの文', async ({ page }) => {
     await page.goto('/#log')
     await page.locator('#cp-target').selectOption('W-05')

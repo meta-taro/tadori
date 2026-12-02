@@ -3,6 +3,7 @@ import {
   appendCheckpoint, checklistOf, checkpointsOf, joinList, CHECKPOINT_RESULTS, coverageOf, loadProject, readCheckpointLog, repoStagedTarget, stagedDigest,
   sourcesOf, STAGED_CHECKPOINT, t, type CheckpointAnswer, type CheckpointWritten, type Coverage, type MergedMisses, type Project, type Rule,
 } from '@tadori/core'
+import { rememberRepo } from './staged-diff.js'
 import { localToday, mergedMisses, MISS_DAYS } from './state.js'
 
 /**
@@ -86,8 +87,14 @@ export async function checklistText(dir: string, request: CheckpointTarget, toda
 }
 
 /** 記録する（項目が欠けていれば core が WriteRefused で断る） */
-export async function recordCheckpoint(dir: string, request: CheckpointTarget & { readonly who: string; readonly answers: readonly CheckpointAnswer[] }): Promise<CheckpointWritten> {
-  return appendCheckpoint(dir, request)
+export async function recordCheckpoint(
+  dir: string, request: CheckpointTarget & { readonly who: string; readonly answers: readonly CheckpointAnswer[] }, reposFile?: string,
+): Promise<CheckpointWritten> {
+  const written = await appendCheckpoint(dir, request)
+  // 別のリポジトリの記録なら、画面で差分を見せられるように、その場所をこの PC に覚える（覚えられなくても記録は済んでいる）
+  const repo = (request.repo ?? '').trim()
+  if (repo) await rememberRepo(written.target, repo, reposFile).catch(() => undefined)
+  return written
 }
 
 export interface Verified {

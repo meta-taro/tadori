@@ -15,7 +15,7 @@ function diffLineClass(line) {
 }
 
 /** @param {string} diff */
-const diffHtml = diff => `<pre class="doc-diff">${diff.split('\n').map(line => `<span class="${diffLineClass(line)}">${esc(line)}</span>`).join('\n')}</pre>`
+export const diffHtml = diff => `<pre class="doc-diff">${diff.split('\n').map(line => `<span class="${diffLineClass(line)}">${esc(line)}</span>`).join('\n')}</pre>`
 
 /** @param {DocView} doc @param {string} id */
 function versionsHtml(doc, id) {

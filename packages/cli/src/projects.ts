@@ -5,13 +5,18 @@ import './i18n.js'
 import { loadProject, summarizeProject, t, type ProjectSummary } from '@tadori/core'
 import { approvalChanges } from './state.js'
 
-/** デスクトップアプリが覚えている最近の案件（OS ごとの置き場所） */
-export function recentFile(): string {
+/** tadori がこの PC だけに覚えておく物の置き場所（OS ごと。デスクトップアプリと同じ所） */
+export function appConfigDir(): string {
+  // 試験などで置き場所を差し替える
+  if (process.env.TADORI_CONFIG_DIR) return process.env.TADORI_CONFIG_DIR
   const app = 'io.github.meta-taro.tadori'
-  if (process.platform === 'win32') return join(process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming'), app, 'recent-projects.txt')
-  if (process.platform === 'darwin') return join(homedir(), 'Library', 'Application Support', app, 'recent-projects.txt')
-  return join(process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config'), app, 'recent-projects.txt')
+  if (process.platform === 'win32') return join(process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming'), app)
+  if (process.platform === 'darwin') return join(homedir(), 'Library', 'Application Support', app)
+  return join(process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config'), app)
 }
+
+/** デスクトップアプリが覚えている最近の案件 */
+export const recentFile = (): string => join(appConfigDir(), 'recent-projects.txt')
 
 /** 最近の案件のフォルダ。デスクトップアプリを使っていない PC では空 */
 export async function readRecentProjects(file = recentFile()): Promise<string[]> {

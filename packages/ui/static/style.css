@@ -836,6 +836,9 @@
 .cp-rules { width:calc(100% - 28px); margin:0 14px 8px; border-collapse:collapse; font-size:13px; }
 .cp-rules th, .cp-rules td { text-align:left; padding:6px 8px; border-top:1px solid var(--hairline); vertical-align:top; }
 .cp-rules th { white-space:nowrap; font-weight:500; color:var(--ink-subtle); font-size:12px; }
+.cp-diff { margin:0 14px 12px; }
+.cp-diff .doc-diff { margin-top:8px; max-height:480px; overflow:auto; }
+.cp-where a, .cp-rules td a { word-break:break-all; }
 .cp-where { overflow-wrap:anywhere; }
 .cp-run > .cond { margin:0 14px 12px; font-size:12px; }
 /* 報告用のまとめ：ほかの欄と同じ面（枠と角の丸み）に載せる */

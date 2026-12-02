@@ -566,4 +566,12 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'Could not read: {reason}': '読めませんでした: {reason}',
   'List the project open now and the desktop app\'s recent projects. With counts: true, add each project\'s gaps, pending approvals, late tasks and tasks due today (facts only, no totals or ranking).': 'いま開いている案件と、デスクトップアプリの最近の案件を並べる。counts: true なら、案件ごとに漏れ・承認待ち・遅れているタスク・今日が期日のタスクも添える（事実だけ。合計や順位は出さない）。',
   'Add gaps, pending approvals, late tasks and tasks due today for each project': '案件ごとに、漏れ・承認待ち・遅れているタスク・今日が期日のタスクを添える',
+  '(the diff is too long; the rest is cut)': '（差分が長いので、ここで切りました）',
+  'This record is of the project folder itself. Look at it with git in the project folder': 'この記録は案件のフォルダそのものの stage です。案件のフォルダで git を使って見てください',
+  'This PC does not know where {name} is. Open the screen on the PC that recorded it': 'この PC は {name} の場所を知りません。記録した PC で画面を開いてください',
+  'The recorded change is no longer in {repo}': '記録した変更は、もう {repo} にありません',
+  'Committed as {commit}': '{commit} としてコミットされました',
+  'Still staged in {repo}, not committed yet': '{repo} の stage にあり、まだコミットされていません',
+  'The stage in {repo} changed after this record. Below is the change as recorded': '記録のあとで {repo} の stage が変わりました。下は記録したときの変更です',
+  'That record is not a before-commit record': 'その記録は、コミット前の記録ではありません',
 }
