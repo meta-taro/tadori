@@ -1,4 +1,5 @@
 import './i18n.js'
+import { resolve } from 'node:path'
 import {
   BADGE_TONES, HIGHLIGHT_KINDS, buildDaily, checkReply, carriedOver, checkMarkOf, DAILY_SECTIONS, DAILY_TAGS, entriesFromSheet, loadProject, mergeDaily, ownersOf, previousDailyDate, readActivity, readDaily, readDailyFormat, readMembers,
   parseThread, readAloud, THREAD_SERVICE_NAMES, readCheckpointLog, readStatusChanges, runsById, staleWaits, statusMismatches, t, withoutSummaries, writeDaily, type BadgeTone, type CheckMark, type CheckpointRun, type CommitResult, type DailyBadge, type DailyEntry, type DailyHighlight, type DailyLink, type HighlightKind, type DailySection, type ReplyCheck, type ReplyReader, type StatusMismatch,
@@ -201,7 +202,7 @@ export async function loadDaily(dir: string, date: string, who?: string, view: D
 }
 
 /** 下書きを作って（作り直して）置く。直した行・足した行・消した行は残る */
-export async function generateDaily(dir: string, date: string): Promise<CommitResult> {
+async function generateDailyNow(dir: string, date: string): Promise<CommitResult> {
   const { entries } = await mergedEntries(dir, date)
   return writeDaily(dir, date, entries, t('Draft daily progress ({date})', { date }))
 }
@@ -361,6 +362,20 @@ const wbsList = (body: Record<string, unknown>): string[] | undefined => {
   return list.map(v => String(v).trim()).filter(Boolean)
 }
 
+/**
+ * 渡された WBS の番号を、WBS にある作業の ID にそろえる。頭の「W」「WBS」の有無で別の作業に見えないように
+ * （例：WBS の ID が W2597-228 なら、2597-228・WBS2597-228 も W2597-228 にする）。どれにも当たらなければ渡されたまま
+ */
+async function wbsIds(dir: string, list: string[] | undefined): Promise<string[] | undefined> {
+  if (!list?.length) return list
+  const known = new Set((await loadProject(dir)).tasks.map(task => task.id))
+  return [...new Set(list.map(id => {
+    if (known.has(id)) return id
+    const bare = id.replace(/^(WBS|W)[-_ ]?/i, '')
+    return [bare, `W${bare}`, `W-${bare}`].find(candidate => known.has(candidate)) ?? id
+  }))]
+}
+
 const MAX_CHECKS = 8
 
 /**
@@ -385,7 +400,7 @@ const asBody = (body: unknown): Record<string, unknown> => {
 }
 
 /** 行を足す（人かエージェントが書いた行。作り直しても残る） */
-export async function addDaily(dir: string, date: string, input: unknown): Promise<{ entry: DailyEntry; commit: CommitResult; warnings: string[] }> {
+async function addDailyNow(dir: string, date: string, input: unknown): Promise<{ entry: DailyEntry; commit: CommitResult; warnings: string[] }> {
   const body = asBody(input)
   const { entries } = await mergedEntries(dir, date)
   const used = new Set(entries.map(e => e.id))
@@ -411,7 +426,7 @@ export async function addDaily(dir: string, date: string, input: unknown): Promi
     who: text(body, 'who', false) ?? '',
     section: chosenSection,
     text: text(body, 'text', true) as string,
-    wbs: wbsList(body) ?? [],
+    wbs: (await wbsIds(dir, wbsList(body))) ?? [],
     ...(issue ? { issue } : {}),
     ...(note ? { note } : {}),
     ...(chosenTag ? { tag: chosenTag } : {}),
@@ -439,7 +454,7 @@ async function withIssueHead(dir: string, entry: DailyEntry): Promise<DailyEntry
 }
 
 /** 行を直す。自動の行は「直した」になり、作り直しても上書きされない */
-export async function updateDaily(dir: string, date: string, id: string, input: unknown): Promise<{ entry: DailyEntry; commit: CommitResult; warnings: string[] }> {
+async function updateDailyNow(dir: string, date: string, id: string, input: unknown): Promise<{ entry: DailyEntry; commit: CommitResult; warnings: string[] }> {
   const body = asBody(input)
   const { entries } = await mergedEntries(dir, date)
   const current = entries.find(e => e.id === id && visible(e))
@@ -452,7 +467,7 @@ export async function updateDaily(dir: string, date: string, id: string, input: 
     who: isCleared('who') ? '' : text(body, 'who', false),
     section: section(body, false),
     text: text(body, 'text', false),
-    wbs: isCleared('wbs') ? [] : wbsList(body),
+    wbs: isCleared('wbs') ? [] : await wbsIds(dir, wbsList(body)),
     issue: isCleared('issue') ? '' : text(body, 'issue', false),
     note: isCleared('note') ? '' : text(body, 'note', false),
     tag: isCleared('tag') ? '' : tag(body),
@@ -484,7 +499,7 @@ export async function updateDaily(dir: string, date: string, id: string, input: 
 }
 
 /** 行を消す。自動の行は「消した」印を残し、作り直しても戻ってこないようにする。足した行はそのまま消す */
-export async function removeDaily(dir: string, date: string, id: string): Promise<{ commit: CommitResult }> {
+async function removeDailyNow(dir: string, date: string, id: string): Promise<{ commit: CommitResult }> {
   const { entries } = await mergedEntries(dir, date)
   const current = entries.find(e => e.id === id && visible(e))
   if (!current) throw new DailyInputError(t('No line {id} on {date}', { id, date }), 404)
@@ -493,3 +508,24 @@ export async function removeDaily(dir: string, date: string, id: string): Promis
     : entries.map(e => (e.id === id ? { ...e, origin: 'removed' as const } : e))
   return { commit: await writeDaily(dir, date, next, t('Remove daily progress line {id} ({date})', { id, date })) }
 }
+
+// 同じ案件の 1 日の進行は、読んで直して書く。書き込みが重なると、あとの 1 本が前の変更を消すので、案件ごとに 1 本ずつ順に通す
+const queues = new Map<string, Promise<unknown>>()
+function inTurn<T>(dir: string, work: () => Promise<T>): Promise<T> {
+  const key = resolve(dir)
+  const run = (queues.get(key) ?? Promise.resolve()).then(work, work)
+  // 前の 1 本が失敗しても、次の 1 本は通す（失敗は呼んだ側へ返る）
+  const settled = run.then(() => undefined, () => undefined)
+  queues.set(key, settled)
+  void settled.then(() => { if (queues.get(key) === settled) queues.delete(key) })
+  return run
+}
+
+/** 下書きを作って（作り直して）置く。直した行・足した行・消した行は残る */
+export const generateDaily = (dir: string, date: string): Promise<CommitResult> => inTurn(dir, () => generateDailyNow(dir, date))
+/** 行を足す（人かエージェントが書いた行。作り直しても残る） */
+export const addDaily = (dir: string, date: string, input: unknown): ReturnType<typeof addDailyNow> => inTurn(dir, () => addDailyNow(dir, date, input))
+/** 行を直す。自動の行は「直した」になり、作り直しても上書きされない */
+export const updateDaily = (dir: string, date: string, id: string, input: unknown): ReturnType<typeof updateDailyNow> => inTurn(dir, () => updateDailyNow(dir, date, id, input))
+/** 行を消す */
+export const removeDaily = (dir: string, date: string, id: string): ReturnType<typeof removeDailyNow> => inTurn(dir, () => removeDailyNow(dir, date, id))

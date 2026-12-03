@@ -244,31 +244,55 @@ export function nthIndexOf(text, word, nth = 1) {
 }
 
 /**
- * 1 日の進行の行の本文に、語の印（key＝要点はマーカー・note＝注意は下線）を付けて描く。
- * shown は画面に出す本文（課題番号の頭を外したものでもよい）。何回目の語かは行の本文全体で数える
+ * 1 日の進行の行の本文に、リンクの語（links の anchor）と語の印（key＝要点はマーカー・note＝注意は下線）を付けて描く。
+ * shown は画面に出す本文（課題番号の頭を外したものでもよい）。何回目の語かは行の本文全体で数える。
+ * 重なる語は、リンクを先に決める（読み上げの表示と同じ順）
  * @param {string} shown
- * @param {{ text: string, highlights?: readonly { kind: string, anchor: string, nth?: number }[] }} entry
+ * @param {{ id?: string, text: string, links?: readonly { label: string, url: string, anchor?: string, nth?: number }[], highlights?: readonly { kind: string, anchor: string, nth?: number }[] }} entry
  * @param {(text: string) => string} [render] 印の外と中の文字の描き方（既定は esc）
  */
 export function highlightedHtml(shown, entry, render = esc) {
   const base = entry.text.indexOf(shown)
-  /** @type {Array<{ start: number, end: number, kind: string }>} */
+  /** @type {Array<{ start: number, end: number, open: string, close: string }>} */
   const spans = []
-  for (const h of base >= 0 ? entry.highlights ?? [] : []) {
-    const start = nthIndexOf(entry.text, h.anchor, h.nth ?? 1) - base
-    const end = start + h.anchor.length
+  /** @param {string} anchor @param {number} nth @param {string} open @param {string} close */
+  const place = (anchor, nth, open, close) => {
+    const start = nthIndexOf(entry.text, anchor, nth) - base
+    const end = start + anchor.length
     // 見せている本文の外にある語や、先に決まった語と重なる語には付けない
-    if (start < 0 || end > shown.length || spans.some(s => start < s.end && end > s.start)) continue
-    spans.push({ start, end, kind: h.kind === 'note' ? 'note' : 'key' })
+    if (start < 0 || end > shown.length || spans.some(s => start < s.end && end > s.start)) return
+    spans.push({ start, end, open, close })
+  }
+  if (base >= 0) {
+    ;(entry.links ?? []).forEach((link, index) => {
+      if (!link.anchor) return
+      const open = anchorOpen(link, entry.id ?? '', index)
+      if (open) place(link.anchor, link.nth ?? 1, open, '</a>')
+    })
+    for (const h of entry.highlights ?? []) place(h.anchor, h.nth ?? 1, `<mark class="daily-hl hl-${h.kind === 'note' ? 'note' : 'key'}">`, '</mark>')
   }
   spans.sort((a, b) => a.start - b.start)
   let html = ''
   let last = 0
   for (const s of spans) {
-    html += render(shown.slice(last, s.start)) + `<mark class="daily-hl hl-${s.kind}">${render(shown.slice(s.start, s.end))}</mark>`
+    html += render(shown.slice(last, s.start)) + s.open + render(shown.slice(s.start, s.end)) + s.close
     last = s.end
   }
   return html + render(shown.slice(last))
+}
+
+/**
+ * 行のリンクの語を包む開きタグ。web の URL は新しいタブ、手元のフォルダ・ファイルは tadori が OS に開かせる。開けない URL は空
+ * @param {{ label: string, url: string }} link
+ * @param {string} entryId
+ * @param {number} index 行の links の何本目か
+ */
+function anchorOpen(link, entryId, index) {
+  if (isLocalRef(link.url)) {
+    return entryId ? `<a class="daily-anchor local-link" href="#" data-open-local="${esc(JSON.stringify({ kind: 'daily', entry: entryId, index }))}" title="${esc(t('Open on this PC: {path}', { path: link.url }))}">` : ''
+  }
+  const url = webUrl(link.url)
+  return url ? `<a class="daily-anchor" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-external title="${esc(t('Open {label}: {url}', { label: link.label, url }))}">` : ''
 }
 
 /** links の URL の所が手元のフォルダ・ファイル（file:/// か C:\ の Windows のパス）か */

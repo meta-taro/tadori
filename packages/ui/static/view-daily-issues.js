@@ -66,6 +66,23 @@ export function latestOf(rows) {
 }
 
 /**
+ * 見せている本文の中に語（anchor）が無い行のリンクを、本文の後ろに「表示名 ↗」で並べる（語が本文にあるものは本文の中でリンクにする）
+ * @param {string} shown
+ * @param {DailyEntry} entry
+ */
+export function restLinksHtml(shown, entry) {
+  const base = entry.text.indexOf(shown)
+  const html = (entry.links ?? []).flatMap((l, index) => {
+    const at = l.anchor && base >= 0 ? nthIndexOf(entry.text, l.anchor, l.nth ?? 1) - base : -1
+    if (at >= 0 && at + (l.anchor?.length ?? 0) <= shown.length) return []
+    if (isLocalRef(l.url)) return [localLinkHtml(`${l.label} ↗`, l.url, { kind: 'daily', entry: entry.id, index })]
+    const url = webUrl(l.url)
+    return url ? [`<a class="daily-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-external title="${esc(t('Open {label}: {url}', { label: l.label, url }))}">${esc(l.label)} ↗</a>`] : []
+  }).join(' ')
+  return html ? ` <span class="daily-links">${html}</span>` : ''
+}
+
+/**
  * 行の本文から、見出しに出ている「課題番号 短い名前」と【工程名】を外した文（ツリーの中では繰り返さない）
  * @param {DailyEntry} entry
  * @param {string} name
@@ -84,9 +101,12 @@ export function bodyOf(entry, name) {
  * @returns {Omit<TreeStep, 'rows'>}
  */
 function stepOf(entry, name, ctx) {
-  const taskId = entry.wbs[0]
-  if (taskId) {
-    const task = ctx.tasks.find(x => x.id === taskId)
+  const given = entry.wbs[0]
+  if (given) {
+    // 頭の「W」「WBS」の有無が違うだけの番号も同じ作業に当てる（前に書いた行は渡されたままの番号で残っている）
+    const bare = given.replace(/^(WBS|W)[-_ ]?/i, '')
+    const task = ctx.tasks.find(x => x.id === given) ?? ctx.tasks.find(x => [bare, `W${bare}`, `W-${bare}`].includes(x.id))
+    const taskId = task?.id ?? given
     const status = ctx.statuses.find(s => s.id === task?.status)
     return { key: taskId, label: task ? `${task.name}（${taskId}）` : taskId, status: status?.name ?? task?.status ?? '', tone: status?.tone ?? 'none' }
   }
@@ -374,13 +394,13 @@ export function issueTreeHtml(entries, ctx, numbered = false) {
     const steps = issue.steps.map((step, s) => {
       const rows = PARTS.flatMap(([section]) => step.rows.filter(e => e.section === section)).map((e, r) => {
         const line = lineOf(e, issue.name, ctx)
-        return `<li>${no(base + s, r + 1)}<span class="cond">${esc(line.section)}</span> ${line.word ? `<span class="daily-pill">${esc(line.word)}</span>` : ''}${highlightedHtml(bodyOf(e, issue.name), e)}${esc(line.text.slice(bodyOf(e, issue.name).length))}</li>`
+        return `<li>${no(base + s, r + 1)}<span class="cond">${esc(line.section)}</span> ${line.word ? `<span class="daily-pill">${esc(line.word)}</span>` : ''}${highlightedHtml(bodyOf(e, issue.name), e)}${esc(line.text.slice(bodyOf(e, issue.name).length))}${restLinksHtml(bodyOf(e, issue.name), e)}</li>`
       }).join('')
       const label = step.key ? `${stepLabelHtml(step.label, step.links, step.taskId)}${step.status ? ` <span class="chip ${esc(step.tone)}"><span class="dot"></span>${esc(step.status)}</span>` : ''}` : `<span class="cond">${esc(t('Other work'))}</span>`
       return `<li class="tree-step">${no(base + s)}${label}<ul>${rows}</ul></li>`
     }).join('')
     const w = base + issue.steps.length
-    const waits = issue.waits.length ? `<li class="tree-waits">${no(w)}<span class="cond">${esc(t('Waiting'))}</span><ul>${issue.waits.map((e, r) => `<li class="cond">${no(w, r + 1)}${highlightedHtml(bodyOf(e, issue.name), e)}${esc(lineOf(e, issue.name, ctx).text.slice(bodyOf(e, issue.name).length))}</li>`).join('')}</ul></li>` : ''
+    const waits = issue.waits.length ? `<li class="tree-waits">${no(w)}<span class="cond">${esc(t('Waiting'))}</span><ul>${issue.waits.map((e, r) => `<li class="cond">${no(w, r + 1)}${highlightedHtml(bodyOf(e, issue.name), e)}${esc(lineOf(e, issue.name, ctx).text.slice(bodyOf(e, issue.name).length))}${restLinksHtml(bodyOf(e, issue.name), e)}</li>`).join('')}</ul></li>` : ''
     const notToday = issue.kind === 'other' ? ` <span class="chip">${esc(t('Not today'))}</span>` : ''
     return `<section class="tree-issue" data-issue="${esc(issue.id)}" data-kind="${issue.kind}"><h3>${head}${notToday}</h3><ul>${summary}${steps}${waits}</ul></section>`
   }).join('')}</div>`

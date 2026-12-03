@@ -92,6 +92,31 @@ test.describe('1 日の進行：工程の段の並び', () => {
     await expect.poll(() => sent).toEqual({ kind: 'task', id: 'W-03', index: 2 })
     await expect(head).toContainText('基本設計レビュー（W-03）')
   })
+
+  test('課題ごとの文の形でも、行の本文の語（links の anchor）がリンクになり、本文に無いリンクは行の後ろに出る。WBS の番号は頭の W が無くても作業に当たる', async ({ page }) => {
+    const day = '2026-10-19'
+    const links = [
+      { label: '結合試験仕様書', url: 'https://docs.example.com/it-spec', anchor: '結合試験' },
+      { label: '試験の記録', url: 'https://docs.example.com/it-log' },
+    ]
+    // W-03 を「03」と頭の W なしで渡す
+    const res = await page.request.post(`/api/daily/${day}/entries`, { headers: { 'x-tadori': '1', 'content-type': 'application/json' }, data: { who: '設計担当', section: 'today', issue: 'ISS-K', text: '結合試験を流した', tag: 'doing', wbs: '03', links } })
+    expect(res.ok()).toBe(true)
+    expect((await res.json()).entry.wbs).toEqual(['W-03'])
+    await page.goto('/#daily')
+    await expect(page.locator('#daily-date')).toBeVisible()
+    const loaded = page.waitForResponse(r => r.url().includes(`/api/daily?date=${day}`))
+    await page.locator('#daily-date').fill(day)
+    await page.locator('#daily-date').dispatchEvent('change')
+    await loaded
+    const tree = page.locator('.daily-preview .tree-issue[data-issue="ISS-K"]')
+    await expect(tree.locator('.tree-step')).toContainText('基本設計レビュー（W-03）')
+    const row = tree.locator('.tree-step li').first()
+    await expect(row.locator('a.daily-anchor')).toHaveText('結合試験')
+    await expect(row.locator('a.daily-anchor')).toHaveAttribute('href', 'https://docs.example.com/it-spec')
+    await expect(row.locator('a.daily-link')).toHaveText('試験の記録 ↗')
+    await expect(row.locator('a.daily-link')).toHaveAttribute('href', 'https://docs.example.com/it-log')
+  })
 })
 
 test.describe('1 日の進行：本文の語の印（要点・注意）', () => {
