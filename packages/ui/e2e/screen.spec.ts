@@ -596,6 +596,26 @@ test.describe('1 日の進行の文の形の担当', () => {
     await expect(page.locator('.daily-preview .daily-who')).toHaveCount(0)
     await page.locator('#who-filter').selectOption('')
   })
+
+  test('前の読み込みの返事が後から届いても、あとで選んだ担当の画面を上書きしない', async ({ page }) => {
+    await openDaily(page)
+    await page.locator('#who-filter').selectOption('設計担当')
+    await expect(page.locator('.daily-preview .daily-who')).toHaveCount(0)
+    // 担当で絞らない読み込みだけを遅らせる（絞った読み込みより後に返る）
+    const unfiltered = (url: URL) => url.pathname === '/api/daily' && !url.searchParams.has('who')
+    await page.route(unfiltered, async route => {
+      await new Promise(resolve => setTimeout(resolve, 1500))
+      await route.continue()
+    })
+    const late = page.waitForResponse(res => res.url().includes('/api/daily?date=2026-10-30') && !res.url().includes('who='))
+    await page.locator('#who-filter').selectOption('')
+    await page.locator('#who-filter').selectOption('設計担当')
+    await late
+    await page.unroute(unfiltered)
+    await expect(page.locator('#who-filter')).toHaveValue('設計担当')
+    await expect(page.locator('.daily-preview .daily-who')).toHaveCount(0)
+    await page.locator('#who-filter').selectOption('')
+  })
 })
 
 test.describe('バージョンと更新', () => {

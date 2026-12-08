@@ -248,12 +248,17 @@ async function write(path, method, body, what, rerender) {
   rerender()
 }
 
+/** いちばん新しい読み込みの番号（renderDaily） */
+let renderTurn = 0
+
 /**
  * @param {HTMLElement} view
  * @param {import('./types').ProjectState} state
  */
 export async function renderDaily(view, state) {
   date ||= state.today
+  // 読み込みの番号。返事を待つ間に次の読み込みが始まったら、前の返事では描かない（遅れて返った前の担当・日付の答えで上書きしないように）
+  const turn = ++renderTurn
   const rerender = () => renderDaily(view, state)
   /** @type {import('./types').Daily} */
   let daily
@@ -261,8 +266,9 @@ export async function renderDaily(view, state) {
     const who = getWho()
     daily = await api(`/api/daily?date=${encodeURIComponent(date)}${who ? `&who=${encodeURIComponent(who)}` : ''}${readMode ? '&read=1' : ''}`)
     // 読み込みの間に別の画面へ移っていたら描かない（遅れて返った答えで、移った先の画面を上書きしないように）
-    if (location.hash !== '#daily') return
+    if (location.hash !== '#daily' || turn !== renderTurn) return
   } catch (error) {
+    if (turn !== renderTurn) return
     view.innerHTML = `<h1>${esc(t('Daily progress'))}</h1><div class="note">${ICON_INFO}<span>${esc(messageOf(error))}</span></div>`
     return
   }
