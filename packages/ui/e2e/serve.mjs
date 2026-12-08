@@ -1,7 +1,7 @@
 // 画面のテスト用に、架空の見本を一時フォルダへ写してから tadori serve を起こす。
 // テストが行を足したり直したりしても、リポジトリの見本（examples/lend-v12）は書き換わらない。
 import { spawn } from 'node:child_process'
-import { cp, mkdtemp, rm } from 'node:fs/promises'
+import { appendFile, cp, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -13,6 +13,8 @@ const dir = await mkdtemp(join(tmpdir(), 'tadori-e2e-'))
 await cp(example, dir, { recursive: true })
 // --no-wbs：予定の表（ledger/wbs.tsv）の無い案件として開く
 if (process.argv.includes('--no-wbs')) await rm(join(dir, 'ledger/wbs.tsv'), { force: true })
+// 課題の並び（issue_order）を確かめる課題だけを並べる。見本の課題（並べていない課題）は「*」の位置に書いた順で入るので、ほかのテストの並びは変わらない
+await appendFile(join(dir, '.tadori/daily-format.tsv'), 'key\tvalue\nissue_order\tISS-ORD-2、*、ISS-ORD-1\n', 'utf8')
 
 // テストでは GitHub に新しい版を見に行かない（確かめる画面のテストは、返事を差し替えて見る）
 const server = spawn(process.execPath, [resolve(here, '../../cli/dist/main.js'), 'serve', dir, '--port', port], { stdio: 'inherit', env: { ...process.env, TADORI_UPDATE_CHECK: 'off', TADORI_APP_VERSION: '0.1.0' } })

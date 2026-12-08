@@ -235,6 +235,7 @@ The day a status changed is read from the WBS git history (the content of each c
 | `badge_format` | ` <{badge}>` | how a line badge is written after the text (once per badge). Empty means badges are left out of the text (the screen still shows them) |
 | `stale_hours` | `3` | after how many hours since its last edit a waiting line is marked as a stale wait. 0 turns it off. Only lines with a badge of tone wait, or whose text contains one of `wait_words`, count as waiting |
 | `wait_words` | (empty) | words that make a line count as waiting when its text contains them (e.g. `checking,waiting for reply`). Empty means only badges are looked at |
+| `issue_order` | (empty) | the order of issues on the daily screen (issue IDs separated by `,`). Listed issues come first in that order; unlisted ones go where `*` is, in the order they were written (at the end if there is no `*`). E.g. `ISS-4, ISS-2, *, ISS-1` puts a stalled ISS-1 at the bottom. Empty keeps the written order |
 | `check_tags` | `done` | tags of the lines that should have a check record (a mark), separated by `,`. Empty means no line needs one |
 | `check_ok` / `check_open` / `check_missing` | `Check recorded` / `Check has open misses` / `No check record` | words for the marks. Leave one empty to keep that mark out of the text |
 | `check_format` | ` <{mark}>` | how the mark is written after the line (after the badges). Empty keeps it out of the text (the screen still shows it) |

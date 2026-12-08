@@ -117,6 +117,26 @@ test.describe('1 日の進行：工程の段の並び', () => {
     await expect(row.locator('a.daily-link')).toHaveText('試験の記録 ↗')
     await expect(row.locator('a.daily-link')).toHaveAttribute('href', 'https://docs.example.com/it-log')
   })
+
+  test('課題ごとの文の形の並びは、案件の issue_order の順（並べていない課題は「*」の位置、止まっている課題をいちばん下に置ける）', async ({ page }) => {
+    const day = '2026-10-20'
+    // 書いた順：ISS-ORD-1 → ISS-K → ISS-ORD-2。テストの案件の issue_order は「ISS-ORD-2、*、ISS-ORD-1」（e2e/serve.mjs）
+    for (const [issue, text] of [['ISS-ORD-1', '確認を待っている'], ['ISS-K', '結合試験を流した'], ['ISS-ORD-2', '画面を直した']]) {
+      const res = await page.request.post(`/api/daily/${day}/entries`, { headers: { 'x-tadori': '1', 'content-type': 'application/json' }, data: { who: '設計担当', section: 'today', issue, text, tag: 'doing' } })
+      expect(res.ok()).toBe(true)
+    }
+    await page.goto('/#daily')
+    await expect(page.locator('#daily-date')).toBeVisible()
+    const loaded = page.waitForResponse(r => r.url().includes(`/api/daily?date=${day}`))
+    await page.locator('#daily-date').fill(day)
+    await page.locator('#daily-date').dispatchEvent('change')
+    await loaded
+    // 見本の材料から出る自動の行の課題も並ぶので、このテストで書いた 3 つの課題の前後だけを見る
+    const mine = ['ISS-ORD-1', 'ISS-K', 'ISS-ORD-2']
+    await expect(page.locator('.daily-preview .tree-issue[data-issue="ISS-ORD-1"]')).toBeVisible()
+    const order = (await page.locator('.daily-preview .tree-issue').evaluateAll(nodes => nodes.map(n => n.getAttribute('data-issue') ?? ''))).filter(id => mine.includes(id))
+    expect(order).toEqual(['ISS-ORD-2', 'ISS-K', 'ISS-ORD-1'])
+  })
 })
 
 test.describe('1 日の進行：本文の語の印（要点・注意）', () => {
@@ -231,8 +251,8 @@ test.describe('上の帯と左の列は動かない', () => {
     const scroller = page.locator('.main > main')
     // 用語の一覧が描き終わって、中身が窓より長くなってから送る（描く前に送ると 0 のままで落ちることがあった）
     await expect.poll(() => scroller.evaluate(el => el.scrollHeight - el.clientHeight)).toBeGreaterThan(600)
-    await scroller.evaluate(el => { el.scrollTop = 600 })
-    expect(await scroller.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+    // 描き直しで位置が 0 に戻ることがあるので、送って読むのを、動くまでくり返して確かめる
+    await expect.poll(() => scroller.evaluate(el => { el.scrollTop = 600; return el.scrollTop })).toBeGreaterThan(0)
     // ページ全体は動かない（スクロールバーが上の帯にかからない）
     expect(await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0)).toBe(0)
     const bar = await page.locator('.topbar').boundingBox()

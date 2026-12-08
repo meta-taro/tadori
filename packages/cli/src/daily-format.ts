@@ -65,6 +65,11 @@ export interface DailyFormat {
   readonly check_missing: string
   /** しるしの書き方（{mark}＝しるしの言葉）。本文のうしろ（バッジのあと）に出す。空なら文に出さない */
   readonly check_format: string
+  /**
+   * 画面の課題ごとの並び（課題 ID を「、」か「,」で区切る）。並べた課題がその順で先に出る。
+   * 「*」の位置に並べていない課題が書いた順で入る（無ければ最後）。空なら書いた順
+   */
+  readonly issue_order: string
 }
 
 /**
@@ -104,6 +109,23 @@ export const DEFAULT_DAILY_FORMAT: DailyFormat = {
   get check_open() { return t('Check has open misses') },
   get check_missing() { return t('No check record') },
   get check_format() { return t(' <{mark}>') },
+  issue_order: '',
+}
+
+/**
+ * 行を案件の issue_order の課題の並びにそろえる（同じ課題の中・並べていない課題どうしは書いた順のまま）。
+ * 課題の無い行は、並べていない課題と同じ扱い（画面は課題の無い行をもともと最後に出す）
+ */
+export function orderByIssue(entries: readonly DailyEntry[], format: DailyFormat): DailyEntry[] {
+  const order = format.issue_order.split(/[、,]/).map(w => w.trim()).filter(Boolean)
+  if (!order.length) return [...entries]
+  const rest = order.includes('*') ? order.indexOf('*') : order.length
+  const rankOf = (entry: DailyEntry): number => {
+    const at = entry.issue ? order.indexOf(entry.issue) : -1
+    return at >= 0 && order[at] !== '*' ? at : rest
+  }
+  // sort は安定なので、同じ重みの行は書いた順のまま
+  return [...entries].sort((a, b) => rankOf(a) - rankOf(b))
 }
 
 /** しるしを求める行の印（案件の check_tags から） */
