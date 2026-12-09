@@ -46,7 +46,7 @@ No environment variables or secrets are needed (no `.env`).
 
 If an exception happens inside the background server, tadori keeps the time, the API and a summary of the error on your machine (Windows: `%LOCALAPPDATA%\tadori\logs`, macOS: `~/Library/Logs/tadori`; override with `TADORI_LOG_DIR`). Request bodies (your project's content) are never recorded. Agents can read the log with the MCP tool `server_errors`.
 
-Update check: *Help › Version and updates* and, once a day at startup, tadori looks up the latest public release on GitHub — nothing about your project is sent. Turn it off with `TADORI_UPDATE_CHECK=off` in offline environments. When a newer version exists, tadori only offers to open the download page; installing it is up to you.
+Update check: *Help › Version and updates* and, once a day at startup, tadori looks up the latest public release on GitHub — nothing about your project is sent. Turn it off with `TADORI_UPDATE_CHECK=off` in offline environments. When a newer version exists, the desktop app offers *Update and restart* (a signed update; it only installs when you press it). Opened in a browser, tadori only offers the download page.
 
 ## Language
 
@@ -58,12 +58,14 @@ English and Japanese. The app's screens, messages, the CLI, the MCP tools and th
 |---|---|
 | `tadori init [project] [--name name]` | Puts a minimal configuration (`.tadori/`) and ledger (`ledger/`) into a project repository. Existing files are never overwritten. Rules are only added as commented examples (a phase without rules shows "no rules", never "passed") |
 | `tadori check [project]` | Gaps and pending human approvals per phase. Exits with code 1 when there are gaps (usable in CI). `--log` appends a who/what/when/where/why/how record to the check log |
-| `tadori daily [project] [--who person] [--date date]` | Per-person daily progress (today, next working day, questions, notes). The wording is configurable per project. Same content as the *Daily* screen and the MCP tool `daily` |
+| `tadori daily [project] [--who person] [--date date]` | Per-person daily progress (today, next working day, questions, notes). The wording is configurable per project. Same content as the *Daily* screen and the MCP tool `daily`. On the screen it can also be read per issue (issue → summary → step → line, numbered; the issue order is set with `issue_order` in `.tadori/daily-format.tsv`), with waiting lines, links on words, highlights and chat threads |
+| `tadori checkpoint [project] [--at checkpoint]` | The rules that apply at a checkpoint (e.g. before a commit), as check items. `checkpoint verify` exits with 1 when the last record does not cover every applicable rule (for git pre-commit or an agent hook). `--repo` checks the staged change of another repository |
+| `tadori nudge` / `tadori report` / `tadori stage` / `tadori brief` | For agent hooks: tell the agent it passed a checkpoint without a record (`nudge`), tell the person what was recorded since the last report with a signal per record (`report`), hand over the steps of a stage when it begins (`stage`), and the morning summary of late and near tasks (`brief`) |
 | `tadori how-to [topic]` | Usage guide (same as the MCP tool `how_to`). Topics: start, ledger, rules, check, daily, write, screen, links, sources, agent-rules |
 | `tadori why <ID> [project]` | Everything upstream and downstream of one item, and where the chain breaks |
 | `tadori projects [project...]` | For each project: gaps, pending approvals, late tasks (days, owner) and tasks due today. No totals or ranking. Without folders, the desktop app's recent projects |
-| `tadori serve [project]` | Opens the screen locally (127.0.0.1): remaining work to release (timeline / cards), WBS, rulesets, check log, trace, projects (the open one and recent ones), settings |
-| `tadori mcp [project]` | MCP server over stdio. Tools: usage (`how_to`), glossary, remaining work (`get_remaining`), gaps (`list_leaks`), trace, `find_items`, the in-app agent cursor (`screen`), daily progress, write tools (ledger, WBS, rules, people, phases, logged check, project switching — see `how_to write`), and `server_errors`. There is deliberately **no tool that records a human approval**. `--screen` changes which screen the cursor drives |
+| `tadori serve [project]` | Opens the screen locally (127.0.0.1): remaining work to release (timeline / cards), WBS (split by issue when it mixes issues), rulesets, daily progress, check log (checkpoint records with a signal: red = not fixed or no record, yellow = the agent's own report, blue = a person looked at the evidence and pressed *Seen*), document versions and diffs, trace, projects (the open one and recent ones), settings |
+| `tadori mcp [project]` | MCP server over stdio. Tools: usage (`how_to`), glossary, remaining work (`get_remaining`), gaps (`list_leaks`), trace, `find_items`, the in-app agent cursor (`screen`), daily progress (`daily`, `daily_add`, `daily_update`, …), checkpoints (`checkpoint`, `checkpoint_record`), lessons (`lesson_add` grows a rule from a failure, `list_lessons`), document versions (`doc_versions`), write tools (ledger, WBS, rules, people, phases, logged check, project switching — see `how_to write`), and `server_errors`. There is deliberately **no tool that records a human approval**, and none that presses *Seen* on a checkpoint record. `--screen` changes which screen the cursor drives |
 
 ```bash
 node packages/cli/dist/main.js check examples/lend-v12
@@ -101,7 +103,12 @@ The whole ledger is TSV on git. People can read it without tadori.
 .tadori/rulesets/*.tsv     rulesets per phase (checks: covered / refers / filled / allowed / approval; note = a written agreement that is read, not checked; owner = role responsible)
 .tadori/rule-groups.tsv    rule categories (optional; id, name, order). A rule's group column points here
 .tadori/checks.tsv         check log (who, what, when, where, why, how)
+.tadori/checkpoints.tsv    checkpoints (optional; e.g. before-commit) and the command that starts each stage
+.tadori/checkpoint-log.tsv checkpoint records (which rules were checked, the evidence, misses)
+.tadori/checkpoint-seen.tsv who pressed *Seen* on a checkpoint record, and when (written from the screen only)
+.tadori/members.tsv        people and roles (optional)
 .tadori/daily/*.tsv        daily progress, one file per day
+.tadori/daily-format.tsv   daily-progress wording and options per project (optional; tadori how-to daily)
 ledger/items.tsv           the ledger (design sections, commits, test viewpoints, test cases, test runs, findings, preventive actions)
 ledger/wbs.tsv             WBS tasks
 ledger/approvals.tsv       human approvals (written by people)
@@ -127,6 +134,9 @@ pnpm e2e          # screen tests (Playwright; opens the sample project. On Windo
 pnpm harness      # pre-release checks: runs the built CLI, MCP (a real stdio process) and serve (real HTTP) the way users do
 pnpm harness:bundle  # the same checks against the copy that goes into the installers (packages/desktop/src-tauri/tadori)
 pnpm release:check  # all of the above. Runs before every push (.githooks/pre-push) and before installers are built
+# website screenshots of the fictional sample (site/img). Run in packages/ui:
+#   TADORI_SHOTS=ja npx playwright test shots
+#   TADORI_SHOTS=en TADORI_E2E_EXAMPLE=lend-v12-en npx playwright test shots
 ```
 
 ## Out of scope

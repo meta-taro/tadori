@@ -49,7 +49,7 @@ git config core.hooksPath .githooks
 
 画面の裏の server の中で例外が起きたら、時刻・API・例外の要点を PC の手元に残します（Windows は `%LOCALAPPDATA%\tadori\logs`、macOS は `~/Library/Logs/tadori`、`TADORI_LOG_DIR` で変えられます）。送られてきた本文（案件の中身）は残しません。エージェントは MCP の `server_errors` で読めます。
 
-新しい版の確認：ヘルプの「バージョンと更新」と、起動したとき（1 日に 1 回）に、GitHub の公開リリースの最新の版だけを見に行きます。案件の中身は送りません。外へ出られない環境では `TADORI_UPDATE_CHECK=off` で切れます。新しい版があれば配布のページを開けるようにするだけで、入れ替えは人が行います。
+新しい版の確認：ヘルプの「バージョンと更新」と、起動したとき（1 日に 1 回）に、GitHub の公開リリースの最新の版だけを見に行きます。案件の中身は送りません。外へ出られない環境では `TADORI_UPDATE_CHECK=off` で切れます。新しい版があれば、デスクトップアプリは「更新して再起動」を出します（署名した更新で、押したときだけ入れ替えます）。ブラウザで開いた画面では、配布のページを開けるようにするだけです。
 
 ## 言語
 
@@ -61,12 +61,14 @@ git config core.hooksPath .githooks
 |---|---|
 | `tadori init [案件] [--name 名前]` | 試す案件のリポジトリに、最小の設定（`.tadori/`）と台帳（`ledger/`）を置く。あるファイルは書き換えない。ルールは例をコメントで置くだけ（ルールが無い工程は「ルールなし」と出し、通ったようには見せない） |
 | `tadori check [案件]` | 工程ごとの漏れと人の承認待ち。漏れがあれば終了コード 1（CI でも使える）。`--log` でチェックの記録に 5W1H で足す |
-| `tadori daily [案件] [--who 担当] [--date 日付]` | 人単位の 1 日の進行（今日・次の作業日・相談・補足）。形は案件ごとに設定できる。画面の「1 日の進行」と MCP の `daily` も同じもの |
+| `tadori daily [案件] [--who 担当] [--date 日付]` | 人単位の 1 日の進行（今日・次の作業日・相談・補足）。形は案件ごとに設定できる。画面の「1 日の進行」と MCP の `daily` も同じもの。画面では課題ごと（課題 → 要約 → 工程 → 行・番号つき。課題の並びは `.tadori/daily-format.tsv` の `issue_order`）にも読め、待ちの行・本文の語のリンク・印・チャットのスレッドを持てる |
+| `tadori checkpoint [案件] [--at 節目]` | 節目（コミットの前など）で効くルールを、チェック項目として出す。`checkpoint verify` は、最後の記録が効くルールを全部確かめていなければ終了コード 1（git の pre-commit やエージェントのフックから呼ぶ）。`--repo` で別のリポジトリのコミット前の変更を確かめる |
+| `tadori nudge`・`tadori report`・`tadori stage`・`tadori brief` | エージェントのフック向け。記録をせずに節目を過ぎたことをエージェントへ知らせる（`nudge`）、前に知らせたあとの節目の記録を信号つきで人へ知らせる（`report`）、段に入った瞬間にその段の手順を渡す（`stage`）、朝のまとめ（終了予定を過ぎた・近いタスク。`brief`） |
 | `tadori how-to [話題]` | 使い方（MCP の `how_to` と同じ中身）。話題は start・ledger・rules・check・daily・write・screen・links・sources・agent-rules |
 | `tadori why <ID> [案件]` | その 1 件から上下に辿った全部と、線が切れている所 |
 | `tadori projects [案件...]` | 案件ごとに、漏れ・承認待ち・遅れているタスク（日数と担当）・今日が期日のタスク。合計や順位は出さない。フォルダを渡さなければ、デスクトップアプリの最近の案件 |
-| `tadori serve [案件]` | 手元（127.0.0.1）で画面を開く。リリースまでの残課題（タイムライン／カード）・WBS・ルールセット・チェックの記録・つながりを辿る・案件の一覧（いま開いている案件と最近の案件）・設定 |
-| `tadori mcp [案件]` | MCP の口（標準入出力）。道具は使い方（`how_to`）・用語（`glossary`）・残課題（`get_remaining`）・漏れ（`list_leaks`）・つながり（`trace`）・台帳の行を探す（`find_items`）・画面の専用カーソル（`screen`）・1 日の進行・書く道具（台帳・WBS・ルール・人の表・工程・記録つきの check・案件の切り替え。使い方は how_to の write）。人の承認を書く道具は無い。`--screen` で操作する画面の場所を変えられる |
+| `tadori serve [案件]` | 手元（127.0.0.1）で画面を開く。リリースまでの残課題（タイムライン／カード）・WBS（課題の違う行が混ざれば課題で分ける）・ルールセット・1 日の進行・チェックの記録（節目の記録に信号：赤＝直していない・記録なし／黄＝エージェントの申告／青＝人が証拠を見て［見た］を押した）・資料の版と差分・つながりを辿る・案件の一覧（いま開いている案件と最近の案件）・設定 |
+| `tadori mcp [案件]` | MCP の口（標準入出力）。道具は使い方（`how_to`）・用語（`glossary`）・残課題（`get_remaining`）・漏れ（`list_leaks`）・つながり（`trace`）・台帳の行を探す（`find_items`）・画面の専用カーソル（`screen`）・1 日の進行（`daily`・`daily_add`・`daily_update` など）・節目（`checkpoint`・`checkpoint_record`）・失敗からルールを育てる（`lesson_add`・`list_lessons`）・資料の版（`doc_versions`）・書く道具（台帳・WBS・ルール・人の表・工程・記録つきの check・案件の切り替え。使い方は how_to の write）。人の承認を書く道具と、節目の記録の［見た］を押す道具は無い。`--screen` で操作する画面の場所を変えられる |
 
 ```bash
 node packages/cli/dist/main.js check examples/lend-v12
@@ -105,6 +107,12 @@ claude mcp add tadori -- node /path/to/tadori/packages/cli/dist/main.js mcp /pat
 .tadori/rulesets/*.tsv     工程ごとのルールセット（判定は covered / refers / filled / allowed / approval。note は判定しない、読むための約束。owner 列に担当の役割）
 .tadori/rule-groups.tsv    ルールの分類（無くてもよい。id・name・order）。ルールの group 列がここを指す
 .tadori/checks.tsv         チェックの記録（5W1H）
+.tadori/checkpoints.tsv    節目（無くてもよい。例：before-commit）と、段に入る合図のコマンド
+.tadori/checkpoint-log.tsv 節目の記録（確かめたルール・根拠・見つけたミス）
+.tadori/checkpoint-seen.tsv 節目の記録に［見た］を押した人と時刻（画面からだけ書く）
+.tadori/members.tsv        人と役割（無くてもよい）
+.tadori/daily/*.tsv        1 日の進行（1 日 1 ファイル）
+.tadori/daily-format.tsv   1 日の進行の文の形と並び（無くてもよい。tadori how-to daily）
 ledger/items.tsv           台帳（設計書の章・節、commit、観点、試験ケース、試験の記録、指摘、再発防止）
 ledger/wbs.tsv             WBS のタスク
 ledger/approvals.tsv       人の承認の記録（人が書く）
@@ -130,6 +138,9 @@ pnpm e2e          # 画面のテスト（Playwright。架空の見本を開い�
 pnpm harness      # 出す前の試験：組んだ CLI・MCP（本物の標準入出力のプロセス）・serve（本物の HTTP）を、使う人と同じ道で動かす
 pnpm harness:bundle  # 同じ試験を、インストーラーに入れる写し（packages/desktop/src-tauri/tadori）で流す
 pnpm release:check  # 上の全部。push の前（.githooks/pre-push）と、インストーラーを作る前に走る
+# 紹介ページの写真（架空の見本の画面・site/img）。packages/ui で：
+#   TADORI_SHOTS=ja npx playwright test shots
+#   TADORI_SHOTS=en TADORI_E2E_EXAMPLE=lend-v12-en npx playwright test shots
 ```
 
 ## やらないこと

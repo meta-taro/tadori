@@ -185,7 +185,33 @@
       </div>
 
       <div class="feature">
+        <div class="feature">
         <div class="feature-text">
+          <h3>1 日を課題ごとに読む</h3>
+          <p>1 日の進行を<strong>課題ごと</strong>に切り替えると、朝会でそのまま読み上げられるツリーになります。課題 → 要約 → 工程（WBS の作業と状態）→ 行の順で、番号付き。エージェントとも「2-1」のように番号で話せます。</p>
+          <ul>
+            <li>今日動かす課題を先に、待ちだけの課題は理由を添えて小さく出します</li>
+            <li>課題の並びは案件ごとに決められます（<code>.tadori/daily-format.tsv</code> の <code>issue_order</code>）。止まっている課題をいちばん下に置けます</li>
+            <li>待ちの行には返事を待っているチャットの投稿を、本文の語にはその文書へのリンクを付けられます</li>
+          </ul>
+        </div>
+        <figure class="shot"><img src="../img/daily-issues.png" width="1426" height="893" loading="lazy" alt="課題ごとの 1 日の進行。課題 F-02 の下に 1 行の要約、続いて番号付きの工程：詳細設計（延滞）W-05 は保留でやり終えた行が 1 つ、延滞者の貸出制限 W-07 は進行中、待ちの行が 1 つ。課題 Q-1 は待ちの行だけ"></figure>
+      </div>
+
+      <div class="feature flip">
+        <div class="feature-text">
+          <h3>節目の記録に、信じてよいかの信号</h3>
+          <p>「外へ投稿する前」「コミットの前」などの節目で、tadori はそのとき効くルールをすべてチェック項目としてエージェントへ渡し、どこを見たかを記録に残させます。</p>
+          <ul>
+            <li>記録ごとに信号を出します。<strong>赤</strong>＝直していないミスがある・記録が無い、<strong>黄</strong>＝エージェントの申告、<strong>青</strong>＝人が証拠を見て［見た］を押した</li>
+            <li>［見た］は画面にしかありません。エージェントの道具からは押せません</li>
+            <li>「報告用のまとめ」は事実だけを並べます（点数や割合は出しません）</li>
+          </ul>
+        </div>
+        <figure class="shot"><img src="../img/checkpoints.png" width="1426" height="893" loading="lazy" alt="チェックの記録の画面。節目の記録が新しい順に 3 つ：W-04 の外へ投稿する前は 2 件中 1 件ミスで未対応（赤の信号）、W-05 の外へ投稿する前はミスを対応済み、W-05 の試験ケースを書いたは全部 OK。下に事実だけの報告用のまとめ"></figure>
+      </div>
+
+      <div class="feature-text">
           <h3>ライトとダーク</h3>
           <p>会議で画面を共有しやすいライトが既定です。ダークと「OS に合わせる」も選べます。選んだものは、その PC だけに効きます。</p>
           <p>ほかのアプリ（md-business など）や git pull で台帳が書き換わると、画面はその場で描き直されます。</p>

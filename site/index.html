@@ -185,7 +185,33 @@
       </div>
 
       <div class="feature">
+        <div class="feature">
         <div class="feature-text">
+          <h3>Read the day per issue</h3>
+          <p>Switch the daily progress to <strong>By issue</strong> and it becomes a tree you can read out at the stand-up: issue → summary → step (the WBS task and its status) → lines, numbered so you and your agent can point at “2-1”.</p>
+          <ul>
+            <li>Issues to move today come first; issues that are only waiting are listed small, with the reason</li>
+            <li>Choose the order of issues per project (<code>issue_order</code> in <code>.tadori/daily-format.tsv</code>), so a stalled issue can sit at the bottom</li>
+            <li>Waiting lines can point at the chat post you are waiting on, and words in a line can link to the document they are about</li>
+          </ul>
+        </div>
+        <figure class="shot"><img src="img/en/daily-issues.png" width="1426" height="893" loading="lazy" alt="Daily progress by issue. Under issue F-02 there is a one-line summary, then numbered steps: detailed design (overdue) W-05 on hold with a done line, restrict overdue borrowers W-07 in progress, and a waiting line. Issue Q-1 has only a waiting line"></figure>
+      </div>
+
+      <div class="feature flip">
+        <div class="feature-text">
+          <h3>Checkpoints, with a signal you can trust</h3>
+          <p>At a checkpoint such as “before posting outside” or “before committing”, tadori hands the agent every rule that applies as a check item, and keeps a record of what it looked at.</p>
+          <ul>
+            <li>Each record gets a signal: <strong>red</strong> = a miss not fixed yet or no record, <strong>yellow</strong> = the agent's own report, <strong>blue</strong> = a person looked at the evidence and pressed <em>Seen</em></li>
+            <li><em>Seen</em> exists only on the screen. No agent tool can press it</li>
+            <li>A “summary for a report” lists the facts only — no scores or percentages</li>
+          </ul>
+        </div>
+        <figure class="shot"><img src="img/en/checkpoints.png" width="1426" height="893" loading="lazy" alt="The check log screen. Three checkpoint records, newest first: before posting outside on W-04 with 1 of 2 missed and not fixed (a red signal), before posting outside on W-05 with the miss fixed, and test cases written on W-05 with all rules OK. Below, a factual summary for a report"></figure>
+      </div>
+
+      <div class="feature-text">
           <h3>Light and dark</h3>
           <p>Light is the default, since it is easier to share in meetings. You can also choose dark or “follow the OS”. The choice applies only to that machine.</p>
           <p>When another app (such as md-business) or a git pull changes the ledger, the screen redraws on the spot.</p>

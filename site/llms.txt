@@ -11,9 +11,10 @@ Japanese version: https://meta-taro.github.io/tadori/ja/
 - No percentages or scores. Only facts: what the gaps are and how many, pending approvals, statuses and days overdue
 - No new source of truth: design documents and verification sheets stay in their own tools; the ledger only records where they are
 - Data lives in TSV files in the project folder (managed with git). The screen opens only on your machine (127.0.0.1) and never syncs with outside services
-- Four kinds of rule check: covered (has something downstream), refers (is based on something upstream), filled (a column is filled), approval (human approval)
+- Rule checks: covered (has something downstream), refers (is based on something upstream), filled (a column is filled), allowed (a column holds an allowed value), approval (human approval), forbidden (words a project bans). A note is a written agreement that is read, not checked
 - AI agents can read the usage guide, remaining work, gaps and links over MCP. With the agent cursor inside the app, an agent can point at the screen to guide people without using their mouse
-- Daily progress per person (today, next working day, questions) is drafted from WBS status changes, ledger diffs and the check log. Each person reviews it and, with an agent over MCP, adds and edits rows and moves tasks forward
+- Daily progress per person (today, next working day, questions) is drafted from WBS status changes, ledger diffs and the check log. Each person reviews it and, with an agent over MCP, adds and edits rows and moves tasks forward. It can also be read per issue (issue → summary → step → line, numbered), in an order the project chooses
+- Checkpoints (e.g. before posting outside, before committing) hand the agent every rule that applies as a check item and keep a record. Each record has a signal: red (a miss not fixed or no record), yellow (the agent's own report), blue (a person looked at the evidence and pressed Seen on the screen — no agent tool can press it)
 - Requires Node.js 22 or later. Installers for macOS (Apple silicon, Intel) and Windows (x64, ARM)
 
 ## Pages

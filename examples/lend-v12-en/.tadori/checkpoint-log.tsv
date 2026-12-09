@@ -1,0 +1,11 @@
+# Checkpoint records (fictional sample). Append only; past rows are never rewritten
+run	when	who	at	target	ruleset	rule	result	where	note
+20261028100000-1	2026-10-28 10:00:00	Agent	cases-written	W-05	a1b2c3d	N1	ok	docs/briefing.md:1	
+20261028100000-1	2026-10-28 10:00:00	Agent	cases-written	W-05	a1b2c3d	N2	ok	docs/briefing.md:3	
+20261028100000-1	2026-10-28 10:00:00	Agent	cases-written	W-05	a1b2c3d	*	clear	cases-written: all 2 applicable rules OK (checked 2, not applicable 0)	N1|N2
+20261029170000-2	2026-10-29 17:00:00	Agent	before-post	W-05	a1b2c3d	N1	ok	docs/briefing.md:1	
+20261029170000-2	2026-10-29 17:00:00	Agent	before-post	W-05	a1b2c3d	N2	fixed	docs/briefing.md:4	The reason for the delay was missing. Added one line for the reason and one for the next step
+20261029170000-2	2026-10-29 17:00:00	Agent	before-post	W-05	a1b2c3d	*	clear	before-post: 1 miss in 2 applicable rules (fixed 1, open 0)	N1|N2
+20261030090000-3	2026-10-30 09:00:00	Agent	before-post	W-04	a1b2c3d	N1	open	docs/briefing.md:1	The conclusion was on line 3. Check with the writer before fixing
+20261030090000-3	2026-10-30 09:00:00	Agent	before-post	W-04	a1b2c3d	N2	na	Not late	
+20261030090000-3	2026-10-30 09:00:00	Agent	before-post	W-04	a1b2c3d	*	open	before-post: 1 miss in 2 applicable rules (fixed 0, open 1)	N1|N2
