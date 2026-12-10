@@ -30,7 +30,7 @@ describe('readActivity（その日に台帳とチェックの記録で何をし�
     expect(entries).toContainEqual(expect.objectContaining({ who: '設計担当', text: '台帳の DD-1（上限の判定）の change を直した', key: 'ledger:edit:DD-1' }))
     expect(entries).toContainEqual(expect.objectContaining({ who: '検証担当', text: 'R9 · 試験ケースに実施の記録がある を確かめた（漏れ 1 件（TC-07））' }))
     expect(entries.some(e => e.text.includes('R8'))).toBe(false) // 前の日の記録は出さない
-  })
+  }, 20_000) // git で何度も commit するので、ほかの試験と並んで重いときは 5 秒を超えることがある
 
   test('git の外でも、チェックの記録は読む', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'tadori-act2-'))

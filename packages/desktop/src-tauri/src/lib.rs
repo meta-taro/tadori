@@ -101,10 +101,24 @@ async fn peek_external(handle: AppHandle, url: String) -> Result<(), String> {
     if !matches!(parsed.scheme(), "http" | "https") {
         return Err(tr("Only http and https links can be opened", "正本のリンクは http か https だけを開きます").into());
     }
-    if browser::open_small(parsed.as_str()) {
+    if browser::open_small(parsed.as_str(), tadori_work_area(&handle)) {
         return Ok(());
     }
     open_external(handle, url)
+}
+
+/// tadori の窓が載っている画面の広さ（タスクバーなどを除く）を、論理ピクセルで。読めなければ None（決まった大きさで開く）
+fn tadori_work_area(handle: &AppHandle) -> Option<browser::WorkArea> {
+    let monitor = handle.get_webview_window("main")?.current_monitor().ok()??;
+    let scale = monitor.scale_factor();
+    let rect = monitor.work_area();
+    let logical = |v: f64| (v / scale).round();
+    Some(browser::WorkArea {
+        x: logical(f64::from(rect.position.x)) as i32,
+        y: logical(f64::from(rect.position.y)) as i32,
+        width: logical(f64::from(rect.size.width)) as u32,
+        height: logical(f64::from(rect.size.height)) as u32,
+    })
 }
 
 /// ヘルプ › バージョンと更新：新しい版を落とし、署名を確かめてから入れ替えて、立ち上がり直す。

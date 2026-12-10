@@ -109,7 +109,7 @@ export const JA = {
   'Could not read': '読めません',
   'Reply not checked': '返事は未確認',
   'Not connected to {service}, so whether the answer came has not been checked': '{service} につないでいないため、返事の有無は確かめていません',
-  'Click to open it in a small window of your browser (Chrome, Edge and similar). Ctrl+click (⌘+click on Mac) opens it as a normal tab': '押すと、いつものブラウザ（Chrome・Edge など）の小さな窓でさっと見ます。Ctrl＋クリック（mac は ⌘＋クリック）でふつうのタブで開きます',
+  'Click to open it in your browser (Chrome, Edge and similar) as a window without an address bar, filling the screen. Ctrl+click (⌘+click on Mac) opens it as a normal tab': '押すと、いつものブラウザ（Chrome・Edge など）の、アドレスバーの無い画面いっぱいの窓で見ます。Ctrl＋クリック（mac は ⌘＋クリック）でふつうのタブで開きます',
   'Open the thread you are waiting on: {url}': '返事を待っているスレッドを開く：{url}',
   'Source': '正本',
   'Open the source of truth ({sync}): {url}': '正本を開く（{sync}）：{url}',
