@@ -61,7 +61,7 @@ git config core.hooksPath .githooks
 |---|---|
 | `tadori init [案件] [--name 名前]` | 試す案件のリポジトリに、最小の設定（`.tadori/`）と台帳（`ledger/`）を置く。あるファイルは書き換えない。ルールは例をコメントで置くだけ（ルールが無い工程は「ルールなし」と出し、通ったようには見せない） |
 | `tadori check [案件]` | 工程ごとの漏れと人の承認待ち。漏れがあれば終了コード 1（CI でも使える）。`--log` でチェックの記録に 5W1H で足す |
-| `tadori daily [案件] [--who 担当] [--date 日付]` | 人単位の 1 日の進行（今日・次の作業日・相談・補足）。形は案件ごとに設定できる。画面の「1 日の進行」と MCP の `daily` も同じもの。画面では課題ごと（課題 → 要約 → 工程 → 行・番号つき。課題の並びは `.tadori/daily-format.tsv` の `issue_order`）にも読め、待ちの行・本文の語のリンク・印・チャットのスレッドを持てる |
+| `tadori daily [案件] [--who 担当] [--date 日付]` | 人単位の 1 日の進行（今日・次の作業日・相談・補足）。形は案件ごとに設定できる。画面の「1 日の進行」と MCP の `daily` も同じもの。画面では課題ごと（課題 → 要約 → 工程 → 行・番号つき。課題の並びは `.tadori/daily-format.tsv` の `issue_order`）にも読め、待ちの行・本文の語のリンク・印（人も文字を選んで右クリックでマーカー・下線を引ける）・チャットのスレッドを持てる |
 | `tadori checkpoint [案件] [--at 節目]` | 節目（コミットの前など）で効くルールを、チェック項目として出す。`checkpoint verify` は、最後の記録が効くルールを全部確かめていなければ終了コード 1（git の pre-commit やエージェントのフックから呼ぶ）。`--repo` で別のリポジトリのコミット前の変更を確かめる |
 | `tadori nudge`・`tadori report`・`tadori stage`・`tadori brief` | エージェントのフック向け。記録をせずに節目を過ぎたことをエージェントへ知らせる（`nudge`）、前に知らせたあとの節目の記録を信号つきで人へ知らせる（`report`）、段に入った瞬間にその段の手順を渡す（`stage`）、朝のまとめ（終了予定を過ぎた・近いタスク。`brief`） |
 | `tadori how-to [話題]` | 使い方（MCP の `how_to` と同じ中身）。話題は start・ledger・rules・check・daily・write・screen・links・sources・agent-rules |

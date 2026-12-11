@@ -4,7 +4,7 @@
 // - 印（例：［済］）は小さな札
 // - WBS・課題は文字を押すと画面の中のその場所へ、正本などの URL は「正本 ↗」の文字で開く（URL をそのまま出さない）
 import { t } from './i18n.js'
-import { esc, nthIndexOf, webUrl } from './util.js'
+import { esc, nthIndexOf, webUrl, markOpen } from './util.js'
 
 // URL は空白・括弧・補足の区切り（／・、）の手前まで
 const URL_PATTERN = 'https?:\\/\\/[^\\s（）()／、]+'
@@ -69,7 +69,8 @@ function inlineHtml(line, links, tags, whoMarks = []) {
  * @param {(text: string) => string} rest
  */
 function anchoredHtml(line, entries, rest) {
-  const entry = entries.find(e => e.text && ((e.links ?? []).some(l => l.anchor) || (e.highlights ?? []).length) && line.includes(e.text))
+  // 本文がいちばん長く重なる行を選ぶ（短い本文が、別の行の一部にたまたま含まれることがあるため）
+  const entry = entries.filter(e => e.text && line.includes(e.text)).sort((a, b) => b.text.length - a.text.length)[0]
   if (!entry) return rest(line)
   const base = line.indexOf(entry.text)
   /** @type {Array<{ start: number, end: number, label: string, url: string, mark?: string }>} */
@@ -92,18 +93,20 @@ function anchoredHtml(line, entries, rest) {
     const start = base + at
     const end = start + h.anchor.length
     if (spans.some(s => start < s.end && end > s.start)) continue
-    spans.push({ start, end, label: '', url: '', mark: h.kind === 'note' ? 'note' : 'key' })
+    spans.push({ start, end, label: '', url: '', mark: markOpen(h) })
   }
   spans.sort((a, b) => a.start - b.start)
-  let html = ''
-  let last = 0
+  // 行の本文の所を span.daily-markable で包む（人が文字を選んで右クリックで印を引けるように）
+  const close = base + entry.text.length
+  let html = rest(line.slice(0, base)) + `<span class="daily-markable" data-mark-entry="${esc(entry.id)}" data-mark-from="0">`
+  let last = base
   for (const s of spans) {
     html += rest(line.slice(last, s.start))
-    if (s.mark) { html += `<mark class="daily-hl hl-${s.mark}">${rest(line.slice(s.start, s.end))}</mark>`; last = s.end; continue }
+    if (s.mark) { html += `${s.mark}${rest(line.slice(s.start, s.end))}</mark>`; last = s.end; continue }
     html += `<a class="daily-anchor" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-external title="${esc(t('Open {label}: {url}', { label: s.label, url: s.url }))}">${esc(line.slice(s.start, s.end))}</a>`
     last = s.end
   }
-  return html + rest(line.slice(last))
+  return `${html}${rest(line.slice(last, close))}</span>${rest(line.slice(close))}`
 }
 
 /**

@@ -248,7 +248,8 @@ export function nthIndexOf(text, word, nth = 1) {
  * shown は画面に出す本文（課題番号の頭を外したものでもよい）。何回目の語かは行の本文全体で数える。
  * 重なる語は、リンクを先に決める（読み上げの表示と同じ順）
  * @param {string} shown
- * @param {{ id?: string, text: string, links?: readonly { label: string, url: string, anchor?: string, nth?: number }[], highlights?: readonly { kind: string, anchor: string, nth?: number }[] }} entry
+ * 行の id があれば、人が文字を選んで右クリックで印を引けるよう、span.daily-markable で包む（data-mark-from は本文のどこから見せているか）
+ * @param {{ id?: string, text: string, links?: readonly { label: string, url: string, anchor?: string, nth?: number }[], highlights?: readonly { kind: string, anchor: string, nth?: number, by?: string }[] }} entry
  * @param {(text: string) => string} [render] 印の外と中の文字の描き方（既定は esc）
  */
 export function highlightedHtml(shown, entry, render = esc) {
@@ -269,7 +270,7 @@ export function highlightedHtml(shown, entry, render = esc) {
       const open = anchorOpen(link, entry.id ?? '', index)
       if (open) place(link.anchor, link.nth ?? 1, open, '</a>')
     })
-    for (const h of entry.highlights ?? []) place(h.anchor, h.nth ?? 1, `<mark class="daily-hl hl-${h.kind === 'note' ? 'note' : 'key'}">`, '</mark>')
+    for (const h of entry.highlights ?? []) place(h.anchor, h.nth ?? 1, markOpen(h), '</mark>')
   }
   spans.sort((a, b) => a.start - b.start)
   let html = ''
@@ -278,7 +279,16 @@ export function highlightedHtml(shown, entry, render = esc) {
     html += render(shown.slice(last, s.start)) + s.open + render(shown.slice(s.start, s.end)) + s.close
     last = s.end
   }
-  return html + render(shown.slice(last))
+  html += render(shown.slice(last))
+  return entry.id && base >= 0 ? `<span class="daily-markable" data-mark-entry="${esc(entry.id)}" data-mark-from="${base}">${html}</span>` : html
+}
+
+/**
+ * 語の印の開きタグ。外すときにどの印か分かるよう、語と何回目かを持たせる（人が引いた印は by-person）
+ * @param {{ kind: string, anchor: string, nth?: number, by?: string }} h
+ */
+export function markOpen(h) {
+  return `<mark class="daily-hl hl-${h.kind === 'note' ? 'note' : 'key'}${h.by === 'person' ? ' by-person' : ''}" data-anchor="${esc(h.anchor)}" data-nth="${h.nth ?? 1}">`
 }
 
 /**

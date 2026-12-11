@@ -322,6 +322,8 @@ function highlightList(body: Record<string, unknown>): DailyHighlight[] | undefi
     const nth = item.nth === undefined ? 1 : Number(item.nth)
     const no = i + 1
     if (!(HIGHLIGHT_KINDS as readonly string[]).includes(kind)) throw new DailyInputError(t('highlights item {no}: kind must be one of {list}', { no, list: HIGHLIGHT_KINDS.join(' / ') }))
+    // 人の印は人が画面で引くもの。エージェントの道具からは作らせない
+    if ('by' in item) throw new DailyInputError(t('highlights item {no}: marks made by people are drawn on the screen; agents cannot set by', { no }))
     // 「|」は日ごとのファイルの区切り、末尾の「 #数」は何番目かの書き方なので、語には使わせない
     if (!anchor || anchor.length > MAX_HIGHLIGHT_WORD || anchor.includes('|') || / #\d+$/.test(anchor)) throw new DailyInputError(t('highlights item {no}: anchor must be 1–{max} characters, must not contain "|" and must not end with " #number"', { no, max: MAX_HIGHLIGHT_WORD }))
     if (!Number.isInteger(nth) || nth < 1 || nth > MAX_NTH) throw new DailyInputError(t('highlights item {no}: nth must be an integer from 1 to {max}', { no, max: MAX_NTH }))
@@ -479,7 +481,10 @@ async function updateDailyNow(dir: string, date: string, id: string, input: unkn
   }
   const changed = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined))
   // 本文か課題を変えたときだけ、課題番号と短い件名を頭に付け直す
-  const filled: DailyEntry = { ...current, ...changed, origin: current.origin === 'manual' ? 'manual' : 'edited', updated: localStamp() }
+  // エージェントが渡す印は、エージェントの印だけを差し替える。人が画面で引いた印は残す（本文から語が消えたものは下で外す）
+  const personMarks = (current.highlights ?? []).filter(h => h.by === 'person')
+  const agentMarks = patch.highlights ?? (current.highlights ?? []).filter(h => h.by !== 'person')
+  const filled: DailyEntry = { ...current, ...changed, highlights: [...agentMarks, ...personMarks], origin: current.origin === 'manual' ? 'manual' : 'edited', updated: localStamp() }
   // 空にした欄は、行から外す（日ごとのファイルにも空で書く）
   const { issue, note, tag: entryTag, links, badges, highlights, checks, thread, ...rest } = filled
   const merged: DailyEntry = {
@@ -493,12 +498,79 @@ async function updateDailyNow(dir: string, date: string, id: string, input: unkn
     ...(checks?.length ? { checks } : {}),
     ...(thread ? { thread } : {}),
   }
-  const entry = patch.text !== undefined || patch.issue !== undefined ? await withIssueHead(dir, merged) : merged
+  const headed = patch.text !== undefined || patch.issue !== undefined ? await withIssueHead(dir, merged) : merged
+  const { entry, dropped } = dropLostPersonMarks(headed)
   const commit = await writeDaily(dir, date, entries.map(e => (e.id === id ? entry : e)), t('Edit daily progress line {id} ({date})', { id, date }))
-  return { entry, commit, warnings: anchorWarnings(entry) }
+  const droppedNotes = dropped.map(h => t('The mark a person drew on "{anchor}" was removed because the word is no longer in the text. Mark it again with highlights if it still matters', { anchor: h.anchor }))
+  return { entry, commit, warnings: [...anchorWarnings(entry), ...droppedNotes] }
 }
 
 /** 行を消す。自動の行は「消した」印を残し、作り直しても戻ってこないようにする。足した行はそのまま消す */
+/** 本文を直して語が見つからなくなった人の印を外す（ずれた所に印を残さない）。外した印も返す */
+function dropLostPersonMarks(entry: DailyEntry): { entry: DailyEntry; dropped: DailyHighlight[] } {
+  const lost = (h: DailyHighlight) => h.by === 'person' && nthIndexOf(entry.text, h.anchor, h.nth ?? 1) < 0
+  const dropped = (entry.highlights ?? []).filter(lost)
+  if (!dropped.length) return { entry, dropped }
+  const kept = (entry.highlights ?? []).filter(h => !lost(h))
+  const { highlights: _removed, ...rest } = entry
+  return { entry: kept.length ? { ...rest, highlights: kept } : rest, dropped }
+}
+
+const MAX_PERSON_MARKS = 8
+
+/** 人の印の語を確かめる（エージェントの印と同じ決まりに、本文にあることを足す） */
+function personMark(entry: DailyEntry, raw: unknown, needKind: boolean): DailyHighlight {
+  const item = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
+  const kind = item.kind === undefined || item.kind === '' ? 'key' : String(item.kind)
+  const anchor = typeof item.anchor === 'string' ? item.anchor.replace(/[\t\r\n]+/g, ' ').trim() : ''
+  const nth = item.nth === undefined ? 1 : Number(item.nth)
+  if (needKind && !(HIGHLIGHT_KINDS as readonly string[]).includes(kind)) throw new DailyInputError(t('The mark must be key (marker) or note (underline)'))
+  if (!anchor || anchor.length > MAX_HIGHLIGHT_WORD || anchor.includes('|') || / #\d+$/.test(anchor) || !Number.isInteger(nth) || nth < 1 || nth > MAX_NTH) {
+    throw new DailyInputError(t('Choose 1–{max} characters of the text to mark (not including "|")', { max: MAX_HIGHLIGHT_WORD }))
+  }
+  if (nthIndexOf(entry.text, anchor, nth) < 0) throw new DailyInputError(t('"{anchor}" is not in the text of this line', { anchor }))
+  return { kind: kind as HighlightKind, anchor, ...(nth > 1 ? { nth } : {}), by: 'person' }
+}
+
+/** 印の語が本文のどこからどこまでか */
+const spanOf = (text: string, h: DailyHighlight) => {
+  const start = nthIndexOf(text, h.anchor, h.nth ?? 1)
+  return { start, end: start + h.anchor.length }
+}
+
+/**
+ * 人が画面で印を引く・外す（{ add: { kind, anchor, nth? } } か { remove: { anchor, nth? } }）。
+ * 引くと人の印（by: person）になり、重なる印は新しく引いたほうに替える。外すときは、エージェントの印も外せる（どこが要点かを決めるのは人）。
+ * 画面だけから呼ぶ（MCP には出さない）
+ */
+async function markDailyNow(dir: string, date: string, id: string, input: unknown): Promise<{ entry: DailyEntry; commit: CommitResult }> {
+  const body = asBody(input)
+  const { entries } = await mergedEntries(dir, date)
+  const current = entries.find(e => e.id === id && visible(e))
+  if (!current) throw new DailyInputError(t('No line {id} on {date}', { id, date }), 404)
+  const marks = current.highlights ?? []
+  let next: DailyHighlight[]
+  if (body.add !== undefined) {
+    const mark = personMark(current, body.add, true)
+    const span = spanOf(current.text, mark)
+    const others = marks.filter(h => {
+      const s = spanOf(current.text, h)
+      return s.start < 0 || s.end <= span.start || s.start >= span.end
+    })
+    if (others.filter(h => h.by === 'person').length >= MAX_PERSON_MARKS) throw new DailyInputError(t('A line can have up to {max} marks drawn by people', { max: MAX_PERSON_MARKS }))
+    next = [...others, mark]
+  } else if (body.remove !== undefined) {
+    const mark = personMark({ ...current, text: current.text }, body.remove, false)
+    next = marks.filter(h => !(h.anchor === mark.anchor && (h.nth ?? 1) === (mark.nth ?? 1)))
+  } else {
+    throw new DailyInputError(t('Send add or remove'))
+  }
+  const { highlights: _old, ...rest } = current
+  const entry: DailyEntry = { ...rest, ...(next.length ? { highlights: next } : {}), origin: current.origin === 'manual' ? 'manual' : 'edited', updated: localStamp() }
+  const commit = await writeDaily(dir, date, entries.map(e => (e.id === id ? entry : e)), t('Mark words in daily progress line {id} ({date})', { id, date }))
+  return { entry, commit }
+}
+
 async function removeDailyNow(dir: string, date: string, id: string): Promise<{ commit: CommitResult }> {
   const { entries } = await mergedEntries(dir, date)
   const current = entries.find(e => e.id === id && visible(e))
@@ -528,4 +600,6 @@ export const addDaily = (dir: string, date: string, input: unknown): ReturnType<
 /** 行を直す。自動の行は「直した」になり、作り直しても上書きされない */
 export const updateDaily = (dir: string, date: string, id: string, input: unknown): ReturnType<typeof updateDailyNow> => inTurn(dir, () => updateDailyNow(dir, date, id, input))
 /** 行を消す */
+export const markDaily = (dir: string, date: string, id: string, input: unknown): ReturnType<typeof markDailyNow> => inTurn(dir, () => markDailyNow(dir, date, id, input))
+
 export const removeDaily = (dir: string, date: string, id: string): ReturnType<typeof removeDailyNow> => inTurn(dir, () => removeDailyNow(dir, date, id))

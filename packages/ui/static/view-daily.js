@@ -4,6 +4,7 @@
 import { t } from './i18n.js'
 import { api, esc, getWho, ICON_INFO, isLocalRef, localLinkHtml, messageOf, nthIndexOf, toast, toastCommit, webUrl, within, idPill } from './util.js'
 import { previewHtml } from './daily-preview.js'
+import { setupMarks } from './daily-marks.js'
 import { focusHtml, issueGroupsHtml, issueRefHtml, issueTreeHtml, issueTreeText } from './view-daily-issues.js'
 
 /** @typedef {import('./types').DailyEntry} DailyEntry */
@@ -362,6 +363,8 @@ export async function renderDaily(view, state) {
     const f = new FormData(addForm)
     write(`${base}/entries`, 'POST', { section: f.get('section'), who: String(f.get('who') ?? '').trim(), text: String(f.get('text') ?? '').trim() }, t('the row'), rerender)
   })
+  // 文字を選んで右クリックで、マーカー・下線を引く・外す（人の印）
+  setupMarks(view, daily.entries, (id, body) => write(`${base}/entries/${encodeURIComponent(id)}/marks`, 'PUT', body, t('the mark'), rerender))
   within(view, '#daily-copy').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(copyText)

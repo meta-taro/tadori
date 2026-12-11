@@ -33,14 +33,15 @@ export function linksFromCell(cell: string): DailyLink[] {
     return [{ label: label.trim(), url, ...(anchor ? { anchor: anchor.trim() } : {}), ...(nth && nth > 1 ? { nth } : {}) }]
   })
 }
-/** 本文の語の印は「種類 語 #番目 | 種類 語」の 1 セルに書く（#番目は 2 回目以降のときだけ） */
-const highlightsToCell = (list: readonly DailyHighlight[] | undefined) => (list ?? []).map(h => `${h.kind} ${h.anchor}${h.nth && h.nth > 1 ? ` #${h.nth}` : ''}`).join(LINK_SEPARATOR)
+/** 本文の語の印は「種類 語 #番目 | 種類 語」の 1 セルに書く（#番目は 2 回目以降のときだけ。人が画面で引いた印は種類を「key+person」のように書く） */
+const highlightsToCell = (list: readonly DailyHighlight[] | undefined) => (list ?? []).map(h => `${h.kind}${h.by ? `+${h.by}` : ""} ${h.anchor}${h.nth && h.nth > 1 ? ` #${h.nth}` : ''}`).join(LINK_SEPARATOR)
 function highlightsFromCell(cell: string): DailyHighlight[] {
   return cell.split(LINK_SEPARATOR).map(part => part.trim()).filter(Boolean).flatMap(part => {
     const match = /^(\S+)\s+(.+?)(?:\s+#(\d+))?$/.exec(part)
-    if (!match || !(HIGHLIGHT_KINDS as readonly string[]).includes(match[1] ?? '')) return []
+    const [kind = '', by] = (match?.[1] ?? '').split('+')
+    if (!match || !(HIGHLIGHT_KINDS as readonly string[]).includes(kind)) return []
     const nth = match[3] ? Number(match[3]) : undefined
-    return [{ kind: match[1] as HighlightKind, anchor: (match[2] ?? '').trim(), ...(nth && nth > 1 ? { nth } : {}) }]
+    return [{ kind: kind as HighlightKind, anchor: (match[2] ?? '').trim(), ...(nth && nth > 1 ? { nth } : {}), ...(by === 'person' ? { by: 'person' as const } : {}) }]
   })
 }
 /** 行のバッジは「tone 文字 | tone 文字」の 1 セルに書く（人が TSV を開いても読める。文字に「|」は使わせない） */

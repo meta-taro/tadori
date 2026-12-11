@@ -96,6 +96,8 @@ export interface DailyHighlight {
   readonly anchor: string
   /** 同じ語が本文に何回も出るとき、何番目か（1 から。無ければ最初） */
   readonly nth?: number
+  /** 人が画面で引いた印なら person（エージェントの印と分ける。エージェントが印を渡し直しても消さない） */
+  readonly by?: 'person'
 }
 
 /** 行のリンク。表示名は人が読む名前（例：QA表・設計書 3.2.5）。URL は http・https だけ */

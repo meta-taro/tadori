@@ -302,7 +302,7 @@ function dailySchemas() {
         },
         required: ['anchor'], additionalProperties: false,
       },
-      description: t('Marks on words in the text so people can pick out the point of a long line: key = the point (marker), note = a caution (underline). Keep them few (one or two per line). The copied text stays plain. When editing, pass all of them again (an empty array clears them)'),
+      description: t('Marks on words in the text so people can pick out the point of a long line: key = the point (marker), note = a caution (underline). Keep them few (one or two per line). The copied text stays plain. When editing, pass all of them again (an empty array clears them). Marks people drew on the screen (by: person in daily) are kept; they go only when the word leaves the text, and the reply says so'),
     },
     checks: {
       type: 'array', maxItems: 8, items: { type: 'string' },

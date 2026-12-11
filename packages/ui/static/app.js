@@ -234,9 +234,16 @@ const isChangedSelect = el => el instanceof HTMLSelectElement && [...el.options]
 /** 画面のフォームに、保存していない書きかけの欄があるか（開いて直している最中のフォーム［data-mode］も含む。絞り込みの欄などフォームの外は見ない。入力中の欄にフォーカスが無くても、開いたフォームを消さないため） */
 const hasUnsaved = () => Boolean(view.querySelector('form[data-mode]')) || [...view.querySelectorAll('form input, form textarea, form select')].some(el => isTyping(el) || isChangedSelect(el))
 /** 入力中の欄があるか、フォームに書きかけがある */
+/** 1 日の進行で、印を引くために文字を選んでいる最中か、印のメニューを開いている（描き直すと選んだ所とメニューが消えるため） */
+function isMarking() {
+  if (document.querySelector('.mark-menu')) return true
+  const selection = window.getSelection()
+  const node = selection && !selection.isCollapsed ? selection.anchorNode : null
+  return Boolean(node && view.contains(node) && node.parentElement?.closest('.daily-markable'))
+}
 function isEditing() {
   const el = document.activeElement
-  return Boolean(el && view.contains(el) && isTyping(el)) || hasUnsaved()
+  return Boolean(el && view.contains(el) && isTyping(el)) || hasUnsaved() || isMarking()
 }
 function reloadFromElsewhere() {
   if (isEditing()) { reloadPending = true; return }

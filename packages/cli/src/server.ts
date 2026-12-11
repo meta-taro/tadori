@@ -20,7 +20,7 @@ import { watchProject, type ChangeNotifier } from './watch.js'
 import { AgentActionError, parseAgentAction } from './agent.js'
 import { replyReaders } from './replies.js'
 import { openLocalLink, OpenLocalError, parseLocalLinkRef, type Opener } from './open-local.js'
-import { addDaily, DailyInputError, generateDaily, isDay, loadDaily, removeDaily, updateDaily } from './daily.js'
+import { addDaily, DailyInputError, generateDaily, isDay, loadDaily, removeDaily, markDaily, updateDaily } from './daily.js'
 import { stagedDiff } from './staged-diff.js'
 
 export interface ServerOptions {
@@ -324,14 +324,17 @@ async function route(options: ServerOptions, port: number, notifier: ChangeNotif
   }
 
   // 1 日の進行を作る・足す・直す・消す（日ごとのファイルに書き、git リポジトリなら commit）
-  const dailyMatch = url.pathname.match(/^\/api\/daily\/(\d{4}-\d{2}-\d{2})\/(generate|entries)(?:\/([A-Za-z0-9_-]{1,32}))?$/)
+  const dailyMatch = url.pathname.match(/^\/api\/daily\/(\d{4}-\d{2}-\d{2})\/(generate|entries)(?:\/([A-Za-z0-9_-]{1,32}))?(\/marks)?$/)
   if (dailyMatch) {
     assertWriteAllowed(req)
-    const [, date = '', what, id] = dailyMatch
+    const [, date = '', what, id, marks] = dailyMatch
     if (!isDay(date)) throw new HttpError(400, t('Give the date as YYYY-MM-DD'))
     const work = async () => {
       if (req.method === 'POST' && what === 'generate' && !id) return { commit: await generateDaily(dir, date) }
       if (req.method === 'POST' && what === 'entries' && !id) return addDaily(dir, date, await readJson(req))
+      // 人が画面で語に印を引く・外す（画面だけの口。MCP には出さない）
+      if (req.method === 'PUT' && what === 'entries' && id && marks) return markDaily(dir, date, id, await readJson(req))
+      if (marks) throw new HttpError(404, t('No such operation'))
       if (req.method === 'PUT' && what === 'entries' && id) return updateDaily(dir, date, id, await readJson(req))
       if (req.method === 'DELETE' && what === 'entries' && id) return removeDaily(dir, date, id)
       throw new HttpError(404, t('No such operation'))

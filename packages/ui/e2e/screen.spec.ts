@@ -164,6 +164,63 @@ test.describe('1 日の進行：本文の語の印（要点・注意）', () => 
   })
 })
 
+test.describe('1 日の進行：人が画面で引く印', () => {
+  /** 要素の中の文字 word を選ぶ（人がドラッグで選んだのと同じ形）。選んだ所の真ん中の位置を返す */
+  const selectWord = async (locator: import('@playwright/test').Locator, word: string) => { await locator.scrollIntoViewIfNeeded(); return locator.evaluate((root, w) => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const at = (node.textContent ?? '').indexOf(w)
+      if (at < 0) continue
+      const range = document.createRange()
+      range.setStart(node, at)
+      range.setEnd(node, at + w.length)
+      const selection = window.getSelection()
+      selection?.removeAllRanges()
+      selection?.addRange(range)
+      const box = range.getBoundingClientRect()
+      return { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+    }
+    return null
+  }, word) }
+  /** 選んだ所の上で右クリックする（人と同じく、選んだ文字の上で） */
+  const rightClickSelection = async (page: import('@playwright/test').Page, at: { x: number, y: number } | null) => {
+    expect(at).not.toBeNull()
+    await page.mouse.click(at?.x ?? 0, at?.y ?? 0, { button: 'right' })
+  }
+
+  test('文字を選んで右クリックでマーカー・下線を引け、引いた印を右クリックで外せる。印は日ごとのファイルに人の印として残る', async ({ page }) => {
+    const day = '2026-10-25'
+    const post = (data: Record<string, unknown>) => page.request.post(`/api/daily/${day}/entries`, { headers: { 'x-tadori': '1', 'content-type': 'application/json' }, data })
+    expect((await post({ who: '設計担当', section: 'today', issue: 'ISS-M', text: '結合試験を始めた。残りは 2 件で、期限は明日', tag: 'doing' })).ok()).toBe(true)
+    await page.goto('/#daily')
+    await expect(page.locator('#daily-date')).toBeVisible()
+    const loaded = page.waitForResponse(r => r.url().includes(`/api/daily?date=${day}`))
+    await page.locator('#daily-date').fill(day)
+    await page.locator('#daily-date').dispatchEvent('change')
+    await loaded
+    await page.locator('[data-group="issue"]').click()
+    const tree = page.locator('.daily-preview .tree-issue[data-issue="ISS-M"]')
+    await expect(tree).toContainText('残りは 2 件')
+
+    await rightClickSelection(page, await selectWord(tree, '残りは 2 件'))
+    const menu = page.locator('.mark-menu')
+    await expect(menu).toBeVisible()
+    await menu.getByRole('menuitem', { name: 'マーカー' }).click()
+    await expect(tree.locator('mark.daily-hl.hl-key')).toHaveText('残りは 2 件')
+    const saved = await (await page.request.get(`/api/daily?date=${day}`)).json() as { entries: Array<{ issue?: string; highlights?: unknown[] }> }
+    expect(saved.entries.find(e => e.issue === 'ISS-M')?.highlights).toEqual([{ kind: 'key', anchor: '残りは 2 件', by: 'person' }])
+
+    await rightClickSelection(page, await selectWord(tree, '期限は明日'))
+    await page.locator('.mark-menu').getByRole('menuitem', { name: '下線' }).click()
+    await expect(tree.locator('mark.daily-hl.hl-note')).toHaveText('期限は明日')
+
+    await tree.locator('mark.daily-hl.hl-key').click({ button: 'right' })
+    await page.locator('.mark-menu').getByRole('menuitem', { name: '印を外す' }).click()
+    await expect(tree.locator('mark.daily-hl.hl-key')).toHaveCount(0)
+    await expect(tree.locator('mark.daily-hl.hl-note')).toHaveText('期限は明日')
+  })
+})
+
 test.describe('1 日の進行：工程の状態と行の印の食い違い', () => {
   test('未着手の工程に「作業中」の行があると、待ちの注意と同じ並びに 1 行で知らせる', async ({ page }) => {
     const day = '2026-10-23'
