@@ -183,13 +183,25 @@ test.describe('1 日の進行：人が画面で引く印', () => {
     return null
   }, word) }
   /** 選んだ所の上で右クリックする（人と同じく、選んだ文字の上で） */
-  const rightClickSelection = async (page: import('@playwright/test').Page, at: { x: number, y: number } | null) => {
-    expect(at).not.toBeNull()
-    await page.mouse.click(at?.x ?? 0, at?.y ?? 0, { button: 'right' })
+  /**
+   * word を選んで、その上で右クリックし、メニューの item を押す。
+   * 別の所の変更の読み直しで画面が描き直されると、選んだ所とメニューが消えることがあるので、メニューが出るまでまとめてやり直す
+   */
+  const markWith = async (page: import('@playwright/test').Page, tree: import('@playwright/test').Locator, word: string, item: string) => {
+    await expect(async () => {
+      await page.keyboard.press('Escape')
+      const at = await selectWord(tree, word)
+      expect(at).not.toBeNull()
+      await page.mouse.click(at?.x ?? 0, at?.y ?? 0, { button: 'right' })
+      await expect(page.locator('.mark-menu').getByRole('menuitem', { name: item })).toBeVisible({ timeout: 1000 })
+    }).toPass({ timeout: 15_000 })
+    await page.locator('.mark-menu').getByRole('menuitem', { name: item }).click()
   }
 
   test('文字を選んで右クリックでマーカー・下線を引け、引いた印を右クリックで外せる。印は日ごとのファイルに人の印として残る', async ({ page }) => {
-    const day = '2026-10-25'
+    // やり直し（retry）や繰り返しでも前の回の行と混ざらないよう、回ごとに別の日にする
+    const run = test.info().retry * 10 + test.info().repeatEachIndex
+    const day = `2026-09-${String(1 + run).padStart(2, '0')}`
     const post = (data: Record<string, unknown>) => page.request.post(`/api/daily/${day}/entries`, { headers: { 'x-tadori': '1', 'content-type': 'application/json' }, data })
     expect((await post({ who: '設計担当', section: 'today', issue: 'ISS-M', text: '結合試験を始めた。残りは 2 件で、期限は明日', tag: 'doing' })).ok()).toBe(true)
     await page.goto('/#daily')
@@ -202,19 +214,19 @@ test.describe('1 日の進行：人が画面で引く印', () => {
     const tree = page.locator('.daily-preview .tree-issue[data-issue="ISS-M"]')
     await expect(tree).toContainText('残りは 2 件')
 
-    await rightClickSelection(page, await selectWord(tree, '残りは 2 件'))
-    const menu = page.locator('.mark-menu')
-    await expect(menu).toBeVisible()
-    await menu.getByRole('menuitem', { name: 'マーカー' }).click()
+    await markWith(page, tree, '残りは 2 件', 'マーカー')
     await expect(tree.locator('mark.daily-hl.hl-key')).toHaveText('残りは 2 件')
     const saved = await (await page.request.get(`/api/daily?date=${day}`)).json() as { entries: Array<{ issue?: string; highlights?: unknown[] }> }
     expect(saved.entries.find(e => e.issue === 'ISS-M')?.highlights).toEqual([{ kind: 'key', anchor: '残りは 2 件', by: 'person' }])
 
-    await rightClickSelection(page, await selectWord(tree, '期限は明日'))
-    await page.locator('.mark-menu').getByRole('menuitem', { name: '下線' }).click()
+    await markWith(page, tree, '期限は明日', '下線')
     await expect(tree.locator('mark.daily-hl.hl-note')).toHaveText('期限は明日')
 
-    await tree.locator('mark.daily-hl.hl-key').click({ button: 'right' })
+    await expect(async () => {
+      await page.keyboard.press('Escape')
+      await tree.locator('mark.daily-hl.hl-key').click({ button: 'right', timeout: 1000 })
+      await expect(page.locator('.mark-menu').getByRole('menuitem', { name: '印を外す' })).toBeVisible({ timeout: 1000 })
+    }).toPass({ timeout: 15_000 })
     await page.locator('.mark-menu').getByRole('menuitem', { name: '印を外す' }).click()
     await expect(tree.locator('mark.daily-hl.hl-key')).toHaveCount(0)
     await expect(tree.locator('mark.daily-hl.hl-note')).toHaveText('期限は明日')
