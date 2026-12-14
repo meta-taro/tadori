@@ -154,6 +154,27 @@ pnpm release:check  # all of the above. Runs before every push (.githooks/pre-pu
 
 https://meta-taro.github.io/tadori/roadmap.html
 
+## Versions
+
+From 0.3.0, each part of the version number means something (versions already released keep their numbers):
+
+- **PATCH** (0.3.1): bug fixes only
+- **MINOR** (0.4.0): the theme chosen in advance is complete
+- **MAJOR** (1.0.0): every condition for 1.0 is met
+- Trial builds are pre-releases such as `v0.3.0-rc.1` and are not offered as automatic updates
+
+**Next — 0.3.0:** when a document changes after a person approved it, the approval goes back to pending, and the screen shows which version was checked.
+
+**Conditions for 1.0:**
+
+1. Used on two real projects, where people confirmed that gaps tadori reported were real gaps
+2. The ledger columns and the files under `.tadori/` are documented, and a project made with the last 0.x version opens in 1.0 unchanged (checked by a test)
+3. Installers code-signed on both macOS and Windows
+4. Automatic update from the last 0.x version to 1.0 checked on macOS and Windows
+5. Every MCP tool and screen described in the guide, in English and Japanese
+
+What each version is about: [CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
 MIT

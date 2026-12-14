@@ -156,7 +156,9 @@ jobs:
             - Windows：x64（Intel / AMD）・ARM（arm64）とも .msi か .exe
             macOS 版は Apple の Developer ID で署名し、公証（notarization）を受けています。Windows 版はまだ署名がなく、初めて開くとき OS やウイルス対策ソフトが確認を求めることがあります。
           releaseDraft: true
-          prerelease: false
+          # 試し出し（v0.3.0-rc.1 のように - の付いたタグ）は pre-release にする。GitHub の「最新」に数えられないので、
+          # 自動更新（releases/latest の latest.json）と更新の確かめには届かず、正式の版数も消費しない
+          prerelease: ${{ contains(github.ref_name, '-') }}
 
       # 署名の材料があるのに、できたアプリが署名・公証されていなければ、ここで止める（署名したつもりで配らない）
       - name: Mac のアプリが署名・公証されたかを確かめる（署名の材料があるときだけ）

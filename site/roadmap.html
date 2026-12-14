@@ -38,7 +38,7 @@
 <main id="main">
   <section class="hero">
     <div class="wrap">
-      <span class="eyebrow">Updated November 9, 2026</span>
+      <span class="eyebrow">Updated December 14, 2026</span>
       <h1>Roadmap</h1>
       <p class="lede">Each stage has a condition that must be met before moving on.
         Whether tadori is useful is decided by whether people on real projects can say <strong>“yes, that really was a gap”</strong>. If they can't, development stops and the project is wound down.</p>
@@ -95,11 +95,38 @@
         <h3>4. Broaden</h3>
         <ul>
           <li>Pre-release checks (<code>tadori before</code>), spotting the same gap recurring (<code>tadori repeat</code>), importing from other ledgers (<code>tadori import</code>)</li>
-          <li>When a document changes after approval, move it back to pending approval (record which version was checked)</li>
+          <li>When a document changes after approval, move it back to pending approval (record which version was checked) — the theme of 0.3.0</li>
           <li>Listing and switching between multiple products and projects</li>
           <li>Code-signed installers, and a version that bundles Node.js</li>
         </ul>
       </article>
+    </div>
+  </section>
+
+  <section id="versions">
+    <div class="wrap">
+      <div class="section-head"><h2>Version numbers</h2><p>Each part of the version number means something. The numbers already released are left as they are; from 0.3.0 on, they follow these rules.</p></div>
+      <ul>
+        <li><b>PATCH</b> (0.3.<b>1</b>): bug fixes only. Nothing new you can do</li>
+        <li><b>MINOR</b> (0.<b>4</b>.0): when the theme chosen in advance is complete. New features or a different way of using it</li>
+        <li><b>MAJOR</b> (<b>1</b>.0.0): when every condition for 1.0 below is met</li>
+        <li>Trial builds between releases are pre-releases (for example <code>v0.3.0-rc.1</code>). They are not offered as automatic updates</li>
+        <li>What each version is about is written in one line in <a href="https://github.com/meta-taro/tadori/blob/main/CHANGELOG.md">CHANGELOG.md</a></li>
+      </ul>
+      <h3>Next: 0.3.0 — approvals follow document changes</h3>
+      <ul>
+        <li>When a document changes after a person approved it, that approval goes back to pending, and the gap list says so</li>
+        <li>Each approval records which version of the document was checked, and the screen shows it</li>
+        <li>Nothing records an approval in a person's place; tadori only shows that it needs to be looked at again</li>
+      </ul>
+      <h3>Conditions for 1.0</h3>
+      <ul>
+        <li>tadori has been used on two real projects, and the people on them said, about gaps tadori reported, “yes, that really was a gap”</li>
+        <li>The ledger columns and the files under <code>.tadori/</code> are documented, and a project made with the last 0.x version opens in 1.0 without changes (checked by a test)</li>
+        <li>The installers are code-signed on both macOS and Windows</li>
+        <li>Updating automatically from the last 0.x version to 1.0 has been checked on macOS and Windows</li>
+        <li>Every MCP tool and every screen is described in the guide, in English and Japanese</li>
+      </ul>
     </div>
   </section>
 

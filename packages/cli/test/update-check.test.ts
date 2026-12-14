@@ -11,6 +11,15 @@ describe('isNewer（版の比べ方）', () => {
     expect(isNewer('v0.1.0', '0.1.0')).toBe(false)
     expect(isNewer('0.0.9', '0.1.0')).toBe(false)
   })
+
+  test('試し出し（-rc.1 など）は、同じ番号の正式の版より古い。試し出しどうしは後ろの番号で比べる', () => {
+    expect(isNewer('0.3.0', '0.3.0-rc.1')).toBe(true)
+    expect(isNewer('0.3.0-rc.1', '0.3.0')).toBe(false)
+    expect(isNewer('0.3.0-rc.2', '0.3.0-rc.1')).toBe(true)
+    expect(isNewer('0.3.0-rc.10', '0.3.0-rc.9')).toBe(true)
+    expect(isNewer('0.3.0-rc.1', '0.2.44')).toBe(true)
+    expect(isNewer('0.3.0-rc.1', '0.3.0-rc.1')).toBe(false)
+  })
 })
 
 describe('checkUpdate（新しい版があるか）', () => {

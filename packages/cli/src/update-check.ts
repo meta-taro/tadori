@@ -30,15 +30,42 @@ export function sourceBuildInfo(current: string): UpdateInfo {
 
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>
 
-const parts = (version: string) => version.trim().replace(/^v/i, '').split(/[.+-]/).slice(0, 3).map(n => Number.parseInt(n, 10) || 0)
+/** 版を「major.minor.patch の数」と「試し出しの印（-rc.1 の rc.1。正式の版は空）」に分ける。+ の後ろ（組んだ印）は比べない */
+function parseVersion(version: string): { readonly core: readonly number[]; readonly pre: string } {
+  const bare = version.trim().replace(/^v/i, '').split('+')[0] ?? ''
+  const dash = bare.indexOf('-')
+  const core = (dash < 0 ? bare : bare.slice(0, dash)).split('.').slice(0, 3).map(n => Number.parseInt(n, 10) || 0)
+  return { core, pre: dash < 0 ? '' : bare.slice(dash + 1) }
+}
 
-/** a が b より新しい版か（major.minor.patch を数字で比べる） */
-export function isNewer(a: string, b: string): boolean {
-  const [x, y] = [parts(a), parts(b)]
-  for (let i = 0; i < 3; i += 1) {
-    if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0)
+/** 試し出しの印どうしを比べる（semver と同じく、点で区切り、数は数として・語は文字として比べる） */
+function comparePre(a: string, b: string): number {
+  // 印の無い正式の版は、同じ番号の試し出しより新しい
+  if (a === b) return 0
+  if (!a) return 1
+  if (!b) return -1
+  const [xs, ys] = [a.split('.'), b.split('.')]
+  for (let i = 0; i < Math.max(xs.length, ys.length); i += 1) {
+    const [x, y] = [xs[i], ys[i]]
+    if (x === undefined) return -1
+    if (y === undefined) return 1
+    if (x === y) continue
+    const [nx, ny] = [/^\d+$/.test(x) ? Number(x) : NaN, /^\d+$/.test(y) ? Number(y) : NaN]
+    if (!Number.isNaN(nx) && !Number.isNaN(ny)) return nx > ny ? 1 : -1
+    if (!Number.isNaN(nx)) return -1
+    if (!Number.isNaN(ny)) return 1
+    return x > y ? 1 : -1
   }
-  return false
+  return 0
+}
+
+/** a が b より新しい版か（major.minor.patch を数字で比べ、同じなら試し出しの印で比べる） */
+export function isNewer(a: string, b: string): boolean {
+  const [x, y] = [parseVersion(a), parseVersion(b)]
+  for (let i = 0; i < 3; i += 1) {
+    if ((x.core[i] ?? 0) !== (y.core[i] ?? 0)) return (x.core[i] ?? 0) > (y.core[i] ?? 0)
+  }
+  return comparePre(x.pre, y.pre) > 0
 }
 
 /** いまの版と、公開されている最新の版を比べる。確かめられなければ、そう言って断る（「最新」と決めつけない） */

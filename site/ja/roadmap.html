@@ -38,7 +38,7 @@
 <main id="main">
   <section class="hero">
     <div class="wrap">
-      <span class="eyebrow">2026 年 11 月 9 日 更新</span>
+      <span class="eyebrow">2026 年 12 月 14 日 更新</span>
       <h1>ロードマップ</h1>
       <p class="lede">段ごとに「次へ進んでよい条件」を置いて進めています。
         tadori が役に立つかどうかは、実際の案件で人が<strong>「確かにそこが漏れていた」</strong>と言えるかで決めます。言えなければ、開発をやめて公開を畳みます。</p>
@@ -95,11 +95,38 @@
         <h3>4. 広げる</h3>
         <ul>
           <li>リリース前の確認（<code>tadori before</code>）・同じ漏れの繰り返しを見る（<code>tadori repeat</code>）・ほかの台帳から取り込む（<code>tadori import</code>）</li>
-          <li>承認のあとに対象の文書が変わったら、承認待ちに戻す（どの版を確かめたかを残す）</li>
+          <li>承認のあとに対象の文書が変わったら、承認待ちに戻す（どの版を確かめたかを残す）— 0.3.0 の主題</li>
           <li>複数のプロダクト・プロジェクトの一覧と切り替え</li>
           <li>インストーラーのコード署名、Node.js を同梱した版</li>
         </ul>
       </article>
+    </div>
+  </section>
+
+  <section id="versions">
+    <div class="wrap">
+      <div class="section-head"><h2>版数の付け方</h2><p>版数の桁に意味を持たせます。出した版の番号は書き換えず、0.3.0 から次の決まりで振ります。</p></div>
+      <ul>
+        <li><b>PATCH</b>（0.3.<b>1</b>）：不具合の修正だけ。できることは増えません</li>
+        <li><b>MINOR</b>（0.<b>4</b>.0）：先に決めた主題がそろったとき。機能が増える・使い方が変わる</li>
+        <li><b>MAJOR</b>（<b>1</b>.0.0）：下の「1.0 の条件」をすべて満たしたとき</li>
+        <li>途中の試し出しは pre-release（例：<code>v0.3.0-rc.1</code>）。自動更新では配りません</li>
+        <li>版ごとの主題は <a href="https://github.com/meta-taro/tadori/blob/main/CHANGELOG.md">CHANGELOG.md</a> に 1 行で書きます</li>
+      </ul>
+      <h3>次：0.3.0 — 承認が文書の変更に付いていく</h3>
+      <ul>
+        <li>人が承認したあとに対象の文書が変わったら、その承認を承認待ちに戻し、漏れの一覧でそう知らせる</li>
+        <li>承認ごとに、どの版の文書を確かめたかを残し、画面に出す</li>
+        <li>人に代わって承認を記録する口は作りません。tadori が出すのは「もう一度見る必要がある」ことまで</li>
+      </ul>
+      <h3>1.0 の条件</h3>
+      <ul>
+        <li>実際の案件 2 件で使い、その案件の人が、tadori の出した漏れについて「確かにそこが漏れていた」と言えた</li>
+        <li>台帳の列と <code>.tadori/</code> の下のファイルの形を文書にし、最後の 0.x で作った案件が 1.0 でそのまま開ける（試験で確かめる）</li>
+        <li>インストーラーが macOS・Windows ともコード署名されている</li>
+        <li>最後の 0.x から 1.0 への自動更新を、macOS と Windows で確かめた</li>
+        <li>MCP の道具と画面のすべてが、英語と日本語のガイドに書いてある</li>
+      </ul>
     </div>
   </section>
 
