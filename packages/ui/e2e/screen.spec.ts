@@ -266,6 +266,31 @@ test.describe('1 日の進行：その日の予定', () => {
 })
 
 test.describe('カレンダー', () => {
+  test('読み直しの途中で予定の窓を開いても、読み直しの描き直しで窓が消えない', async ({ page }) => {
+    const day = '2026-09-24'
+    await page.clock.setFixedTime(new Date(`${day}T08:00:00`))
+    await page.goto(`/#calendar-${day}`)
+    const event = page.locator('.cal-col[data-date="2026-09-24"] .cal-event', { hasText: '観点表を書く' })
+    await expect(event).toBeVisible()
+    // ここから先のカレンダーの読み込みを 1.5 秒遅らせる（遅い PC・大きい案件の代わり）
+    await page.route('**/api/calendar?**', async route => { await new Promise(r => setTimeout(r, 1500)); await route.continue() })
+    // ほかのアプリ（ここではエージェントの代わりに API）が案件の TSV を書き、画面が読み直しを始める
+    const reloading = page.waitForRequest(r => r.url().includes('/api/calendar?'))
+    const res = await page.request.post('/api/daily/2026-09-24/entries', { headers: { 'x-tadori': '1', 'content-type': 'application/json' }, data: { who: '検証担当', section: 'today', text: '読み直しの途中に書いた行' } })
+    expect(res.ok()).toBe(true)
+    await reloading
+    // 読み直しが終わる前に、人が予定を押して窓を開く
+    await event.click()
+    const edit = page.getByRole('dialog', { name: '予定を直す' })
+    await expect(edit).toBeVisible()
+    await page.waitForTimeout(2500)
+    await expect(edit).toBeVisible()
+    await expect(edit.locator('input[name="title"]')).toHaveValue('観点表を書く')
+    await edit.getByRole('button', { name: 'やめる' }).click()
+    await expect(edit).toHaveCount(0)
+    await expect(page.locator('.cal-week')).toBeVisible()
+  })
+
   test('週の画面に定例とその日の予定が出て、空いた時刻を押して足した予定を、押して直し、消せる', async ({ page }) => {
     const day = '2026-09-24'
     await page.clock.setFixedTime(new Date(`${day}T08:00:00`))

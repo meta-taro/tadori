@@ -73,7 +73,7 @@ export function timelineHtml(timeline, date, now = new Date()) {
   const isToday = date === today
   // 今の時刻の印は、今日を見ているときだけ、まだ始まっていない最初の予定の前に置く（全部過ぎていれば最後に）
   const nextIndex = isToday ? timeline.findIndex(row => row.start > clock) : -1
-  const nowMark = `<li class="dl-now" aria-label="${esc(t('Now {time}', { time: clock }))}"><div class="dl-time"><span class="dl-now-pill mono">${esc(t('Now'))} ${esc(clock)}</span></div><div class="dl-rail"><span class="dl-now-dot"></span></div><div class="dl-now-rule" aria-hidden="true"></div></li>`
+  const nowMark = `<li class="dl-now" aria-label="${esc(t('Now {time}', { time: clock }))}"><div class="dl-time"><span class="dl-now-pill">${esc(t('Now'))} ${esc(clock)}</span></div><div class="dl-rail"><span class="dl-now-dot"></span></div><div class="dl-now-rule" aria-hidden="true"></div></li>`
   const items = timeline.map((row, i) => {
     const isPast = isPastDay || (isToday && row.start <= clock)
     return `${isToday && i === nextIndex ? nowMark : ''}${itemHtml(row, isPast)}`

@@ -210,6 +210,8 @@ export async function renderCalendar(view, state, date) {
   try {
     range = await api(`/api/calendar?from=${from}&to=${to}${who ? `&who=${encodeURIComponent(who)}` : ''}`)
     if (location.hash !== hash || mine !== turn) return
+    // 読み込みの途中で人が予定の窓を開いたら、描き直して窓を消さない（窓を閉じたときに描き直す）
+    if (view.querySelector('.cal-editor-backdrop')) return
   } catch (error) {
     if (mine !== turn) return
     view.innerHTML = `<h1>${esc(t('Calendar'))}</h1><div class="note"><span>${esc(messageOf(error))}</span></div>`
