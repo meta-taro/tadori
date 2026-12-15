@@ -73,7 +73,7 @@ export class ProjectLoadError extends Error {
   }
 }
 
-const RULE_KINDS: readonly RuleKind[] = ['covered', 'refers', 'filled', 'allowed', 'forbidden', 'approval', 'note']
+const RULE_KINDS: readonly RuleKind[] = ['covered', 'refers', 'filled', 'allowed', 'forbidden', 'grounded', 'approval', 'note']
 const APPROVAL_STATUSES: readonly ApprovalStatus[] = ['承認', '差し戻し', '待ち']
 const TONES: readonly StatusDef['tone'][] = ['none', 'wait', 'hole', 'ok']
 const ITEM_BASE_COLUMNS = new Set(['id', 'kind', 'title', 'source', 'refs'])
@@ -267,7 +267,7 @@ async function loadRules(dir: string, problems: string[]): Promise<Rule[]> {
       const source = (row.source ?? '').trim()
       const mergedFrom = splitValues(row.merged_from ?? '')
       // 判定するルールは、どの工程のものかが無いと、工程の完了判定に入らず黙って抜ける
-      if (kind !== 'note' && !phase) {
+      if (kind !== 'note' && kind !== 'grounded' && !phase) {
         problems.push(t('{file}, rule {id}: write the phase (only "note" rules may leave it empty)', { file: `${PATHS.rulesets}/${file}`, id: String(row.id) }))
         return []
       }
@@ -276,8 +276,13 @@ async function loadRules(dir: string, problems: string[]): Promise<Rule[]> {
         problems.push(t('{file}, rule {id}: an "allowed" rule needs a field and its allowed values in the values column (e.g. OK|NG)', { file: `${PATHS.rulesets}/${file}`, id: String(row.id) }))
         return []
       }
+      // grounded は、1 日の進行の行に当てる語（values 列）と、求める根拠の種類（field 列：source か screen）が要る
+      if (kind === 'grounded' && (!values.length || !['source', 'screen'].includes((row.field ?? '').trim()))) {
+        problems.push(t('{file}, rule {id}: a "grounded" rule needs the words in the values column (e.g. cannot|not mine) and source or screen in the field column', { file: `${PATHS.rulesets}/${file}`, id: String(row.id) }))
+        return []
+      }
       // forbidden は、見る列と、書いてはいけない語（values 列）が要る。正規表現が読めなければ、黙って当たらないままにしない
-      if (kind === 'forbidden') {
+      if (kind === 'forbidden' || kind === 'grounded') {
         if (!values.length || !(row.field ?? '').trim()) {
           problems.push(t('{file}, rule {id}: a "forbidden" rule needs a field and the words in the values column (e.g. colspan|/\\w+\\(\\)/)', { file: `${PATHS.rulesets}/${file}`, id: String(row.id) }))
           return []

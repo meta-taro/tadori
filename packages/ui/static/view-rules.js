@@ -71,6 +71,8 @@ function whatText(rule) {
   const from = rule.from ? kindLabel(rule.from) : ''
   const to = rule.to ? kindLabel(rule.to) : ''
   // forbidden では「書いてはいけない語」、allowed では「書いてよい値」
+  // grounded では、1 日の進行の行に当てる語（その語がある行に根拠を求める）
+  if (rule.kind === 'grounded') return t('daily lines with {values} · needs {need}', { values: (rule.values ?? []).join(' / '), need: rule.field === 'screen' ? t('the screen tried') : t('the source read') })
   const values = !rule.values?.length ? '' : rule.kind === 'forbidden' ? t(' · none of {values}', { values: rule.values.join(' / ') }) : t(' · one of {values}', { values: rule.values.join(' / ') })
   return `${from}${to ? ` → ${to}` : ''}${rule.field ? t(' · column {field}', { field: rule.field }) : ''}${values}`
 }

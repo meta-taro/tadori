@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { unknownTaskStatuses, type UnknownTaskStatus, approvalTargets, buildGates, buildLink, lastCommits, loadProject, originOf, type Origin, readChecks, readCheckpointLog, readSeen, type SeenRow, checkpointsOf, missesByRule, missesOfRule, type MergedMisses, type Checkpoint, type CheckpointRow, readMembers, repositoryPrefix, resolvedItems, ruleAddedDates, runChecks, type Member, type Gate, type Leak, type Project, type ResolvedItem } from '@tadori/core'
+import { unknownTaskStatuses, type UnknownTaskStatus, approvalTargets, buildGates, buildLink, lastCommits, loadProject, originOf, type Origin, readChecks, readCheckpointLog, readSeen, type SeenRow, checkpointsOf, missesByRule, missesOfRule, type MergedMisses, type Checkpoint, type CheckpointRow, readMembers, repositoryPrefix, resolvedItems, ruleAddedDates, runChecks, checkGrounded, dailyPath, readDaily, type DailyDay, type Member, type Gate, type Leak, type Project, type ResolvedItem } from '@tadori/core'
 
 /** 漏れに「md-business で開く」の URL を付けたもの（雛形が .tadori/links.tsv にあるとき） */
 export type LeakWithLink = Leak & {
@@ -51,6 +51,8 @@ export interface ProjectState {
 export async function loadState(dir: string, today: string): Promise<{ project: Project; state: ProjectState }> {
   const project = await loadProject(dir)
   const leaks = runChecks(project)
+  // 1 日の進行の行への grounded の漏れは画面と check の一覧に出すが、工程の完了判定には入れない（工程のルールではないため）
+  const listed = [...leaks, ...checkGrounded(project.rules, await recentDailies(dir, project, today))]
   const checks = await readChecks(dir)
   const members = await readMembers(dir)
   const prefix = await repositoryPrefix(dir)
@@ -66,7 +68,7 @@ export async function loadState(dir: string, today: string): Promise<{ project: 
     items: project.items,
     approvals: project.approvals,
     labels: project.labels ?? { kinds: {}, columns: {} },
-    leaks: withOpenLinks(project, dir, prefix, leaks),
+    leaks: withOpenLinks(project, dir, prefix, listed),
     gates: buildGates(project, leaks, today, await approvalChanges(dir, project)),
     checks,
     checkpointLog,
@@ -145,4 +147,16 @@ function withOpenLinks(project: Project, dir: string, prefix: string, leaks: rea
       : undefined
     return { ...l, runnable, ...(openUrl ? { openUrl } : {}), ...(runUrl ? { runUrl } : {}) }
   })
+}
+
+/** grounded のルールで見る、1 日の進行の日数（今日を含む）。古い行まで掘り返して漏れを積まないため */
+const GROUNDED_DAYS = 7
+
+/** 今日を含む直近の 1 日の進行（grounded のルールが無ければ読まない） */
+async function recentDailies(dir: string, project: Project, today: string): Promise<DailyDay[]> {
+  if (!project.rules.some(rule => rule.kind === 'grounded')) return []
+  const start = new Date(`${today}T00:00:00Z`)
+  const dates = Array.from({ length: GROUNDED_DAYS }, (_, back) => new Date(start.getTime() - back * 86_400_000).toISOString().slice(0, 10))
+  const days = await Promise.all(dates.map(async date => ({ date, file: dailyPath(date), entries: await readDaily(dir, date) })))
+  return days.filter(day => day.entries.length)
 }

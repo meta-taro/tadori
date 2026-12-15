@@ -77,7 +77,7 @@ export interface Task {
  * - note    : 判定しない。書くときの約束（カンペの書き方・人とエージェントの間の約束など）を label に書いて、読むだけ。
  *             漏れにも、工程の「ルールあり」の数にも入れない。工程は書かなくてよい
  */
-export type RuleKind = 'covered' | 'refers' | 'filled' | 'allowed' | 'forbidden' | 'approval' | 'note'
+export type RuleKind = 'covered' | 'refers' | 'filled' | 'allowed' | 'forbidden' | 'grounded' | 'approval' | 'note'
 
 /** ルールの分類（.tadori/rule-groups.tsv。名前と数は案件ごとに決める。書かなくてもよい） */
 export interface RuleGroup {

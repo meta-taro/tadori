@@ -246,6 +246,16 @@ describe('値で判定するルールを読む', () => {
     await put('.tadori/rulesets/values.tsv', 'id\tphase\tkind\tfrom\tto\tfield\tonly\tvalues\tlabel\nV3\tdd\tallowed\tDD\t\tchange\t\t\t値\n')
     await expect(loadProject(dir)).rejects.toThrow(/values/)
   })
+  test('grounded は、根拠の種類（field が source か screen）と語（values 列）が要る。工程は空でよい', async () => {
+    await writeMinimalProject()
+    const head = 'id\tphase\tkind\tfrom\tto\tfield\tonly\tvalues\tlabel\n'
+    await put('.tadori/rulesets/values.tsv', `${head}G1\t\tgrounded\t\t\tsource\t\t不可|担当外|/\\S+さんの対応/\tできないと書く前にソースを読む\n`)
+    expect((await loadProject(dir)).rules.find(r => r.id === 'G1')).toMatchObject({ kind: 'grounded', field: 'source', values: ['不可', '担当外', '/\\S+さんの対応/'] })
+    await put('.tadori/rulesets/values.tsv', `${head}G1\t\tgrounded\t\t\tsource\t\t\tできないと書く前にソースを読む\n`)
+    await expect(loadProject(dir)).rejects.toThrow(/values/)
+    await put('.tadori/rulesets/values.tsv', `${head}G1\t\tgrounded\t\t\tmood\t\t不可\tできないと書く前にソースを読む\n`)
+    await expect(loadProject(dir)).rejects.toThrow(/source.*screen/)
+  })
   test('forbidden は、見る列と語（values 列）が要る。正規表現が読めなければ問題にする', async () => {
     await writeMinimalProject()
     const head = 'id\tphase\tkind\tfrom\tto\tfield\tonly\tvalues\tlabel\n'
