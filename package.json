@@ -10,7 +10,8 @@
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "verify": "pnpm typecheck && pnpm test",
+    "verify": "pnpm typecheck && pnpm lint:html && pnpm test",
+    "lint:html": "html-validate \"site/**/*.html\" packages/ui/static/index.html",
     "dev": "pnpm build && node packages/cli/dist/main.js serve examples/lend-v12",
     "dev:en": "pnpm build && node packages/cli/dist/main.js serve examples/lend-v12-en",
     "check:example": "node packages/cli/dist/main.js check examples/lend-v12",
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
+    "html-validate": "^11.29.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   }

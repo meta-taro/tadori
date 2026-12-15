@@ -34,6 +34,7 @@
   <div class="main">
     <div class="topbar">
       <div class="crumb"><span id="crumb-project"></span> / <b id="crumb-view"></b></div>
+      <!-- [html-validate-disable-next wcag/h32: 検索の欄は Enter で送る。送るボタンは置かない] -->
       <form class="jump" id="jump" role="search"><input id="jump-input" type="search" placeholder="Search (ID, name, gap, rule, term)  /" data-i18n-placeholder="Search (ID, name, gap, rule, term)  /" aria-label="Search" data-i18n-label="Search" autocomplete="off"></form>
       <label class="who-filter" title="Show only this person's items on every screen (gaps written with a role are matched by the roles in the people table)" data-i18n-title="Show only this person's items on every screen (gaps written with a role are matched by the roles in the people table)"><span data-i18n="Owner">Owner</span>
         <select id="who-filter" class="inline-select" aria-label="Filter by owner" data-i18n-label="Filter by owner"><option value="" data-i18n="Everyone">Everyone</option></select></label>

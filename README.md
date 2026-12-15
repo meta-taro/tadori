@@ -36,7 +36,9 @@ The window just starts `tadori serve` in the background and shows its screen (th
 
 Installers (macOS Apple silicon / Intel, Windows x64 / ARM) are built by GitHub Actions when you push a tag starting with `v` (e.g. `v0.1.0`), and attached to a draft release. Check the contents before publishing. To build locally: `pnpm --filter @tadori/desktop bundle`.
 
-Before tagging, run `pnpm release:check`. Besides the tests, it checks that this README and the website (`site/`) match the version about to ship: the version numbers (CHANGELOG, "Next" and "Done" here and on the roadmap), the Node.js version in the install steps, download links not pinned to an older version, every MCP tool described in the guide, and the screenshots (each one can be retaken with `packages/ui/e2e/shots.spec.ts`, and a MINOR version needs new ones). If anything is out of date, the check fails and the version is not shipped (`harness/docs-sync.ts`).
+Before tagging, run `pnpm release:check`. Besides the tests, it checks that this README and the website (`site/`) match the version about to ship: the version numbers (CHANGELOG, "Next" and "Done" here and on the roadmap), the Node.js version in the install steps, download links not pinned to an older version, every MCP tool described in the guide, and the screenshots (each one can be retaken with `packages/ui/e2e/shots.spec.ts`, and a MINOR version needs new ones). If anything is out of date, the check fails and the version is not shipped (`harness/docs-sync.ts`). It also checks that each feature section on the website is wrapped correctly, so the two-column layout does not break at desktop width.
+
+The HTML of the website and of the app screen is linted with [html-validate](https://html-validate.org/) (`pnpm lint:html`, settings in `.htmlvalidate.mjs`). It runs in `pnpm verify`, so before every commit and before shipping.
 
 To run the type check, tests, placement check and the personal/client-name check before every commit (once per clone). The name list cannot be public, so it lives outside the repository in `~/.config/oss-guard/deny-words.txt`, one word per line:
 

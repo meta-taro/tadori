@@ -38,7 +38,9 @@ pnpm --filter @tadori/desktop dev   # 窓が開き、案件のフォルダ（.ta
 
 インストーラー（macOS の Apple シリコン・Intel、Windows の x64・ARM）は、`v` で始まるタグ（例：`v0.1.0`）を push すると GitHub Actions が作り、下書きのリリースに付けます。中身を確かめてから公開してください。手元で作るなら `pnpm --filter @tadori/desktop bundle` です。
 
-タグを付ける前に `pnpm release:check` を流します。試験のほかに、この README と紹介ページ（`site/`）が出す版に追いついているかを見ます。版数（CHANGELOG・ここ・ロードマップの「次」「済み」）・入れ方の Node.js の版・古い版に固定したダウンロードのリンクが無いこと・MCP の道具がすべて手引きに載っていること・画面の写真（どれも `packages/ui/e2e/shots.spec.ts` で撮り直せ、主題の版では撮り直してあること）です。外れていれば検査が落ち、その版は出しません（`harness/docs-sync.ts`）。
+タグを付ける前に `pnpm release:check` を流します。試験のほかに、この README と紹介ページ（`site/`）が出す版に追いついているかを見ます。版数（CHANGELOG・ここ・ロードマップの「次」「済み」）・入れ方の Node.js の版・古い版に固定したダウンロードのリンクが無いこと・MCP の道具がすべて手引きに載っていること・画面の写真（どれも `packages/ui/e2e/shots.spec.ts` で撮り直せ、主題の版では撮り直してあること）です。外れていれば検査が落ち、その版は出しません（`harness/docs-sync.ts`）。紹介ページの機能の節の囲みが崩れていないか（PC の幅で 2 段組みが崩れないか）も見ます。
+
+紹介ページと画面の HTML は [html-validate](https://html-validate.org/) で検査します（`pnpm lint:html`・設定は `.htmlvalidate.mjs`）。`pnpm verify` の中で走るので、commit の前と出す前の両方で止まります。
 
 commit の前に型の検査・テスト・置き場所の検査、個人や委託先の名前の検査を走らせるには（このリポジトリで 1 回だけ）。
 名前の一覧は公開できないので、リポジトリの外の `~/.config/oss-guard/deny-words.txt` に 1 行 1 語で書きます:
