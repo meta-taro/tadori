@@ -56,7 +56,7 @@ export function checkpointTools(options: { projectDir?: string; today?: string; 
               properties: {
                 rule: { type: 'string' },
                 result: { type: 'string', enum: [...RESULT_VALUES], description: t('ok = checked and met / na = does not apply here / fixed = found a miss and fixed it / open = found a miss, not fixed yet') },
-                where: { type: 'string', description: t('Where you checked (file:line or ledger ID). For na, why it does not apply') },
+                where: { type: 'string', description: t('Where you checked (file:line or ledger ID). For ok and fixed, it must point at something that exists: tadori checks the ledger or WBS ID, or the file and line (an http(s) URL also counts), and refuses the record otherwise. Separate several places with commas. For na, why it does not apply') },
                 note: { type: 'string', description: t('For fixed and open: what was missing and what you did') },
               },
               required: ['rule', 'result', 'where'],

@@ -27,7 +27,7 @@ beforeAll(async () => {
 })
 afterAll(async () => { await rm(dir, { recursive: true, force: true }) })
 
-const answers = [{ rule: 'S1', result: 'ok', where: '.tadori/daily/2026-11-13.tsv' }]
+const answers = [{ rule: 'S1', result: 'ok', where: '.tadori/checkpoints.tsv:1' }]
 
 describe('tadori nudge（節目の呼び忘れを知らせる）', () => {
   test('--at が無ければ、その日の記録のまとめ。まだ無いときもそう言う', async () => {

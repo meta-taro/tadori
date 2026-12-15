@@ -22,6 +22,8 @@ beforeAll(async () => {
   await put('.tadori/statuses.tsv', 'id\tname\ttone\ntodo\t未着手\tnone\ndone\t完了\tok\n')
   await put('.tadori/rulesets/basic-design.tsv', 'id\tphase\tkind\tfrom\tto\tfield\tlabel\tat\tcheck\nR1\tbd\tnote\t\t\t\t画面の項目を仕様と突き合わせる\tbefore-judge\t仕様と 1 項目ずつ突き合わせたか\n')
   await put('ledger/items.tsv', 'id\tkind\ttitle\tsource\trefs\n')
+  // 記録の where が指す仕様の文書（ok には実物が要る）
+  await put('spec.md', Array.from({ length: 40 }, (_, i) => `${i + 1} 行目`).join('\n'))
   okRun = (await appendCheckpoint(dir, { at: 'before-judge', target: day, who: 'エージェント', answers: [{ rule: 'R1', result: 'ok', where: 'spec.md:12' }] })).run
   openRun = (await appendCheckpoint(dir, { at: 'before-judge', target: day, who: 'エージェント', answers: [{ rule: 'R1', result: 'open', where: 'spec.md:30', note: '項目の名前が違う。まだ直していない' }] })).run
 })

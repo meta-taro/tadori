@@ -6,6 +6,7 @@ import { promisify } from 'node:util'
 import { STAGED_CHECKPOINT } from '../domain/model.js'
 import { t } from '../i18n.js'
 import { refusalsOf, summaryOf, SUMMARY_RULE, type CheckpointAnswer, type CheckpointRow } from '../usecase/checkpoint.js'
+import { whereProblems } from './checkpoint-where.js'
 import { commitFiles, type CommitResult } from './git.js'
 import { WriteRefused } from './project-writer.js'
 import { loadProject, PATHS } from './repository.js'
@@ -148,7 +149,8 @@ export async function appendCheckpoint(dir: string, input: CheckpointInput): Pro
   const issue = (input.issue ?? '').trim()
   const known = new Set([...project.items.map(i => i.id), ...project.tasks.map(x => x.id)])
   const issueProblems = issue && !known.has(issue) ? [t('The issue {id} is not in the ledger or the WBS', { id: issue })] : []
-  const all = [...problems, ...issueProblems, ...refusalsOf(project.rules, input.at, input.answers)]
+  const evidence = await whereProblems(dir, input.answers, known, (input.repo ?? '').trim() || undefined)
+  const all = [...problems, ...issueProblems, ...refusalsOf(project.rules, input.at, input.answers), ...evidence]
   if (!project.rules.some(r => r.at?.includes(input.at))) all.push(t('No rule applies at the checkpoint {at}', { at: input.at }))
   if (all.length) throw new WriteRefused(all)
 

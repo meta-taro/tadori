@@ -518,7 +518,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'Checkpoint ID': '節目の ID',
   'Who checked (your seat name, or the person who asked)': '確かめた人（自分の席の名前か、頼んだ人）',
   'ok = checked and met / na = does not apply here / fixed = found a miss and fixed it / open = found a miss, not fixed yet': 'ok＝確かめて満たしていた / na＝ここには当てはまらない / fixed＝ミスを見つけて直した / open＝ミスを見つけたが、まだ直していない',
-  'Where you checked (file:line or ledger ID). For na, why it does not apply': '確かめた場所（ファイル:行か台帳の ID）。na なら当てはまらない理由',
+  'Where you checked (file:line or ledger ID). For ok and fixed, it must point at something that exists: tadori checks the ledger or WBS ID, or the file and line (an http(s) URL also counts), and refuses the record otherwise. Separate several places with commas. For na, why it does not apply': '確かめた場所（ファイル:行か台帳の ID）。ok と fixed では実物を指すこと：tadori が台帳・WBS の ID か、ファイルとその行の実在を確かめ（http(s) の URL も実物に数える）、無ければ記録を断る。いくつも書くときはカンマか読点で分ける。na なら当てはまらない理由',
   'For fixed and open: what was missing and what you did': 'fixed と open のとき：何が抜けていて、何をしたか',
   'Recorded ({target}, record ID {run}): {summary}. {commit}': '記録しました（{target}・記録の ID {run}）：{summary}。{commit}',
   'Checkpoints where this rule is put to the agent as a check item, separated by | (e.g. cases-written|before-judge). Empty to remove': 'このルールをチェック項目としてエージェントに突きつける節目（| で分ける。例：cases-written|before-judge）。空で外す',

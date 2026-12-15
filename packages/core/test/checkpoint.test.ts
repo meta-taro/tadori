@@ -127,6 +127,13 @@ describe('記録と、通ったかの確かめ', () => {
     expect(coverageOf(grown, 'cases-written', 'TC-1', log)).toEqual({ recorded: true, missing: ['N-4'], open: [] })
   })
 
+  test('ok の where が実物（台帳の ID・実在するファイルと行）を指していなければ書かない', async () => {
+    const answers = [{ rule: 'N-1', result: 'ok', where: '確認済み' }]
+    await expect(appendCheckpoint(dir, { at: 'cases-written', target: 'TC-1', who: 'x', answers })).rejects.toThrow(/確認済み/)
+    await expect(appendCheckpoint(dir, { at: 'cases-written', target: 'TC-1', who: 'x', answers: [{ rule: 'N-1', result: 'ok', where: 'ledger/items.tsv:99' }] })).rejects.toThrow(/99/)
+    expect(await readCheckpointLog(dir)).toHaveLength(2)
+  })
+
   test('項目が欠けた記録は書かない（ファイルは元のまま）', async () => {
     await expect(appendCheckpoint(dir, { at: 'before-post', target: 'draft', who: 'x', answers: [] })).rejects.toThrow(/N-2/)
     expect(await readCheckpointLog(dir)).toHaveLength(2)
