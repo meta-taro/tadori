@@ -172,7 +172,7 @@ Apart from the remaining work per product, tadori shows "daily progress" **per p
 
 - Screen: "Daily progress" on the left (choose the owner and the date. The text can be edited in place. "Make a draft", "Add", "Remove", "Copy text")
 - Command: `tadori daily <folder> --who <owner> --date <YYYY-MM-DD>` (read only)
-- MCP: `daily` (read; also shows each line's [ID]), `daily_generate` (make a draft and save it), `daily_add`, `daily_update`, `daily_remove`, and for the plan for the day `daily_plan`, `meetings`, `meeting_set`, `meeting_remove`
+- MCP: `daily` (read; also shows each line's [ID]), `daily_generate` (make a draft and save it), `daily_add`, `daily_update`, `daily_remove`, and for the plan for the day and the calendar `daily_plan`, `calendar`, `event_add`, `event_update`, `event_remove`, `meetings`, `meeting_set`, `meeting_remove`
 - Attach the location of the source of truth you touched in that work with `links` on `daily_add` / `daily_update` (`[{ "label": "QA sheet", "url": "https://…" }]`, http and https only, up to 8). On the screen it shows as "QA sheet ↗" at the end of the line and opens when pressed. It is not part of the text read out, and appears in the notes as "QA sheet: URL". To change them, pass all of them again
 - Put small badges on a line with `badges` on `daily_add` / `daily_update` (`[{ "text": "late", "tone": "hole" }]`, up to 8; tone is none, wait, hole or ok). **You decide what they say** (late, waiting for review, due 11/12 …); tadori does not judge them, and they work without a WBS. The screen shows them apart from the text in the tone color; the text shows them after the line. To change them, pass all of them again (an empty array clears them)
 - Link the check records made for a line's work with `checks` on `daily_add` / `daily_update` (an array of the record IDs that `checkpoint_record` returns, up to 8). This becomes the line's **mark**, showing the work was checked by the rules. There are three marks: the linked records are all clear (check recorded) / a linked record has a miss not fixed yet (check has open misses) / the line should have a record but has none (no check record). Lines that should have a record are those with a tag listed in the project's `check_tags` (default `done`). The screen shows the mark as a chip that opens that record in the check log; the text shows it after the line, and the notes show the record's summary. Unknown IDs are refused. To change them, pass all of them again (an empty array clears them). Lines carried over from the previous working day do not carry their records
@@ -186,8 +186,12 @@ Apart from the remaining work per product, tadori shows "daily progress" **per p
 - A line given an `issue`, whether added or edited, starts with "issue number short title" just like the automatic lines
 
 **The plan for the day** is a separate list from the lines: the order to work in, with times, written in the morning (e.g. 09:00 read the test results → 10:30 fix the screen layout → 18:00 evening meeting).
-- An agent writes it with `daily_plan` (`items: [{ time: "09:00", text: "…", issue?, who?, end? }]`, up to 40). It replaces the whole plan for that day; an empty array clears it. It is saved in `.tadori/daily/YYYY-MM-DD.plan.tsv`
-- Meetings come from the **meeting calendar** (`.tadori/meetings.tsv`). Do not put them in the plan. `meeting_set` adds a regular meeting with days (`mon`, `tue-fri`, `weekdays`, `月〜水・金`; one row per time, so a meeting that starts later on Mondays has its own row) or a one-off meeting with `date`. A `date` row with no `time` means that regular meeting does not happen that day (a holiday or a cancellation). `meeting_remove` removes a row; `meetings` reads them. People can edit the file by hand too
+- It lives in the project **calendar**, `.tadori/calendar/`: each day in `YYYY/MM/DD.yaml` (e.g. `.tadori/calendar/2026/12/15.yaml`) and regular events in `recurring.yaml`. People may edit the files by hand; writes go into git. An event has `id`, `start`, `end`, `title`, `kind` (`work`, `meeting`, `break`, `other`), `issue`, `who`, `where`, `note` and `remind` (minutes before the start to remind; `0` for none). The 0.3.0 `meetings.tsv` and `.plan.tsv` files are still read and move to YAML when written
+- One event at a time: `event_add` (returns its [ID]), `event_update` (changes only the fields passed), `event_remove`. To see a week or a month, `calendar` (`from`, `to`, up to 42 days)
+- An agent writes the morning plan with `daily_plan` (`items: [{ time: "09:00", text: "…", issue?, who?, end?, kind?, where? }]`, up to 40). It replaces every event of that day except meetings; an empty array clears it
+- Regular meetings live in `recurring.yaml`. `meeting_set` adds a regular meeting with days (`mon`, `tue-fri`, `weekdays`, `月〜水・金`; one row per time, so a meeting that starts later on Mondays has its own row) or a one-off meeting with `date`. A `date` row with no `time` means that regular meeting does not happen that day (a holiday or a cancellation). `meeting_remove` removes a row; `meetings` reads them
+- The Calendar screen shows a week or a month. Click an empty time to add an event; click an event to edit or remove it
+- Reminders: on any screen, 10 minutes before the start (change it with Remind on the Calendar screen; an event's `remind` comes first) a card appears at the bottom right and the OS shows a notification (the desktop app; in a browser only if notifications are allowed)
 - The screen shows the plan and the meetings together in time order at the top of daily progress, with a line at the current time when you look at today. `daily` returns the same list after the lines
 - For a plan item with `issue`, the screen shows the times lines for that issue were added or edited that day. **tadori does not decide whether a plan item is done or late**; how the day went is read from those times and from the lines
 - A timer that reminds people before a meeting can read the day's meetings with `tadori meetings --date YYYY-MM-DD --json`
@@ -253,6 +257,16 @@ Work is merged into one line only when lines with the same issue, the same owner
 
 Only the skeleton is fixed: headings go today → next working day → things to discuss → notes, numbering is continuous, no locations inside the text, and formal names and locations go in the notes under the same number.
 **This is a draft.** Rewording the text so the content is clear, reordering it and writing things to discuss are for a person or an agent.
+
+## wiki My wiki (notes for the project)
+
+Notes that people and agents keep together: test accounts, local and shared development environments, reminders.
+
+- Pages live in `.tadori/wiki/`, one Markdown file per page (`.tadori/wiki/<name>.md`). Names use letters, digits, `-` and `_` only. Writes go into git (a person pushes)
+- MCP: `wiki_pages` (list; with `query`, only the pages with the words, with the matching lines), `wiki_read`, `wiki_write` (writes the whole page; read it first with `wiki_read` to keep what others wrote), `wiki_remove` (git keeps the earlier versions)
+- People read and write the same pages on the My wiki screen (the list and search on the left, reading and editing on the right, with a preview while editing)
+- **Never write the value of a password, token or key.** Write where it is kept (for example, the shared vault). A page with a value like `password: …` or `token = …`, a value in a "password" column of a table, or a common token or key format is not saved; the reply says which line (a "where the password is kept" column and vault names are fine)
+- Tables read well: `| Account | Role | Environment | Where the password is kept |`
 
 ## write Writing tools (MCP)
 

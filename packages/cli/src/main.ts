@@ -47,7 +47,7 @@ const usage = (): string => t(`Usage:
   projects  For each project, show gaps, pending approvals, late tasks and tasks due today (no totals or ranking). Without folders, the desktop app's recent projects
   serve  Start the screen on this machine (127.0.0.1)
   daily  Daily progress per person (Today, Next working day, Questions, Notes). --who filters by owner
-  meetings  The meetings on a day from the meeting calendar (.tadori/meetings.tsv). --json prints them for a timer that reminds before a meeting
+  meetings  The meetings on a day from the calendar (.tadori/calendar/). --json prints them for a timer that reminds before a meeting
   checkpoint  Show the checkpoints, or the check items at one checkpoint (--at). verify exits with 1 if the last record does not cover every applicable rule
               (call it from git pre-commit with --at before-commit, or from an agent hook before posting)
               --repo checks the staged change of another repository (absolute path) at before-commit. The target is <folder name>@<git write-tree>

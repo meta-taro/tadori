@@ -234,22 +234,18 @@ test.describe('1 日の進行：人が画面で引く印', () => {
 })
 
 test.describe('1 日の進行：その日の予定', () => {
-  test('会のカレンダーの会と朝に置いた予定が時刻の順に並び、課題を結んだ予定には行を書いた時刻、今日なら今の時刻の線が出る', async ({ page }) => {
-    // 見本の会のカレンダー（examples/lend-v12/.tadori/meetings.tsv）：平日 09:30 朝会・木 14:00 週次の定例・平日 18:00 夕会。2026-09-24 は木曜
+  test('カレンダーの定例とその日の予定が、1 日の流れとして時刻の順に並び、課題を結んだ予定には行を書いた時刻、今日なら今の時刻の印が出る', async ({ page }) => {
+    // 見本のカレンダー（examples/lend-v12/.tadori/calendar/）：平日の朝会 09:30・昼休み 12:00・木の週次の定例 14:00・夕会 18:00、
+    // 2026-09-24（木）の予定 09:00・10:00・15:30。課題を結んだ予定と、行を書いた時刻は、届いた答えに足して描かせる
     const day = '2026-09-24'
-    // 予定はエージェントが MCP（daily_plan）で置くもの。画面の試験では、届いた答えに予定を 2 件足して描かせる
     await page.route(`**/api/daily?date=${day}*`, async route => {
       const response = await route.fetch()
       const body = await response.json() as { timeline: Array<Record<string, unknown>> }
-      const plan = [
-        { kind: 'plan', id: 'p1', time: '09:00', text: '試験の結果を読む', issue: 'ISS-T', written: ['09:12', '11:40'] },
-        { kind: 'plan', id: 'p2', time: '13:00', text: '画面の直し', issue: 'ISS-U', written: [] },
-      ]
-      const timeline = [...body.timeline, ...plan].sort((a, b) => String(a.time).localeCompare(String(b.time)))
+      const timeline = body.timeline.map(row => (row.id === 'e1' && row.source === 'day' ? { ...row, issue: 'ISS-T', written: ['09:12', '11:40'] } : row.id === 'e3' && row.source === 'day' ? { ...row, issue: 'ISS-U', written: [] } : row))
       await route.fulfill({ response, json: { ...body, timeline } })
     })
-    // 今日がその日の 12:00 だとして見る（今の時刻の線と、過ぎた予定の「まだ行が無い」を確かめるため）
-    await page.clock.setFixedTime(new Date(`${day}T12:00:00`))
+    // 今日がその日の 12:30 だとして見る（今の時刻の印と、過ぎた予定の「まだ行が無い」を確かめるため）
+    await page.clock.setFixedTime(new Date(`${day}T12:30:00`))
     await page.goto('/#daily')
     await expect(page.locator('#daily-date')).toBeVisible()
     const loaded = page.waitForResponse(r => r.url().includes(`/api/daily?date=${day}`))
@@ -257,13 +253,51 @@ test.describe('1 日の進行：その日の予定', () => {
     await page.locator('#daily-date').dispatchEvent('change')
     await loaded
     const panel = page.getByRole('region', { name: 'その日の予定' })
-    await expect(panel.locator('.dp-row .dp-text')).toHaveText(['試験の結果を読む', '朝会', '画面の直し', '週次の定例', '夕会'], { timeout: 10_000 })
-    await expect(panel.locator('.dp-row.meeting')).toHaveCount(3)
-    await expect(panel.locator('[data-plan="p1"]')).toContainText('行を書いた時刻 09:12・11:40')
-    // 13:00 の予定はまだ始まっていないので「まだ行が無い」とは言わない。今の時刻の線は、その前に引く
-    await expect(panel.locator('[data-plan="p2"]')).not.toContainText('まだ行が無い')
-    await expect(panel.locator('.dp-list > li').nth(2)).toHaveClass(/dp-now/)
-    await expect(panel.locator('.dp-now')).toContainText('12:00')
+    await expect(panel.locator('.dl-item .dl-title')).toHaveText(['試験の結果を読む', '朝会', '観点表を書く', '昼休み', '週次の定例', '画面の直し', '夕会'], { timeout: 10_000 })
+    await expect(panel.locator('.dl-item.kind-meeting')).toHaveCount(3)
+    await expect(panel.locator('.dl-item.kind-break')).toHaveCount(1)
+    await expect(panel.locator('[data-event="e1"][data-source="day"]')).toContainText('行を書いた時刻 09:12・11:40')
+    // 15:30 の予定はまだ始まっていないので「まだ行が無い」とは言わない。今の時刻の印は、まだ始まっていない最初の予定の前に置く
+    await expect(panel.locator('[data-event="e3"][data-source="day"]')).not.toContainText('まだ行が無い')
+    await expect(panel.locator('.dl-list > li').nth(4)).toHaveClass(/dl-now/)
+    await expect(panel.locator('.dl-now')).toContainText('12:30')
+    await expect(panel.locator('.dl-item').nth(0)).toHaveClass(/past/)
+  })
+})
+
+test.describe('カレンダー', () => {
+  test('週の画面に定例とその日の予定が出て、空いた時刻を押して足した予定を、押して直し、消せる', async ({ page }) => {
+    const day = '2026-09-24'
+    await page.clock.setFixedTime(new Date(`${day}T08:00:00`))
+    await page.goto(`/#calendar-${day}`)
+    const week = page.locator('.cal-week')
+    await expect(week.locator('.cal-day-head')).toHaveCount(7)
+    // 月曜から日曜。2026-09-24 は木曜（4 列目）
+    const thursday = week.locator('.cal-col[data-date="2026-09-24"]')
+    await expect(thursday.locator('.cal-event .cal-event-title')).toContainText(['試験の結果を読む', '朝会', '観点表を書く', '昼休み', '週次の定例', '画面の直し', '夕会'])
+    await expect(thursday.locator('.cal-event.regular')).toHaveCount(4)
+    // 空いた所（金曜の 16 時）を押して足す
+    await week.locator('.cal-slot[data-date="2026-09-25"][data-hour="16"]').click({ position: { x: 10, y: 5 } })
+    const form = page.getByRole('dialog', { name: '予定を足す' })
+    await expect(form.locator('input[name="start"]')).toHaveValue('16:00')
+    await form.locator('input[name="title"]').fill('リリースの手順を読む')
+    await form.getByRole('button', { name: '保存' }).click()
+    const added = week.locator('.cal-col[data-date="2026-09-25"] .cal-event', { hasText: 'リリースの手順を読む' })
+    await expect(added).toHaveCount(1)
+    // 押して直す
+    await added.click()
+    const edit = page.getByRole('dialog', { name: '予定を直す' })
+    await edit.locator('input[name="title"]').fill('リリースの手順を書く')
+    await edit.getByRole('button', { name: '保存' }).click()
+    await expect(week.locator('.cal-col[data-date="2026-09-25"] .cal-event', { hasText: 'リリースの手順を書く' })).toHaveCount(1)
+    // 消す
+    await week.locator('.cal-col[data-date="2026-09-25"] .cal-event', { hasText: 'リリースの手順を書く' }).click()
+    await page.getByRole('dialog', { name: '予定を直す' }).getByRole('button', { name: '消す' }).click()
+    await expect(week.locator('.cal-event', { hasText: 'リリースの手順' })).toHaveCount(0)
+    // 月の画面にも出る。日付を押すとその週へ戻る
+    await page.getByRole('button', { name: '月', exact: true }).click()
+    await expect(page.locator('.cal-cell[data-date="2026-09-24"] .cal-chip').first()).toBeVisible()
+    await expect(page.locator('.cal-cell[data-date="2026-09-24"] .cal-more')).toContainText('ほか 4 件')
   })
 })
 
@@ -1467,5 +1501,64 @@ test.describe('1 日の進行：課題ごとの要約', () => {
     // 詳しくへ戻す
     await page.getByRole('button', { name: '詳しく' }).click()
     await expect(page.locator('.daily-section[data-section="today"] .daily-text[value*="回答の下書きを作った"]')).toHaveCount(1)
+  })
+})
+
+test.describe('カレンダー：予定の前の知らせ', () => {
+  test('始まりの 10 分前（設定の既定）になると、右下に知らせの札が出る。同じ予定は 2 度知らせず、remind: 0 の予定は知らせない', async ({ page }) => {
+    const day = '2026-09-24'
+    // 見本の 2026-09-24 の 10:00「観点表を書く」を知らせない予定にし（remind: 0）、09:30 の朝会だけが知らせの範囲に入る時刻で見る
+    await page.route(`**/api/calendar?from=${day}&to=${day}*`, async route => {
+      const response = await route.fetch()
+      const body = await response.json() as { days: Record<string, Array<Record<string, unknown>>> }
+      const rows = (body.days[day] ?? []).map(row => (row.title === '観点表を書く' ? { ...row, start: '09:25', remind: 0 } : row))
+      await route.fulfill({ response, json: { ...body, days: { [day]: rows } } })
+    })
+    await page.addInitScript(() => { if (!sessionStorage.getItem('remind-set')) { localStorage.setItem('tadori.remind', '10'); localStorage.removeItem('tadori.reminded'); sessionStorage.setItem('remind-set', '1') } })
+    await page.clock.setFixedTime(new Date(`${day}T09:22:00`))
+    await page.goto('/#daily')
+    const card = page.getByRole('alert').filter({ hasText: '朝会' })
+    await expect(card).toBeVisible({ timeout: 10_000 })
+    await expect(card).toContainText('あと 8 分（09:30）')
+    await expect(card).toContainText('会議室 A')
+    await expect(page.locator('.remind-card')).toHaveCount(1) // 観点表を書く（remind: 0）は知らせない
+    await card.getByRole('button', { name: '閉じる' }).click()
+    await expect(page.locator('.remind-card')).toHaveCount(0)
+    // 読み直しても、同じ予定はもう知らせない
+    await page.reload()
+    await expect(page.locator('#daily-date')).toBeVisible()
+    await page.waitForTimeout(1500)
+    await expect(page.locator('.remind-card')).toHaveCount(0)
+  })
+})
+
+test.describe('マイwiki', () => {
+  test('見本のページを読み、新しいページを書いて保存し、言葉で探せる。パスワードの値を書くと保存されない', async ({ page }) => {
+    await page.goto('/#wiki')
+    const main = page.getByRole('region', { name: 'wiki のページ' })
+    // 見本の「試験用アカウント」が開き、表として描かれる（パスワードは置き場所だけ）
+    await expect(main.getByRole('heading', { name: '試験用アカウント' })).toBeVisible()
+    await expect(main.locator('table td', { hasText: 'admin-test' })).toBeVisible()
+    // ひな形から「ローカル環境」を作る
+    await page.getByRole('button', { name: '+ ローカル環境' }).click()
+    await expect(page.locator('input[name="name"]')).toHaveValue('local-env')
+    await page.locator('textarea[name="text"]').fill('# ローカル環境\n\n- 起こし方：pnpm dev\n- アカウント：admin-local\n')
+    await expect(page.locator('.wiki-preview h2')).toHaveText('ローカル環境')
+    await page.getByRole('button', { name: '保存' }).click()
+    await expect(page.getByRole('link', { name: /ローカル環境/ })).toHaveAttribute('aria-current', 'page')
+    await expect(main.locator('li', { hasText: 'pnpm dev' })).toBeVisible()
+    // パスワードの値を書くと断られ、書いた文は残る
+    await main.getByRole('button', { name: '直す' }).click()
+    await page.locator('textarea[name="text"]').fill('# ローカル環境\n\n- パスワード: Abc12345!\n')
+    await page.getByRole('button', { name: '保存' }).click()
+    await expect(page.locator('.toast')).toContainText('秘密の値')
+    await expect(page.locator('textarea[name="text"]')).toHaveValue(/Abc12345/)
+    await page.getByRole('button', { name: 'やめる' }).click()
+    await expect(main.locator('li', { hasText: 'pnpm dev' })).toBeVisible()
+    // 言葉で探すと、合った行と一緒に出る
+    await page.getByRole('searchbox', { name: 'wiki を探す' }).fill('一般')
+    await page.getByRole('searchbox', { name: 'wiki を探す' }).press('Enter')
+    await expect(page.locator('.wiki-pages li')).toHaveCount(1)
+    await expect(page.locator('.wiki-match').first()).toContainText('staff-test')
   })
 })

@@ -315,7 +315,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'Delivered to {count} screen(s). The dedicated cursor moves on the person\'s screen': '画面（{count} つ）へ届けました。人の画面で、専用カーソルが動きます',
   'Return how to use tadori (getting started, writing the ledger and rules, checking, guiding a person on the screen, what agents must follow). Leave topic empty for the list of topics. When you first use tadori, read start and agent-rules.':
     'tadori の使い方を返す（はじめ方・台帳とルールの書き方・確かめ方・画面の案内の仕方・エージェントが守ること）。topic を空にすると話題の一覧。初めて使うときは start と agent-rules を読むこと。',
-  'Topic (start, ledger, rules, check, daily, write, screen, links, sources, agent-rules). Empty for the list': '話題（start・ledger・rules・check・daily・write・screen・links・sources・agent-rules）。空なら一覧',
+  'Topic (start, ledger, rules, check, daily, wiki, write, screen, links, sources, agent-rules). Empty for the list': '話題（start・ledger・rules・check・daily・wiki・write・screen・links・sources・agent-rules）。空なら一覧',
   'Show things to a person by operating the tadori screen they have open with a dedicated on-screen cursor (the person\'s mouse is not used). action is point, click, type (into a field), go (move to another view), say (a short remark), filter (filter the screen by person: a name in value, empty for everyone) or capture (return what the screen shows now as text: the view, pressed toggles, selected values and the text; nothing changes). See how_to screen. You can only press what a person could press on the screen. Windows dialogs cannot be operated, so ask the person.':
     '人が開いている tadori の画面を、画面の中の専用カーソルで操作して見せる（人のマウスは使わない）。action は point（指す）・click（押す）・type（欄に打つ）・go（画面を移る）・say（一言）・filter（画面を人で絞る。value に人の名前、空なら全員）・capture（いまの画面の見た目を文字で返す：開いている画面・押されている切り替え・選んでいる値・中身の文字。何も変えない）。使い方は how_to の screen。押せるのは人が画面で押せるものだけ。Windows のダイアログは操作できないので人に頼むこと。',
   'Text or button name shown on the screen (e.g. Rulesets, File, Search)': '画面に出ている文字・ボタンの名前（例：ルールセット・ファイル・探す）',
@@ -359,7 +359,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   projects  For each project, show gaps, pending approvals, late tasks and tasks due today (no totals or ranking). Without folders, the desktop app's recent projects
   serve  Start the screen on this machine (127.0.0.1)
   daily  Daily progress per person (Today, Next working day, Questions, Notes). --who filters by owner
-  meetings  The meetings on a day from the meeting calendar (.tadori/meetings.tsv). --json prints them for a timer that reminds before a meeting
+  meetings  The meetings on a day from the calendar (.tadori/calendar/). --json prints them for a timer that reminds before a meeting
   checkpoint  Show the checkpoints, or the check items at one checkpoint (--at). verify exits with 1 if the last record does not cover every applicable rule
               (call it from git pre-commit with --at before-commit, or from an agent hook before posting)
               --repo checks the staged change of another repository (absolute path) at before-commit. The target is <folder name>@<git write-tree>
@@ -396,7 +396,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   projects  案件ごとに、漏れ・承認待ち・遅れているタスク・今日が期日のタスクを並べる（合計や順位は出さない）。フォルダを渡さなければ、デスクトップアプリの最近の案件
   serve  手元（127.0.0.1）で画面を立ち上げる
   daily  人単位の 1 日の進行（今日・次の作業日・相談・補足）。--who で担当を絞る
-  meetings  会のカレンダー（.tadori/meetings.tsv）から、その日の会を出す。--json は、会の前に知らせる定時の起動が読む形
+  meetings  カレンダー（.tadori/calendar/）から、その日の会を出す。--json は、会の前に知らせる定時の起動が読む形
   checkpoint  節目の一覧か、1 つの節目（--at）で確かめる項目を出す。verify は、最後の記録が効くルールを全部当てていなければ終了コード 1
               （git の pre-commit から --at before-commit で、エージェントのフックから投稿の前に呼ぶ）
               --repo を付けると、before-commit で別のリポジトリ（絶対パス）の stage を見る。対象は「<フォルダ名>@<git write-tree の値>」
@@ -617,7 +617,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'What to do': 'すること',
   'Issue ID. The screen shows the times lines for that issue were written that day': '課題の ID。画面に、その日にその課題の行を書いた時刻を出す',
   'Set the plan for {date} ({n} items). {commit}': '{date} の予定を置きました（{n} 件）。{commit}',
-  'Return the meetings on a day and every meeting in the calendar (.tadori/meetings.tsv): regular meetings by day of the week, and one-off meetings or days off by date': 'その日の会と、カレンダー（.tadori/meetings.tsv）の全部の会を返す。定例は曜日で、臨時の会と休みは日付で置く',
+  'Return the meetings on a day and every regular event in the calendar (.tadori/calendar/recurring.yaml): regular meetings by day of the week, and one-off meetings or days off by date': 'その日の会と、カレンダー（.tadori/calendar/recurring.yaml）の全部の定例を返す。定例は曜日で、臨時の会と休みは日付で置く',
   'Add a meeting to the calendar, or replace the one with the same name and the same days (or date). A regular meeting has days (mon, tue-fri, weekdays…); a one-off meeting has date. A date row with no time means that regular meeting does not happen that day (a holiday or a cancellation)': '会のカレンダーに会を足す。同じ名前で同じ曜日（か日付）の行があれば置き換える。定例は days（mon・tue-fri・平日・月〜水・金…）、臨時の会は date。date の行で time を空にすると、その日は同じ名前の定例を開かない（祝日・中止）',
   'Meeting name (e.g. morning stand-up)': '会の名前（例：朝会）',
   'Days of the week for a regular meeting (mon, tue-fri, weekdays). Not with date': '定例の曜日（mon・tue-fri・平日・月〜水・金）。date と一緒には渡さない',
@@ -627,4 +627,53 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'Set meeting {name} ({when}). {commit}': '会 {name} を置きました（{when}）。{commit}',
   'Remove one meeting row from the calendar (the same name and the same days or date as when it was set)': '会のカレンダーから 1 行を消す（置いたときと同じ名前と、曜日か日付で指す）',
   'Removed meeting {name}. {commit}': '会 {name} を消しました。{commit}',
+  'kind "{value}" must be one of {allowed}': 'kind「{value}」は {allowed} のどれかにしてください',
+  '{what} must be an object': '{what}はオブジェクトで渡してください',
+  'The event': '予定',
+  'The meeting': '会',
+  'Item {n} of the plan': '予定の {n} 件目',
+  'Add {title} to the calendar ({date} {time})': 'カレンダーに {title} を足す（{date} {time}）',
+  'No event {id} on {date}': '{date} に予定 {id} はありません',
+  'Edit {title} in the calendar ({date})': 'カレンダーの {title} を直す（{date}）',
+  'Remove {title} from the calendar ({date})': 'カレンダーから {title} を消す（{date}）',
+  'Give from and to as YYYY-MM-DD (from on or before to)': 'from と to は YYYY-MM-DD で渡してください（from は to と同じ日か前）',
+  'Read up to {max} days at a time': '一度に読めるのは {max} 日までです',
+  'Not held that day: {names}': 'その日は開かない定例：{names}',
+  '(regular)': '（定例）',
+  'Work': '作業',
+  'Meeting': '会',
+  'Break': '休み',
+  'Other': 'そのほか',
+  'work (default), meeting, break or other. The screen shows each kind in its own color': 'work（既定）・meeting・break・other。画面は種類ごとに色を分けて出す',
+  'A short note': '一言',
+  'work (default), break or other. Put meetings in with meeting_set or event_add': 'work（既定）・break・other。会は meeting_set か event_add で置く',
+  'Place or meeting URL': '場所か会議の URL',
+  "Return the calendar for a range of days (up to 42): for each day, the regular events and that day's events in time order (day events with [ID]). Use it to see a week or a month": '日の範囲（42 日まで）のカレンダーを返す。日ごとに、定例とその日の予定を時刻の順に並べる（その日の予定には [ID]）。週や月を見るときに使う',
+  'First day (YYYY-MM-DD). Empty for today': '最初の日（YYYY-MM-DD）。空なら今日',
+  'Last day (YYYY-MM-DD). Empty for 6 days after from': '最後の日（YYYY-MM-DD）。空なら from の 6 日後',
+  '- nothing': '- 予定なし',
+  'Add one event to a day in the calendar (.tadori/calendar/YYYY/MM/DD.yaml): work, a one-off meeting, a break or something else. Returns its [ID]': 'カレンダーのその日に予定を 1 件足す（.tadori/calendar/YYYY/MM/DD.yaml）。作業・臨時の会・休み・そのほか。[ID] を返す',
+  'Added [{id}] {title} on {date}. {commit}': '{date} に [{id}] {title} を足しました。{commit}',
+  'Edit one event of a day (id is the [ID] from daily or calendar). Only the fields you pass change; an empty string clears an optional field': 'その日の予定を 1 件直す（id は daily か calendar の [ID]）。渡した項目だけが変わる。任意の項目は空の文字で消す',
+  'Edited [{id}] {title} on {date}. {commit}': '{date} の [{id}] {title} を直しました。{commit}',
+  'Remove one event of a day (id is the [ID] from daily or calendar). To skip a regular meeting on one day, use meeting_set with date and no time': 'その日の予定を 1 件消す（id は daily か calendar の [ID]）。定例をその日だけ休むには、meeting_set に date だけを渡す',
+  'Removed [{id}] on {date}. {commit}': '{date} の [{id}] を消しました。{commit}',
+  'remind must be minutes from 0 to {max}': 'remind は 0〜{max} の分で渡してください',
+  'Minutes before the start to remind (0 for none). Empty for the setting on the screen': '始まりの何分前に知らせるか（0 は知らせない）。空なら画面の設定の分',
+  'No wiki page {name}': 'wiki のページ {name} はありません',
+  'Send the page as text: the Markdown of the page': 'ページは text に、ページの Markdown を入れて送ってください',
+  'Add wiki page {name}': 'wiki のページ {name} を足す',
+  'Edit wiki page {name}': 'wiki のページ {name} を直す',
+  'Remove wiki page {name}': 'wiki のページ {name} を消す',
+  'Page name (letters, digits, - and _; the file is .tadori/wiki/<name>.md)': 'ページの名前（文字・数字・- _。ファイルは .tadori/wiki/<名前>.md）',
+  'List the pages of the project wiki (.tadori/wiki/): test accounts, environment notes, reminders that people and agents keep. With query, return only the pages that contain the words, with the matching lines': '案件の wiki（.tadori/wiki/）のページを並べる。試験用アカウント・環境の覚え書き・備忘メモなど、人とエージェントが書くもの。query を渡すと、その言葉があるページだけを、合った行と一緒に返す',
+  'Words to look for. Empty for every page': '探す言葉。空なら全部のページ',
+  'No wiki page has "{query}"': '「{query}」がある wiki のページはありません',
+  'The wiki has no pages yet. Write one with wiki_write': 'wiki にはまだページがありません。wiki_write で書きます',
+  'Return one wiki page as Markdown': 'wiki のページを 1 つ、Markdown で返す',
+  'Write a wiki page in Markdown (creates it, or replaces the whole page; read it first with wiki_read to keep what others wrote). Never write passwords, tokens or keys: write where they are kept. A page with what looks like a secret is not saved': 'wiki のページを Markdown で書く（無ければ作り、あればページを丸ごと置き換える。ほかの人が書いた所を残すため、先に wiki_read で読む）。パスワード・トークン・鍵は書かず、どこに置いてあるかだけを書く。秘密の値らしきものがあるページは保存しない',
+  'The whole page in Markdown': 'ページの全部（Markdown）',
+  'Saved wiki page {name}. {commit}': 'wiki のページ {name} を保存しました。{commit}',
+  'Remove a wiki page (git keeps the earlier versions)': 'wiki のページを消す（前の版は git に残る）',
+  'Removed wiki page {name}. {commit}': 'wiki のページ {name} を消しました。{commit}',
 }

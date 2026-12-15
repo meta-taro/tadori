@@ -12,6 +12,9 @@ import { initAgent } from './agent.js'
 import { renderSettings } from './view-settings.js'
 import { renderGlossary, setGlossaryQuery } from './view-glossary.js'
 import { renderDaily } from './view-daily.js'
+import { renderCalendar } from './view-calendar.js'
+import { renderWiki } from './view-wiki.js'
+import { startReminders } from './reminders.js'
 import { renderDoc } from './view-doc.js'
 import { renderProjects } from './view-projects.js'
 import { checkUpdateQuietly, warnIfServerStale } from './update.js'
@@ -34,6 +37,8 @@ const VIEWS = {
   browse: { label: 'Product', render: id => renderWbs(view, state, reload, id) },
   phases: { label: 'Remaining work to release', render: phaseId => renderGates(view, state, id => { location.hash = `trace-${encodeURIComponent(id)}` }, phaseId) },
   daily: { label: 'Daily progress', render: () => renderDaily(view, state) },
+  calendar: { label: 'Calendar', render: id => renderCalendar(view, state, id) },
+  wiki: { label: 'My wiki', render: id => renderWiki(view, id) },
   rules: { label: 'Rulesets', render: () => renderRules(view, state, reload) },
   log: { label: 'Check log', render: id => renderLog(view, state, id) },
   trace: { label: 'Trace', render: id => renderTrace(view, state, id ?? defaultTraceStart()) },
@@ -141,8 +146,8 @@ function renderNavBadges(waits) {
 function route() {
   if (!state) return
   const hash = decodeURIComponent(location.hash.slice(1))
-  // #trace-F-02・#browse-W-03・#log-記録の ID のように、画面の名前のあとに ID を付けて、その行を開ける（会議で URL を渡せるように）
-  const withId = hash.match(/^(trace|browse|phases|log|doc)-(.+)$/)
+  // #trace-F-02・#browse-W-03・#log-記録の ID・#calendar-2026-09-24 のように、画面の名前のあとに ID を付けて、その行を開ける（会議で URL を渡せるように）
+  const withId = hash.match(/^(trace|browse|phases|log|doc|calendar|wiki)-(.+)$/)
   // #log?issue=ID は、記録の画面をその課題に絞って開く
   const issue = hash.match(/^log\?issue=(.+)$/)?.[1]
   const key = issue ? 'log' : withId ? withId[1] : (VIEWS[hash] ? hash : 'phases')
@@ -214,6 +219,8 @@ document.addEventListener('click', e => {
 window.addEventListener('focus', () => { void reloadState({ keepUnsaved: true }) })
 initSearch({ getState: () => state, navigate })
 initDesktop()
+// カレンダーの予定の前に知らせる（どの画面を開いていても）
+startReminders()
 // 1 日に 1 回、新しい版があるかを確かめ、あれば上の帯に札を出す
 void checkUpdateQuietly(byId('summary'))
 // 画面の裏の server が、元のコードより古い版で動いていたら知らせる

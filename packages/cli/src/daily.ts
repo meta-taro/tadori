@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import {
   BADGE_TONES, HIGHLIGHT_KINDS, buildDaily, checkReply, carriedOver, checkMarkOf, DAILY_SECTIONS, DAILY_TAGS, entriesFromSheet, loadProject, mergeDaily, ownersOf, previousDailyDate, readActivity, readDaily, readDailyFormat, readMembers,
   parseThread, readAloud, THREAD_SERVICE_NAMES, readCheckpointLog, readStatusChanges, runsById, staleWaits, statusMismatches, t, withoutSummaries, writeDaily, type BadgeTone, type CheckMark, type CheckpointRun, type CommitResult, type DailyBadge, type DailyEntry, type DailyHighlight, type DailyLink, type HighlightKind, type DailySection, type ReplyCheck, type ReplyReader, type StatusMismatch,
-  shortOf, type Item, type Task, meetingsOn, readMeetings, readPlan, timelineOf, type TimelineRow,
+  shortOf, type Item, type Task, dayRows, readCalendarDay, readRecurring, type DayRow,
 } from '@tadori/core'
 import { checkMarkText, checkTagsOf, dailyFormatOf, formatEntries, orderByIssue, staleRuleOf, tagText, wbsLabel, whoMark, type DailyFormat } from './daily-format.js'
 import { localToday } from './state.js'
@@ -62,7 +62,7 @@ export interface Daily {
    * その日の予定の並び（朝に置いた予定と、会のカレンダーの会を時刻の順に）。担当で絞ると、その人の予定と会だけ。
    * 課題を結んだ予定には、その日にその課題の行を書いた時刻が付く（済んだかは決めない）
    */
-  readonly timeline: readonly TimelineRow[]
+  readonly timeline: readonly DayRow[]
 }
 
 /**
@@ -200,9 +200,9 @@ export async function loadDaily(dir: string, date: string, who?: string, view: D
   const threads = Object.fromEntries(threaded.map(({ id, thread }) => [id, THREAD_SERVICE_NAMES[thread.service]]))
   const readers = view.readers
   const replies = readers ? Object.fromEntries(await Promise.all(threaded.map(async ({ id, thread }) => [id, await checkReply(thread, readers)] as const))) : {}
-  const [plan, meetings] = await Promise.all([readPlan(dir, date), readMeetings(dir)])
+  const [day, recurring] = await Promise.all([readCalendarDay(dir, date), readRecurring(dir)])
   // 行を書いた時刻は、担当で絞る前の全部の行から拾う（予定を担当に任せても、だれかが書いた課題の行は事実として出す）
-  const timeline = timelineOf(plan, meetingsOn(meetings, date), entries.filter(visible), who, date)
+  const timeline = dayRows(recurring, day, date, { lines: entries.filter(visible), ...(who ? { who } : {}) })
   return { date, timeline, threads, replies, text: formatEntries(spoken, project, date, format, { showWho: !who, marks: markById, runs }), owners, entries: orderByIssue(shown, format), saved, intro: format.intro, links: linksOf(shown, format, project.tasks), ...issueLinksOf(project.items, shown, format), tags: DAILY_TAGS.map(tag => tagText(tag, format)).filter(Boolean),
     whoMarks: who ? [] : [...new Set(shown.map(e => whoMark(e.who, format)).filter(Boolean))],
     stale: { ids: staleWaits(shown, view.now ?? new Date(), staleRuleOf(format)).map(e => e.id), hours: staleRuleOf(format).hours }, marks,

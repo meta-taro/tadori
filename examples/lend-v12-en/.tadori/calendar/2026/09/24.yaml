@@ -1,0 +1,17 @@
+# The plan for the day (the tadori calendar), written by an agent or a person. kind: work / meeting / break / other. skip lists regular events not held that day
+events:
+  - id: e1
+    start: "09:00"
+    end: "09:30"
+    title: Read the test results
+    kind: work
+  - id: e2
+    start: "10:00"
+    end: "11:30"
+    title: Write the test viewpoints
+    kind: work
+  - id: e3
+    start: "15:30"
+    end: "17:00"
+    title: Fix the screen
+    kind: work

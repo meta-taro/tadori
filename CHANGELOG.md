@@ -2,6 +2,10 @@
 
 One line per version: what the version is about. From 0.3.0, version numbers follow the rules in the README ("Versions"). Trial builds (`-rc.N`) are not listed here.
 
+## 0.4.0
+
+A calendar and a project wiki: the plan for the day and the regular meetings live as YAML in `.tadori/calendar/`, shown on a week and month calendar where people add and edit events, with reminders before each event (OS notifications in the desktop app); notes such as test accounts live as Markdown pages in `.tadori/wiki/`, and pages with what looks like a password or token are not saved.
+
 ## 0.3.0
 
 A plan for the day: an agent writes the order to work in, with times, in the morning; meetings come from a meeting calendar (regular and one-off); the screen shows them together in time order.

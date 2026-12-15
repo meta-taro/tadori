@@ -21,6 +21,8 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     // 既存の画面のテストは日本語の画面で見る（英語の画面は i18n.spec.ts で見る）
     locale: 'ja-JP',
+    // 予定の前の知らせは切っておく（実の時刻しだいで、ほかのテストの画面に知らせの札が重なるため）。知らせのテストだけが入れる
+    storageState: { cookies: [], origins: [PORT, NO_SCHEDULE_PORT].map(port => ({ origin: `http://127.0.0.1:${port}`, localStorage: [{ name: 'tadori.remind', value: 'off' }] })) },
     ...(useEdge ? { channel: 'msedge' } : {}),
   },
   webServer: [

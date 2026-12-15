@@ -28,7 +28,8 @@ async function project(): Promise<string> {
   return root
 }
 
-describe('docVersions', () => {
+// git で何度も commit するので、ほかの試験と並んで重いときは 5 秒を超えることがある
+describe('docVersions', { timeout: 20_000 }, () => {
   test('その文書を変えた commit を、新しい順に（短い ID・日時・一言）返す。ほかの文書だけの commit は入れない', async () => {
     const root = await project()
     const versions = await docVersions(root, 'docs/a.md')
@@ -47,7 +48,7 @@ describe('docVersions', () => {
   })
 })
 
-describe('docDiff', () => {
+describe('docDiff', { timeout: 20_000 }, () => {
   test('2 つの版の、その文書だけの差分を返す（to を省けば、最後の commit まで）', async () => {
     const root = await project()
     const [latest, first] = await docVersions(root, 'docs/a.md')

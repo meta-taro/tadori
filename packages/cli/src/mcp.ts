@@ -7,10 +7,11 @@ import { howTo } from './guide.js'
 import { committed, writeTools, type WriteContext } from './mcp-write.js'
 import { checkpointTools } from './mcp-checkpoint.js'
 import { docTools } from './mcp-docs.js'
+import { wikiTools } from './mcp-wiki.js'
 import { replyLines, replyReaders } from './replies.js'
 import { addDaily, DailyInputError, type DailyMark, generateDaily, isDay, loadDaily, removeDaily, updateDaily } from './daily.js'
-import { meetingsText, removeMeeting, setMeeting, setPlan } from './day-plan.js'
-import type { TimelineRow } from '@tadori/core'
+import { addEvent, calendarRange, meetingsText, removeEvent, removeMeeting, setMeeting, setPlan, updateEvent } from './day-plan.js'
+import type { DayRow } from '@tadori/core'
 import { loadState, localToday } from './state.js'
 import { defaultLogDir, readServerErrors } from './error-log.js'
 import { dirname, resolve } from 'node:path'
@@ -320,11 +321,15 @@ function dailySchemas() {
 
 /** 1 日の進行の道具：読む・作る・足す・直す・消す。人の承認には関わらない（1 日の進行は人とエージェントが書く記録） */
 /** 予定の並びの 1 行（エージェントが読む形） */
-function timelineLine(row: TimelineRow): string {
-  const span = `${row.time}${row.end ? `–${row.end}` : ''}`
-  if (row.kind === 'meeting') return `- ${span} ${t('(meeting)')} ${row.text}${row.note ? ` · ${row.note}` : ''}`
+const KIND_WORDS: Readonly<Record<DayRow['kind'], string>> = { work: 'Work', meeting: 'Meeting', break: 'Break', other: 'Other' }
+
+/** 予定の並びの 1 行（エージェントが読む形）。その日の予定には [ID]、定例には（定例）を付ける */
+function timelineLine(row: DayRow): string {
+  const span = `${row.start}${row.end ? `–${row.end}` : ''}`
+  const head = row.source === 'day' ? `[${row.id}]` : t('(regular)')
   const written = row.issue ? (row.written?.length ? t(' · lines for {issue} written at {times}', { issue: row.issue, times: row.written.join(', ') }) : t(' · no line for {issue} that day', { issue: row.issue })) : ''
-  return `- [${row.id}] ${span} ${row.text}${row.who ? ` · ${row.who}` : ''}${written}`
+  const extra = [row.who, row.where, row.note].filter(Boolean).map(v => ` · ${v}`).join('')
+  return `- ${head} ${span} ${t(KIND_WORDS[row.kind])} ${row.title}${extra}${written}`
 }
 
 function dailyTools(options: McpOptions): Tool[] {
@@ -342,6 +347,19 @@ function dailyTools(options: McpOptions): Tool[] {
       throw error
     }
   }
+  /** 予定の項目（event_add・event_update） */
+  const EVENT_FIELDS = {
+    start: { type: 'string', description: t('Start time (HH:MM, 24-hour)') },
+    end: { type: 'string', description: t('End time (HH:MM). Optional') },
+    title: { type: 'string', description: t('What to do') },
+    kind: { type: 'string', enum: ['work', 'meeting', 'break', 'other'], description: t('work (default), meeting, break or other. The screen shows each kind in its own color') },
+    issue: { type: 'string', description: t('Issue ID. The screen shows the times lines for that issue were written that day') },
+    who: { type: 'string', description: t('Owner. Empty for everyone') },
+    where: { type: 'string', description: t('Place, URL or a note') },
+    note: { type: 'string', description: t('A short note') },
+    remind: { type: 'integer', minimum: 0, maximum: 1440, description: t('Minutes before the start to remind (0 for none). Empty for the setting on the screen') },
+  }
+  const withoutDate = (args: Record<string, unknown>) => Object.fromEntries(Object.entries(args).filter(([key]) => key !== 'date'))
   const withWarnings = (head: string, warnings: readonly string[]) => text([head, ...warnings.map(w => t('Note: {warning}', { warning: w }))].join('\n'))
   return [
     {
@@ -415,6 +433,8 @@ function dailyTools(options: McpOptions): Tool[] {
                 text: { type: 'string', description: t('What to do') },
                 issue: { type: 'string', description: t('Issue ID. The screen shows the times lines for that issue were written that day') },
                 who: { type: 'string', description: t('Owner. Empty for everyone') },
+                kind: { type: 'string', enum: ['work', 'break', 'other'], description: t('work (default), break or other. Put meetings in with meeting_set or event_add') },
+                where: { type: 'string', description: t('Place, URL or a note') },
               },
               required: ['time', 'text'], additionalProperties: false,
             },
@@ -429,7 +449,7 @@ function dailyTools(options: McpOptions): Tool[] {
     },
     {
       name: 'meetings',
-      description: t('Return the meetings on a day and every meeting in the calendar (.tadori/meetings.tsv): regular meetings by day of the week, and one-off meetings or days off by date'),
+      description: t('Return the meetings on a day and every regular event in the calendar (.tadori/calendar/recurring.yaml): regular meetings by day of the week, and one-off meetings or days off by date'),
       inputSchema: { type: 'object', properties: { date: DATE }, additionalProperties: false },
       run: async args => withDay(args, async (dir, date) => text(await meetingsText(dir, date))),
     },
@@ -444,15 +464,17 @@ function dailyTools(options: McpOptions): Tool[] {
           date: { type: 'string', description: t('Date of a one-off meeting or day off (YYYY-MM-DD). Not with days') },
           time: { type: 'string', description: t('Start time (HH:MM). Required for days; empty with date means no meeting that day') },
           end: { type: 'string', description: t('End time (HH:MM). Optional') },
-          note: { type: 'string', description: t('Place, URL or a note') },
+          where: { type: 'string', description: t('Place or meeting URL') },
+          note: { type: 'string', description: t('A short note') },
+          remind: { type: 'integer', minimum: 0, maximum: 1440, description: t('Minutes before the start to remind (0 for none). Empty for the setting on the screen') },
         },
         required: ['name'], additionalProperties: false,
       },
       run: async args => {
         if (!options.projectDir) return noProject()
         try {
-          const { meeting, commit } = await setMeeting(options.projectDir, args)
-          return text(t('Set meeting {name} ({when}). {commit}', { name: meeting.name, when: `${meeting.days ?? meeting.date ?? ''} ${meeting.time || t('none that day')}`, commit: committed(commit) }))
+          const { title, when, commit } = await setMeeting(options.projectDir, args)
+          return text(t('Set meeting {name} ({when}). {commit}', { name: title, when, commit: committed(commit) }))
         } catch (error: unknown) {
           if (error instanceof DailyInputError) return text(error.message, true)
           throw error
@@ -473,6 +495,49 @@ function dailyTools(options: McpOptions): Tool[] {
           throw error
         }
       },
+    },
+    {
+      name: 'calendar',
+      description: t('Return the calendar for a range of days (up to 42): for each day, the regular events and that day\'s events in time order (day events with [ID]). Use it to see a week or a month'),
+      inputSchema: { type: 'object', properties: { from: { type: 'string', description: t('First day (YYYY-MM-DD). Empty for today') }, to: { type: 'string', description: t('Last day (YYYY-MM-DD). Empty for 6 days after from') }, who: { type: 'string', description: t('Owner. Empty for everyone') } }, additionalProperties: false },
+      run: async args => {
+        if (!options.projectDir) return noProject()
+        const from = str(args.from).trim() || (options.today ?? localToday())
+        const fallbackTo = isDay(from) ? new Date(Date.parse(`${from}T00:00:00Z`) + 6 * 86_400_000).toISOString().slice(0, 10) : from
+        try {
+          const range = await calendarRange(options.projectDir, from, str(args.to).trim() || fallbackTo, str(args.who).trim() || undefined)
+          const days = Object.entries(range.days).map(([date, rows]) => `${date}\n${rows.length ? rows.map(timelineLine).join('\n') : t('- nothing')}`)
+          return text(days.join('\n\n'))
+        } catch (error: unknown) {
+          if (error instanceof DailyInputError) return text(error.message, true)
+          throw error
+        }
+      },
+    },
+    {
+      name: 'event_add',
+      description: t('Add one event to a day in the calendar (.tadori/calendar/YYYY/MM/DD.yaml): work, a one-off meeting, a break or something else. Returns its [ID]'),
+      inputSchema: { type: 'object', properties: { date: DATE, ...EVENT_FIELDS }, required: ['start', 'title'], additionalProperties: false },
+      run: async args => withDay(args, async (dir, date) => {
+        const { event, commit } = await addEvent(dir, date, withoutDate(args))
+        return text(t('Added [{id}] {title} on {date}. {commit}', { id: event.id, title: event.title, date, commit: committed(commit) }))
+      }),
+    },
+    {
+      name: 'event_update',
+      description: t('Edit one event of a day (id is the [ID] from daily or calendar). Only the fields you pass change; an empty string clears an optional field'),
+      inputSchema: { type: 'object', properties: { date: DATE, id: { type: 'string' }, ...EVENT_FIELDS }, required: ['id'], additionalProperties: false },
+      run: async args => withDay(args, async (dir, date) => {
+        const { id, ...rest } = withoutDate(args)
+        const { event, commit } = await updateEvent(dir, date, str(id), rest)
+        return text(t('Edited [{id}] {title} on {date}. {commit}', { id: event.id, title: event.title, date, commit: committed(commit) }))
+      }),
+    },
+    {
+      name: 'event_remove',
+      description: t('Remove one event of a day (id is the [ID] from daily or calendar). To skip a regular meeting on one day, use meeting_set with date and no time'),
+      inputSchema: { type: 'object', properties: { date: DATE, id: { type: 'string' } }, required: ['id'], additionalProperties: false },
+      run: async args => withDay(args, async (dir, date) => text(t('Removed [{id}] on {date}. {commit}', { id: str(args.id), date, commit: committed((await removeEvent(dir, date, str(args.id))).commit) }))),
     },
   ]
 }
@@ -560,13 +625,13 @@ const currentLangHeader = (): string => currentLang()
 function buildTools(options: McpOptions): Tool[] {
   const str = (v: unknown) => (typeof v === 'string' ? v : '')
   // 書く道具は、open_project で替えた案件を読むので、同じ入れ物（options）を渡す
-  return [...buildProjectTools(options), ...writeTools(options as WriteContext), ...checkpointTools(options), ...docTools(options), {
+  return [...buildProjectTools(options), ...writeTools(options as WriteContext), ...checkpointTools(options), ...docTools(options), ...wikiTools(options), {
     name: 'how_to',
     description: t('Return how to use tadori (getting started, writing the ledger and rules, checking, guiding a person on the screen, what agents must follow). '
       + 'Leave topic empty for the list of topics. When you first use tadori, read start and agent-rules.'),
     inputSchema: {
       type: 'object',
-      properties: { topic: { type: 'string', description: t('Topic (start, ledger, rules, check, daily, write, screen, links, sources, agent-rules). Empty for the list') } },
+      properties: { topic: { type: 'string', description: t('Topic (start, ledger, rules, check, daily, wiki, write, screen, links, sources, agent-rules). Empty for the list') } },
       additionalProperties: false,
     },
     run: async args => howToText(options, str(args.topic).trim()),

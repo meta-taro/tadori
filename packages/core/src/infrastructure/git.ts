@@ -98,6 +98,17 @@ async function isOwnRepository(dir: string): Promise<boolean> {
 }
 
 /**
+ * paths のうち、git が追っているもの（消したファイルを commit に入れるとき、追っていないものを渡すと git が断るため）。
+ * 案件が自分の git リポジトリでなければ空
+ */
+export async function trackedPaths(dir: string, paths: readonly string[]): Promise<string[]> {
+  if (!paths.length || !(await isOwnRepository(dir))) return []
+  const { stdout } = await run('git', ['ls-files', '--', ...paths], { cwd: dir })
+  const tracked = new Set(stdout.split('\n').map(s => s.trim()).filter(Boolean))
+  return paths.filter(p => tracked.has(p))
+}
+
+/**
  * 変えたファイルだけを commit する。push はしない（人が中身を確かめてから push するため）。
  * 案件がそれ自身の git リポジトリでなければ commit しない（別のリポジトリに記録が混ざるのを防ぐ）。
  */

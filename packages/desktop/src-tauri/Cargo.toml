@@ -1,6 +1,6 @@
 [package]
 name = "tadori-desktop"
-version = "0.3.0"
+version = "0.4.0"
 description = "tadori のデスクトップアプリ"
 edition = "2021"
 publish = false
@@ -18,6 +18,8 @@ tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 # 正本（https の文書・課題）を OS の既定のブラウザで開く（Tauri 公式プラグイン・MIT/Apache-2.0）。窓の中で外のページへ移らないように
 tauri-plugin-opener = "2"
+# 予定の前の知らせを OS の通知で出す（Tauri 公式プラグイン・MIT/Apache-2.0）。画面には notify の命令 1 つだけを許し、プラグインの口は渡さない
+tauri-plugin-notification = "2"
 # OS の言語を読む（ダイアログとエラーの文を英語／日本語で出すため。MIT/Apache-2.0、依存が小さい）
 sys-locale = "0.3"
 # 新しい版を落とし、署名（公開鍵は tauri.conf.json）を確かめてから入れ替える（Tauri 公式プラグイン・MIT/Apache-2.0）。

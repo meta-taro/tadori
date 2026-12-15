@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { addDaily, DailyInputError, loadDaily } from '../src/daily.js'
-import { meetingsText, removeMeeting, setMeeting, setPlan } from '../src/day-plan.js'
+import { addEvent, calendarRange, meetingsText, removeEvent, removeMeeting, setMeeting, setPlan, updateEvent } from '../src/day-plan.js'
 
 // 架空の最小の案件。朝に置いた予定と、会のカレンダーの会が、1 日の進行の「予定の並び」に時刻の順で出ること
 let dir = ''
@@ -34,7 +34,7 @@ describe('会のカレンダー', () => {
     expect(text).toContain('09:15 朝会')
     expect(text).toContain('18:00 夕会')
     expect(text).not.toContain('09:45')
-    expect((await meetingsText(dir, '2026-12-18')).split('\n\n')[0]).not.toContain('夕会')
+    expect((await meetingsText(dir, '2026-12-18')).split('\n\n')[0]).not.toContain('18:00 夕会')
   })
 
   test('曜日と日付のどちらも無い・両方ある・読めない曜日や時刻は、入力の誤りにする', async () => {
@@ -61,18 +61,18 @@ describe('その日の予定', () => {
     ] })
     await addDaily(dir, day, { section: 'today', text: '試験の結果を読み始めた', issue: 'ISS-1' })
     const daily = await loadDaily(dir, day)
-    expect(daily.timeline.map(r => `${r.time} ${r.text}`)).toEqual(['09:15 朝会', '09:30 試験の結果を読む', '13:00 資料の直し', '18:00 夕会'])
-    expect(daily.timeline[1]?.id).toBe('p1')
+    expect(daily.timeline.map(r => `${r.start} ${r.title}`)).toEqual(['09:15 朝会', '09:30 試験の結果を読む', '13:00 資料の直し', '18:00 夕会'])
+    expect(daily.timeline[1]?.id).toBe('e1')
     // 行を書いた時刻は、その PC の今の時刻で付く（試験の日と同じ日に走れば 1 件）。時刻の拾い方は core の試験で確かめる
     expect(daily.timeline[1]?.written).toBeInstanceOf(Array)
-    expect((await loadDaily(dir, day, '設計担当')).timeline.map(r => r.text)).toEqual(['朝会', '試験の結果を読む', '夕会'])
+    expect((await loadDaily(dir, day, '設計担当')).timeline.map(r => r.title)).toEqual(['朝会', '試験の結果を読む', '夕会'])
   })
 
   test('置き直すと前の予定は消える（予定は丸ごと置き換える）。空の並びで消せる', async () => {
     await setPlan(dir, day, { items: [{ time: '11:00', text: '結合試験' }] })
-    expect((await loadDaily(dir, day)).timeline.filter(r => r.kind === 'plan').map(r => r.text)).toEqual(['結合試験'])
+    expect((await loadDaily(dir, day)).timeline.filter(r => r.kind === 'work').map(r => r.title)).toEqual(['結合試験'])
     await setPlan(dir, day, { items: [] })
-    expect((await loadDaily(dir, day)).timeline.filter(r => r.kind === 'plan')).toEqual([])
+    expect((await loadDaily(dir, day)).timeline.filter(r => r.kind === 'work')).toEqual([])
   })
 
   test('時刻・文の無い予定や、多すぎる予定は入力の誤りにする', async () => {
@@ -80,5 +80,56 @@ describe('その日の予定', () => {
     await expect(setPlan(dir, day, { items: [{ time: '09:30', text: '' }] })).rejects.toBeInstanceOf(DailyInputError)
     await expect(setPlan(dir, day, { items: 'x' })).rejects.toBeInstanceOf(DailyInputError)
     await expect(setPlan(dir, day, { items: Array.from({ length: 41 }, () => ({ time: '09:00', text: 'x' })) })).rejects.toBeInstanceOf(DailyInputError)
+  })
+})
+
+describe('カレンダーのファイルと、1 件ずつの予定', () => {
+  const other = '2026-12-22' // 火曜
+
+  test('定例は .tadori/calendar/recurring.yaml、その日の予定は .tadori/calendar/年/月/日.yaml に書く', async () => {
+    expect(await readFile(join(dir, '.tadori/calendar/recurring.yaml'), 'utf8')).toContain('title: 朝会')
+    await addEvent(dir, other, { start: '10:00', title: '画面の直し', kind: 'work' })
+    expect(await readFile(join(dir, '.tadori/calendar/2026/12/22.yaml'), 'utf8')).toContain('title: 画面の直し')
+  })
+
+  test('1 件ずつ足す・直す・消す。足すと空いた番号が付き、置き直した予定（daily_plan）でも会は残る', async () => {
+    const { event } = await addEvent(dir, other, { start: '15:00', end: '16:00', title: '設計レビュー', kind: 'meeting', where: '会議室 B' })
+    expect(event.id).toBe('e2')
+    await updateEvent(dir, other, event.id, { start: '15:30', title: '設計レビュー（延期）' })
+    await setPlan(dir, other, { items: [{ time: '09:00', text: '結合試験' }] })
+    const titles = (await loadDaily(dir, other)).timeline.map(r => `${r.start} ${r.title}`)
+    expect(titles).toContain('15:30 設計レビュー（延期）')
+    expect(titles).toContain('09:00 結合試験')
+    expect(titles).not.toContain('10:00 画面の直し') // 作業の予定は置き直しで替わる
+    await removeEvent(dir, other, event.id)
+    expect((await loadDaily(dir, other)).timeline.map(r => r.title)).not.toContain('設計レビュー（延期）')
+    await expect(removeEvent(dir, other, event.id)).rejects.toMatchObject({ status: 404 })
+  })
+
+  test('読めない種類・時刻・逆さまの時刻は入力の誤り', async () => {
+    await expect(addEvent(dir, other, { start: '10:00', title: 'x', kind: 'party' })).rejects.toBeInstanceOf(DailyInputError)
+    await expect(addEvent(dir, other, { start: '10:00', end: '09:00', title: 'x' })).rejects.toBeInstanceOf(DailyInputError)
+    await expect(updateEvent(dir, other, 'e3', { start: '7時' })).rejects.toThrow(/7時/)
+  })
+
+  test('予定と定例に、前に知らせる分（remind）を置ける。空の文字で消し、分でないものは断る', async () => {
+    const { event } = await addEvent(dir, other, { start: '11:00', title: '顧客との打ち合わせ', kind: 'meeting', remind: 15 })
+    expect(event.remind).toBe(15)
+    const edited = await updateEvent(dir, other, event.id, { remind: '' })
+    expect(edited.event.remind).toBeUndefined()
+    await expect(updateEvent(dir, other, event.id, { remind: 'soon' })).rejects.toBeInstanceOf(DailyInputError)
+    await expect(addEvent(dir, other, { start: '11:00', title: 'x', remind: 5000 })).rejects.toBeInstanceOf(DailyInputError)
+    await setMeeting(dir, { name: '朝会', days: 'tue-fri', time: '09:15', remind: 5 })
+    expect((await calendarRange(dir, other, other)).days[other]?.find(r => r.title === '朝会')?.remind).toBe(5)
+    await removeEvent(dir, other, event.id)
+  })
+
+  test('週・月の画面に、日ごとの並びをまとめて返す（定例も入る）。長すぎる範囲は断る', async () => {
+    const range = await calendarRange(dir, '2026-12-21', '2026-12-27')
+    expect(Object.keys(range.days)).toEqual(['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27'])
+    expect(range.days['2026-12-22']?.map(r => r.title)).toContain('結合試験')
+    expect(range.days['2026-12-26']).toEqual([]) // 土曜は定例が無い
+    expect(range.recurring.map(r => r.title)).toContain('朝会')
+    await expect(calendarRange(dir, '2026-01-01', '2026-12-31')).rejects.toBeInstanceOf(DailyInputError)
   })
 })

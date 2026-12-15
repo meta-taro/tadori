@@ -113,11 +113,16 @@
         <li>Trial builds between releases are pre-releases (for example <code>v0.3.0-rc.1</code>). They are not offered as automatic updates</li>
         <li>What each version is about is written in one line in <a href="https://github.com/meta-taro/tadori/blob/main/CHANGELOG.md">CHANGELOG.md</a></li>
       </ul>
-      <h3>Next: 0.3.0 — a plan for the day</h3>
+      <h3>Done: 0.3.0 — a plan for the day</h3>
       <ul>
-        <li>In the morning, an agent writes the order to work in, with times, next to the daily progress</li>
-        <li>A meeting calendar holds regular meetings by day of the week, and one-off meetings or days off by date. The day's meetings join the plan</li>
-        <li>The screen shows the plan and the meetings in time order, a line at the current time, and for each planned issue the times its lines were written. tadori does not decide whether an item is done or late</li>
+        <li>In the morning, an agent writes the order to work in, with times, next to the daily progress, together with the regular meetings</li>
+      </ul>
+      <h3>Next: 0.4.0 — a calendar and a project wiki</h3>
+      <ul>
+        <li>The plan for each day and the regular events live as YAML files in <code>.tadori/calendar/</code> (one file per day, plus <code>recurring.yaml</code>), readable and writable by hand</li>
+        <li>A week and month calendar where people add, edit and remove events; the daily progress shows the day as a flow of time, kinds and a mark at the current time</li>
+        <li>Reminders before each event: a card on the screen and an OS notification in the desktop app</li>
+        <li>A project wiki in <code>.tadori/wiki/</code> for test accounts, environments and reminders, written by people and agents. Pages with what looks like a password or token are not saved</li>
       </ul>
       <h3>Conditions for 1.0</h3>
       <ul>

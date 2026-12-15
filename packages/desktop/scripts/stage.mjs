@@ -4,13 +4,15 @@
 //   tadori/cli/dist/*.js            CLI（tadori serve・init・mcp）
 //   tadori/cli/guide.md             使い方（MCP の how_to）
 //   tadori/cli/package.json         ES modules として読ませるため（"type": "module"）
-//   tadori/node_modules/@tadori/core 判定の核（実行時の依存は無いので、そのまま写せば動く）
+//   tadori/node_modules/@tadori/core 判定の核
+//   tadori/node_modules/yaml         core が会のカレンダー（YAML）を読む部品。依存の無い 1 つだけなので、パッケージをそのまま写す（LICENSE も入る）
 //   tadori/ui/static/               画面
 //
 // 新しい依存（バンドラ）を足さずに済むよう、ビルド済みのファイルを写すだけにしている。
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const packages = join(here, '..', '..')
@@ -41,6 +43,10 @@ await packageJson(join(packages, 'cli', 'package.json'), join(out, 'cli', 'packa
 
 await copyDir(join(packages, 'core', 'dist'), join(out, 'node_modules', '@tadori', 'core', 'dist'))
 await packageJson(join(packages, 'core', 'package.json'), join(out, 'node_modules', '@tadori', 'core', 'package.json'), ['name', 'version', 'type', 'main', 'exports', 'license'])
+
+// core の実行時の依存（yaml）。core から見える版を写す（pnpm の置き場所はリンクなので、中身を写す）
+const fromCore = createRequire(join(packages, 'core', 'package.json'))
+await cp(dirname(fromCore.resolve('yaml/package.json')), join(out, 'node_modules', 'yaml'), { recursive: true, dereference: true, filter: runtimeOnly })
 
 await copyDir(join(packages, 'ui', 'static'), join(out, 'ui', 'static'))
 

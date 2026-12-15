@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "desktop-shell",
-  "description": "tadori serve が配る画面（自分で起こした 127.0.0.1 だけ）に、自作の上の帯のための窓の操作と、案件を開く 3 つの命令と、正本（http・https）を OS のブラウザで開く命令と、いつものブラウザの小さな窓で開く命令と、新しい版に入れ替える命令だけを許す。ファイルの読み書きなどは許さない",
+  "description": "tadori serve が配る画面（自分で起こした 127.0.0.1 だけ）に、自作の上の帯のための窓の操作と、案件を開く 3 つの命令と、正本（http・https）を OS のブラウザで開く命令と、いつものブラウザの小さな窓で開く命令と、新しい版に入れ替える命令と、予定の前の知らせを OS の通知で出す命令だけを許す。ファイルの読み書きなどは許さない",
   "windows": ["main"],
   "remote": { "urls": ["http://127.0.0.1:*/*"] },
   "permissions": [
@@ -18,6 +18,7 @@
     "allow-open-project",
     "allow-open-external",
     "allow-peek-external",
-    "allow-install-update"
+    "allow-install-update",
+    "allow-notify"
   ]
 }

@@ -1,7 +1,7 @@
 //! tadori のデスクトップアプリ。
 //! 窓を出し、裏で `tadori serve` を起こして、その画面を窓に映す。判定は TypeScript の核のまま（CLI・CI と食い違わないように）。
 //!
-//! 画面（127.0.0.1 のページ）から呼べるのは、自作の上の帯のための窓の操作と、ここにある 6 つの命令だけ
+//! 画面（127.0.0.1 のページ）から呼べるのは、自作の上の帯のための窓の操作と、ここにある 7 つの命令だけ
 //! （capabilities/desktop-shell.json）。ファイルの読み書きなどは呼ばせない。
 
 mod browser;
@@ -31,9 +31,10 @@ pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Sidecar(Mutex::new(None)))
-        .invoke_handler(tauri::generate_handler![pick_project, recent_projects, open_project, open_external, peek_external, install_update])
+        .invoke_handler(tauri::generate_handler![pick_project, recent_projects, open_project, open_external, peek_external, install_update, notify])
         .setup(|app| {
             let handle = app.handle().clone();
             let _ = APP.set(handle.clone());
@@ -105,6 +106,24 @@ async fn peek_external(handle: AppHandle, url: String) -> Result<(), String> {
         return Ok(());
     }
     open_external(handle, url)
+}
+
+/// 通知の題と本文の長さの上限（文字）。画面から渡る文をそのまま OS へ出すので、長すぎるものは切る
+const NOTIFY_TITLE_MAX: usize = 120;
+const NOTIFY_BODY_MAX: usize = 400;
+
+/// カレンダーの予定の前の知らせを、OS の通知で出す。題と本文だけを受け、長すぎれば切る（ほかの通知の機能は画面に渡さない）
+#[tauri::command]
+fn notify(handle: AppHandle, title: String, body: String) -> Result<(), String> {
+    use tauri_plugin_notification::NotificationExt;
+    let cut = |text: &str, max: usize| text.chars().take(max).collect::<String>();
+    handle
+        .notification()
+        .builder()
+        .title(cut(&title, NOTIFY_TITLE_MAX))
+        .body(cut(&body, NOTIFY_BODY_MAX))
+        .show()
+        .map_err(|e| format!("{}{e}", tr("Could not show the notification: ", "通知を出せませんでした：")))
 }
 
 /// tadori の窓が載っている画面の広さ（タスクバーなどを除く）を、論理ピクセルで。読めなければ None（決まった大きさで開く）

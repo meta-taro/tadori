@@ -860,6 +860,132 @@
   .cp-rules { display:block; overflow-x:auto; }
 }
 
+/* ---- カレンダー（週・月）。種類の色は 1 日の進行の予定と同じ：作業＝強調色、会＝青灰、休み＝緑、そのほか＝灰。定例は斜めの縞で見分ける ---- */
+.cal-bar { display:flex; align-items:center; flex-wrap:wrap; gap:8px 10px; margin:0 0 12px; }
+.cal-bar .seg { margin:0; }
+.cal-bar .grow, .cal-editor .grow { flex:1; }
+.cal-title { margin:0 4px; font-size:16px; font-weight:600; color:var(--ink); }
+.cal-panel { padding:0; overflow:hidden; }
+.cal-event, .cal-chip, .cal-legend-item, .remind-card { --cal-color:var(--accent); --cal-soft:var(--accent-soft, rgba(94,106,210,.12)); }
+.kind-meeting { --cal-color:var(--wait); --cal-soft:var(--wait-soft); }
+.kind-break { --cal-color:var(--ok); --cal-soft:var(--ok-soft); }
+.kind-other { --cal-color:var(--ink-subtle); --cal-soft:var(--surface-3); }
+.cal-week-head, .cal-week-body { display:grid; grid-template-columns:56px repeat(7, minmax(0, 1fr)); }
+.cal-week-head { border-bottom:1px solid var(--hairline); background:var(--surface-2); }
+.cal-day-head { display:flex; flex-direction:column; align-items:center; padding:6px 0 8px; font-size:11px; color:var(--ink-subtle); }
+.cal-day-head b { font-size:18px; font-weight:600; color:var(--ink); line-height:1.3; }
+.cal-day-head.today b { color:#fff; background:var(--accent); border-radius:999px; min-width:30px; text-align:center; }
+.cal-week-body { max-height:min(70vh, 720px); overflow-y:auto; position:relative; }
+.cal-hour { position:relative; box-sizing:border-box; border-top:1px solid transparent; }
+.cal-hour span { position:absolute; top:-7px; right:8px; font-size:10.5px; color:var(--ink-tertiary); }
+.cal-hour:first-child span { display:none; }
+.cal-col { position:relative; border-left:1px solid var(--hairline); }
+.cal-col.today { background:linear-gradient(var(--accent-soft, rgba(94,106,210,.05)), var(--accent-soft, rgba(94,106,210,.05))); }
+.cal-slot { box-sizing:border-box; border-top:1px solid var(--hairline); cursor:copy; }
+.cal-slot:hover { background:var(--surface-2); }
+.cal-event { position:absolute; box-sizing:border-box; display:flex; flex-direction:column; align-items:flex-start; gap:0; overflow:hidden; text-align:left; font:inherit; font-size:11.5px; line-height:1.3; color:var(--ink); background:var(--cal-soft); border:none; border-left:3px solid var(--cal-color); border-radius:5px; padding:2px 6px; cursor:pointer; z-index:1; }
+.cal-event:hover, .cal-chip:hover { filter:brightness(.96); box-shadow:0 1px 4px rgba(0,0,0,.12); }
+.cal-event-time { font-size:10.5px; color:var(--cal-color); font-weight:600; }
+.cal-event-title { font-weight:600; overflow-wrap:anywhere; }
+.cal-event.regular, .cal-chip.regular { background-image:repeating-linear-gradient(135deg, transparent 0 6px, rgba(127,127,127,.08) 6px 12px); }
+.cal-now { position:absolute; left:0; right:0; height:2px; background:var(--late-red); z-index:2; pointer-events:none; }
+.cal-now::before { content:''; position:absolute; left:-5px; top:-4px; width:10px; height:10px; border-radius:50%; background:var(--late-red); }
+.cal-month-head, .cal-month-grid { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); }
+.cal-month-head { background:var(--surface-2); border-bottom:1px solid var(--hairline); }
+.cal-month-wd { padding:6px 8px; font-size:11px; color:var(--ink-subtle); text-align:center; }
+.cal-cell { min-height:104px; display:flex; flex-direction:column; gap:2px; padding:4px; border-left:1px solid var(--hairline); border-top:1px solid var(--hairline); cursor:copy; min-width:0; }
+.cal-cell:nth-child(7n+1) { border-left:none; }
+.cal-cell.other { background:var(--surface-2); }
+.cal-cell.other .cal-date { color:var(--ink-tertiary); }
+.cal-date { align-self:flex-start; font:inherit; font-size:12px; font-weight:600; color:var(--ink); background:none; border:none; border-radius:999px; min-width:24px; padding:2px 6px; cursor:pointer; }
+.cal-date:hover { background:var(--surface-3); }
+.cal-cell.today .cal-date { color:#fff; background:var(--accent); }
+.cal-chip { display:block; width:100%; box-sizing:border-box; text-align:left; font:inherit; font-size:11px; color:var(--ink); background:var(--cal-soft); border:none; border-left:3px solid var(--cal-color); border-radius:4px; padding:1px 5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
+.cal-chip .mono { color:var(--cal-color); font-weight:600; }
+.cal-more { align-self:flex-start; font:inherit; font-size:11px; color:var(--ink-subtle); background:none; border:none; padding:0 4px; cursor:pointer; }
+.cal-more:hover { color:var(--accent); text-decoration:underline; }
+.cal-legend { display:flex; flex-wrap:wrap; gap:6px 14px; margin:10px 2px 0; font-size:12px; color:var(--ink-subtle); }
+.cal-legend-item { display:inline-flex; align-items:center; gap:5px; }
+.cal-legend-item svg { width:13px; height:13px; color:var(--cal-color); }
+.cal-legend-item.regular::before { content:''; width:14px; height:10px; border-radius:2px; border:1px solid var(--hairline-strong); background:repeating-linear-gradient(135deg, transparent 0 3px, rgba(127,127,127,.3) 3px 5px); }
+.cal-editor-backdrop { position:fixed; inset:0; z-index:50; display:grid; place-items:center; background:rgba(10,12,20,.35); padding:16px; }
+.cal-editor { width:min(560px, 100%); box-sizing:border-box; display:grid; gap:10px; padding:18px 20px; box-shadow:0 12px 40px rgba(0,0,0,.25); }
+.cal-editor h2 { margin:0 0 2px; font-size:16px; }
+.cal-editor label { display:grid; gap:3px; font-size:12px; color:var(--ink-subtle); min-width:0; }
+.cal-editor input, .cal-editor select { font:inherit; font-size:13.5px; color:var(--ink); background:var(--surface-1); border:1px solid var(--hairline-strong); border-radius:var(--r-sm); padding:6px 8px; min-width:0; }
+.cal-editor-row { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
+.cal-editor .actions { display:flex; align-items:center; gap:8px; margin-top:4px; }
+.cal-editor .danger { color:var(--late-red); border-color:var(--late-red); }
+@media (max-width: 760px) {
+  .cal-week-head, .cal-week-body { grid-template-columns:40px repeat(7, minmax(44px, 1fr)); }
+  .cal-panel { overflow-x:auto; }
+  .cal-cell { min-height:72px; }
+  .cal-editor-row { grid-template-columns:1fr 1fr; }
+}
+
+.cal-event.short { flex-direction:row; align-items:center; gap:5px; white-space:nowrap; padding-top:0; padding-bottom:0; }
+.cal-event.short .cal-event-title { overflow:hidden; text-overflow:ellipsis; overflow-wrap:normal; }
+.cal-remind { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--ink-subtle); }
+.cal-remind select { font:inherit; font-size:12.5px; color:var(--ink); background:var(--surface-1); border:1px solid var(--hairline-strong); border-radius:var(--r-sm); padding:4px 6px; }
+.cal-editor-row.two { grid-template-columns:2fr 1fr; }
+/* 予定の前の知らせ：右下に重ね、閉じるまで残す（Google カレンダーの通知のように） */
+.remind-stack { position:fixed; bottom:16px; right:16px; z-index:60; display:grid; gap:10px; width:min(340px, calc(100vw - 32px)); }
+.remind-card { background:var(--surface-1); border:1px solid var(--hairline-strong); border-left:4px solid var(--cal-color); border-radius:var(--r-md); padding:12px 14px; box-shadow:0 10px 30px rgba(0,0,0,.18); animation:remind-in .18s ease-out; }
+.remind-card p { margin:0; }
+.remind-title { font-size:14.5px; font-weight:600; color:var(--ink); }
+.remind-body { margin-top:3px !important; font-size:12.5px; color:var(--ink-subtle); }
+.remind-actions { display:flex; justify-content:flex-end; gap:6px; margin-top:10px; }
+.remind-actions a { text-decoration:none; }
+@keyframes remind-in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { .remind-card { animation:none; } }
+
+/* ---- マイwiki：左にページの一覧、右に読む（書く）ページ ---- */
+.wiki { display:grid; grid-template-columns:minmax(220px, 280px) minmax(0, 1fr); gap:16px; align-items:start; }
+.wiki-side { padding:12px; display:grid; gap:10px; position:sticky; top:12px; }
+.wiki-search { font:inherit; font-size:13px; color:var(--ink); background:var(--surface-2); border:1px solid var(--hairline); border-radius:var(--r-sm); padding:7px 10px; }
+.wiki-pages { list-style:none; margin:0; padding:0; display:grid; gap:2px; }
+.wiki-pages a { display:grid; gap:1px; padding:7px 9px; border-radius:var(--r-sm); text-decoration:none; color:var(--ink); }
+.wiki-pages a:hover { background:var(--surface-2); }
+.wiki-pages a.on { background:var(--accent-soft); box-shadow:inset 2px 0 0 var(--accent); }
+.wiki-page-title { font-size:13.5px; font-weight:600; overflow-wrap:anywhere; }
+.wiki-page-meta { font-size:10.5px; color:var(--ink-tertiary); }
+.wiki-match { font-size:11.5px; color:var(--ink-subtle); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wiki-match b { color:var(--accent); font-weight:600; margin-right:4px; }
+.wiki-empty { margin:4px 2px; font-size:12.5px; }
+.wiki-new { display:grid; gap:8px; border-top:1px solid var(--hairline); padding-top:10px; }
+.wiki-templates { display:flex; flex-wrap:wrap; gap:6px; }
+.wiki-templates .btn-ghost { font-size:11.5px; padding:3px 8px; }
+.wiki-main { padding:16px 22px 22px; min-width:0; }
+.wiki-bar { display:flex; align-items:center; gap:8px; margin:0 0 6px; }
+.wiki-bar .grow, .wiki-editor .grow { flex:1; }
+.wiki-file { font-size:11.5px; color:var(--ink-tertiary); margin:0; }
+.wiki-bar .danger { color:var(--late-red); border-color:var(--late-red); }
+.wiki-editor { display:grid; gap:10px; }
+.wiki-editor label { display:grid; gap:4px; font-size:12px; color:var(--ink-subtle); }
+.wiki-editor input { font:inherit; font-size:13.5px; color:var(--ink); background:var(--surface-1); border:1px solid var(--hairline-strong); border-radius:var(--r-sm); padding:6px 8px; max-width:360px; }
+.wiki-edit-panes { display:grid; grid-template-columns:1fr 1fr; gap:12px; min-height:420px; }
+.wiki-edit-panes textarea { font-family:var(--mono, ui-monospace, monospace); font-size:13px; line-height:1.6; color:var(--ink); background:var(--surface-2); border:1px solid var(--hairline-strong); border-radius:var(--r-sm); padding:10px 12px; resize:vertical; min-height:420px; }
+.wiki-preview { border:1px dashed var(--hairline-strong); border-radius:var(--r-sm); padding:4px 14px; overflow:auto; max-height:70vh; }
+.wiki-warn { margin:0; font-size:12px; color:var(--ink-subtle); padding:7px 10px; border-radius:var(--r-sm); background:var(--wait-soft); }
+.wiki-editor .actions { display:flex; gap:8px; }
+/* 描いた Markdown */
+.md { font-size:14px; line-height:1.75; color:var(--ink-muted); overflow-wrap:anywhere; }
+.md h2 { font-size:20px; color:var(--ink); margin:14px 0 8px; } .md h3 { font-size:16px; color:var(--ink); margin:18px 0 6px; } .md h4, .md h5 { font-size:14px; color:var(--ink); margin:14px 0 4px; }
+.md p { margin:8px 0; } .md ul, .md ol { margin:6px 0; padding-left:22px; }
+.md code { font-size:12.5px; background:var(--surface-3); border-radius:4px; padding:1px 5px; }
+.md pre { background:var(--surface-2); border:1px solid var(--hairline); border-radius:var(--r-sm); padding:10px 12px; overflow:auto; } .md pre code { background:none; padding:0; }
+.md blockquote { margin:8px 0; padding:4px 12px; border-left:3px solid var(--hairline-strong); color:var(--ink-subtle); }
+.md hr { border:none; border-top:1px solid var(--hairline); margin:16px 0; }
+.md a { color:var(--accent); }
+.md-table { overflow-x:auto; margin:10px 0; }
+.md table { border-collapse:collapse; font-size:13px; min-width:60%; }
+.md th, .md td { border:1px solid var(--hairline); padding:6px 10px; text-align:left; vertical-align:top; }
+.md th { background:var(--surface-2); color:var(--ink); font-weight:600; }
+.md-task { list-style:none; margin-left:-18px; display:flex; gap:8px; align-items:baseline; }
+.md-check { flex:none; width:12px; height:12px; border:1.5px solid var(--hairline-strong); border-radius:3px; transform:translateY(1px); }
+.md-check.done { background:var(--ok); border-color:var(--ok); }
+@media (max-width: 900px) { .wiki { grid-template-columns:1fr; } .wiki-side { position:static; } .wiki-edit-panes { grid-template-columns:1fr; } }
+
 /* ---- 幅の狭い窓（スマホほどの幅） ----
    左の案内は上の 1 段に畳み、折り返さずに横へ送る（本文に重ならない）。
    この塊はファイルの最後に置く：途中で左の列の幅を決め直している所より後でないと、狭い幅でも 2 列のままになる */
@@ -884,26 +1010,47 @@
    余白は 4・8・12・16・24・32 の段だけを使う。課題どうしは 32、工程どうしは 16、欄の見出しと行は 4〜8 */
 
 /* いちばん上の帯：今日動かす課題を大きく、待ちだけの課題は線の下に小さく */
-/* その日の予定：時刻の列・点・本文を縦に並べる。会は帯の色で分け、過ぎた行は薄く、今の時刻に線を引く */
-.daily-timeline { padding:16px 20px; margin:0 0 16px; }
-.daily-timeline > .cond:first-child { margin:0 0 8px; font-size:12px; font-weight:600; letter-spacing:.02em; }
-.dp-list { list-style:none; margin:0; padding:0; display:grid; gap:2px; }
-.dp-row, .dp-now { display:grid; grid-template-columns:96px 14px 1fr; align-items:center; column-gap:8px; }
-.dp-row { padding:5px 8px; border-radius:var(--r-sm); }
-.dp-row.meeting { background:var(--band); }
-.dp-row.past { opacity:.62; }
-.dp-time { font-size:12px; color:var(--ink-subtle); white-space:nowrap; font-variant-numeric:tabular-nums; }
-.dp-dot { width:8px; height:8px; border-radius:50%; background:var(--accent); align-self:center; justify-self:center; }
-.dp-row.meeting .dp-dot { background:var(--wait); border-radius:2px; }
-.dp-body { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; min-width:0; }
-.dp-text { color:var(--ink); font-weight:500; overflow-wrap:anywhere; }
-.dp-kind { font-size:11px; font-weight:600; color:var(--wait); background:var(--wait-soft); padding:0 6px; border-radius:var(--r-sm); }
-.dp-issue, .dp-who, .dp-note { font-size:12px; color:var(--ink-subtle); }
-.dp-written { font-size:12px; color:var(--ok); }
-.dp-written.none { color:var(--ink-tertiary); }
-.dp-now { padding:0 8px; }
-.dp-now .dp-time { color:var(--late-red); font-weight:600; }
-.dp-now-rule { grid-column:2 / 4; height:2px; background:var(--late-red); border-radius:1px; align-self:center; }
+/* その日の予定：「ある 1 日の流れ」の形。左に時刻、真ん中に縦の線と種類の丸、右に札。種類ごとに色を分け、過ぎた予定は薄く、今の時刻に印を置く */
+.daily-timeline { padding:18px 22px 20px; margin:0 0 16px; }
+.dl-top { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:0 0 12px; }
+.dl-top .cond { margin:0; font-size:12px; font-weight:600; letter-spacing:.02em; }
+.dl-open { font-size:12px; color:var(--accent); text-decoration:none; }
+.dl-open:hover { text-decoration:underline; }
+.daily-timeline.empty > .cond { margin:0; font-size:13px; }
+.dl-list { --dl-time:64px; --dl-rail:28px; list-style:none; margin:0; padding:0; display:grid; gap:10px; position:relative; }
+.dl-list::before { content:''; position:absolute; left:calc(var(--dl-time) + 12px + var(--dl-rail) / 2 - 1px); top:14px; bottom:14px; width:2px; border-radius:1px; background:var(--hairline-strong); }
+.dl-item, .dl-now { display:grid; grid-template-columns:var(--dl-time) var(--dl-rail) minmax(0, 1fr); column-gap:12px; align-items:start; position:relative; }
+.dl-time { display:flex; flex-direction:column; align-items:flex-end; padding-top:7px; line-height:1.25; }
+.dl-time b { font-size:15px; font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums; }
+.dl-time span { font-size:11px; color:var(--ink-tertiary); font-variant-numeric:tabular-nums; }
+.dl-rail { display:flex; justify-content:center; padding-top:4px; }
+.dl-node { width:28px; height:28px; border-radius:50%; display:grid; place-items:center; background:var(--surface-1); border:2px solid var(--dl-color, var(--accent)); color:var(--dl-color, var(--accent)); position:relative; z-index:1; }
+.dl-node svg { width:14px; height:14px; }
+.dl-card { background:var(--surface-2); border:1px solid var(--hairline); border-left:3px solid var(--dl-color, var(--accent)); border-radius:var(--r-md); padding:9px 14px 10px; min-width:0; }
+.dl-card p { margin:0; }
+.dl-head { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 10px; }
+.dl-kind { font-size:11px; font-weight:600; letter-spacing:.02em; color:var(--dl-color, var(--accent)); }
+.dl-title { font-size:14.5px; font-weight:600; color:var(--ink); overflow-wrap:anywhere; }
+.dl-meta { display:flex; flex-wrap:wrap; gap:2px 6px; margin-top:3px !important; font-size:12px; color:var(--ink-subtle); }
+.dl-sep { color:var(--ink-tertiary); }
+.dl-note { margin-top:3px !important; font-size:12.5px; color:var(--ink-muted); }
+.dl-written { margin-top:5px !important; font-size:12px; color:var(--ok); }
+.dl-written.none { color:var(--ink-tertiary); }
+.dl-item.kind-work { --dl-color:var(--accent); }
+.dl-item.kind-meeting { --dl-color:var(--wait); }
+.dl-item.kind-meeting .dl-card { background:var(--band); border-color:var(--band-line); border-left-color:var(--wait); }
+.dl-item.kind-break { --dl-color:var(--ok); }
+.dl-item.kind-break .dl-card { background:transparent; border-style:dashed; border-left-style:solid; }
+.dl-item.kind-other { --dl-color:var(--ink-subtle); }
+.dl-item.past .dl-card, .dl-item.past .dl-time { opacity:.55; }
+.dl-item.past .dl-node { background:var(--dl-color, var(--accent)); color:var(--surface-1); }
+.dl-now { align-items:center; }
+.dl-now .dl-time { padding-top:0; }
+.dl-now-pill { font-size:11px; font-weight:700; color:#fff; background:var(--late-red); border-radius:999px; padding:1px 8px; white-space:nowrap; }
+.dl-now .dl-rail { padding-top:0; }
+.dl-now-dot { width:12px; height:12px; border-radius:50%; background:var(--late-red); box-shadow:0 0 0 4px rgba(209,52,58,.18); position:relative; z-index:1; }
+.dl-now-rule { height:2px; background:var(--late-red); border-radius:1px; }
+@media (max-width:640px) { .dl-list { --dl-time:48px; } .dl-time b { font-size:13.5px; } }
 .daily-focus { padding:16px 20px; margin:0 0 16px; }
 .daily-focus > .cond:first-child { margin:0 0 8px; font-size:12px; font-weight:600; letter-spacing:.02em; }
 .daily-focus .focus-active { list-style:none; margin:0; padding:0; display:grid; gap:8px; }

@@ -21,6 +21,8 @@ import { AgentActionError, parseAgentAction } from './agent.js'
 import { replyReaders } from './replies.js'
 import { openLocalLink, OpenLocalError, parseLocalLinkRef, type Opener } from './open-local.js'
 import { addDaily, DailyInputError, generateDaily, isDay, loadDaily, removeDaily, markDaily, updateDaily } from './daily.js'
+import { addEvent, calendarRange, removeEvent, updateEvent } from './day-plan.js'
+import { readPage, removePage, wikiPages, writePage } from './wiki.js'
 import { stagedDiff } from './staged-diff.js'
 
 export interface ServerOptions {
@@ -337,6 +339,58 @@ async function route(options: ServerOptions, port: number, notifier: ChangeNotif
       if (marks) throw new HttpError(404, t('No such operation'))
       if (req.method === 'PUT' && what === 'entries' && id) return updateDaily(dir, date, id, await readJson(req))
       if (req.method === 'DELETE' && what === 'entries' && id) return removeDaily(dir, date, id)
+      throw new HttpError(404, t('No such operation'))
+    }
+    try {
+      return sendJson(res, 200, await serialized(work))
+    } catch (error: unknown) {
+      if (error instanceof DailyInputError) throw new HttpError(error.status, error.message)
+      throw error
+    }
+  }
+
+  // カレンダー（週・月の画面）：日ごとの並び（定例を含む）を読む。予定を 1 件ずつ足す・直す・消す
+  if (req.method === 'GET' && url.pathname === '/api/calendar') {
+    const from = url.searchParams.get('from') || today
+    const to = url.searchParams.get('to') || from
+    const who = url.searchParams.get('who')?.trim()
+    try {
+      return sendJson(res, 200, await calendarRange(dir, from, to, who || undefined))
+    } catch (error: unknown) {
+      if (error instanceof DailyInputError) throw new HttpError(error.status, error.message)
+      throw error
+    }
+  }
+  // 案件の wiki（.tadori/wiki/ の md）：並べる・探す・読む・書く・消す。秘密の値がある本文は 400 で断る
+  if (req.method === 'GET' && url.pathname === '/api/wiki') {
+    return sendJson(res, 200, { pages: await wikiPages(dir, url.searchParams.get('q') ?? undefined) })
+  }
+  const wikiMatch = url.pathname.match(/^\/api\/wiki\/([^/]{1,200})$/)
+  if (wikiMatch) {
+    const name = decodeURIComponent(wikiMatch[1] ?? '')
+    if (req.method !== 'GET') assertWriteAllowed(req)
+    const work = async () => {
+      if (req.method === 'GET') return readPage(dir, name)
+      if (req.method === 'PUT') return writePage(dir, name, await readJson(req))
+      if (req.method === 'DELETE') return removePage(dir, name)
+      throw new HttpError(404, t('No such operation'))
+    }
+    try {
+      return sendJson(res, 200, req.method === 'GET' ? await work() : await serialized(work))
+    } catch (error: unknown) {
+      if (error instanceof DailyInputError) throw new HttpError(error.status, error.message)
+      throw error
+    }
+  }
+  const eventMatch = url.pathname.match(/^\/api\/calendar\/(\d{4}-\d{2}-\d{2})\/events(?:\/([A-Za-z0-9_-]{1,32}))?$/)
+  if (eventMatch) {
+    assertWriteAllowed(req)
+    const [, date = '', id] = eventMatch
+    if (!isDay(date)) throw new HttpError(400, t('Give the date as YYYY-MM-DD'))
+    const work = async () => {
+      if (req.method === 'POST' && !id) return addEvent(dir, date, await readJson(req))
+      if (req.method === 'PUT' && id) return updateEvent(dir, date, id, await readJson(req))
+      if (req.method === 'DELETE' && id) return removeEvent(dir, date, id)
       throw new HttpError(404, t('No such operation'))
     }
     try {

@@ -1,0 +1,26 @@
+# Regular events (the tadori calendar). days: mon, tue-fri, weekdays, … kind: meeting / break / work / other
+recurring:
+  - id: r1
+    title: Stand-up
+    days: weekdays
+    start: "09:30"
+    end: "09:45"
+    kind: meeting
+    where: Room A
+  - id: r2
+    title: Lunch
+    days: weekdays
+    start: "12:00"
+    end: "13:00"
+    kind: break
+  - id: r3
+    title: Weekly review
+    days: thu
+    start: "14:00"
+    end: "15:00"
+    kind: meeting
+  - id: r4
+    title: Wrap-up
+    days: mon-fri
+    start: "18:00"
+    kind: meeting

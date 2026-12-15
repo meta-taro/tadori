@@ -470,3 +470,40 @@ describe('POST /api/seen', () => {
     expect(JSON.stringify(await refused.json())).toContain('no-such-run')
   })
 })
+
+describe('カレンダー（週・月の画面の口）', () => {
+  const send = (method: string, path: string, body?: unknown) =>
+    fetch(`${base}${path}`, { method, headers: WRITE_HEADERS, ...(body ? { body: JSON.stringify(body) } : {}) })
+
+  test('予定を足す・直す・消すと、範囲で読む並びに出る。読み書きの誤りは 400・404、書く印の無い頼みは断る', async () => {
+    const added = await (await send('POST', '/api/calendar/2026-11-10/events', { start: '10:00', end: '11:00', title: '画面の直し', kind: 'work' })).json()
+    expect(added.event.id).toBe('e1')
+    expect((await send('PUT', `/api/calendar/2026-11-10/events/${added.event.id}`, { start: '10:30' })).status).toBe(200)
+    const range = await (await fetch(`${base}/api/calendar?from=2026-11-09&to=2026-11-15`)).json()
+    expect(Object.keys(range.days)).toHaveLength(7)
+    // 見本の案件には定例（朝会など）もあるので、その日の予定だけを見る
+    expect(range.days['2026-11-10'].filter((r: { source: string }) => r.source === 'day')).toEqual([expect.objectContaining({ source: 'day', id: 'e1', start: '10:30', end: '11:00', title: '画面の直し', kind: 'work' })])
+    expect((await send('POST', '/api/calendar/2026-11-10/events', { start: '25:00', title: 'x' })).status).toBe(400)
+    expect((await send('DELETE', '/api/calendar/2026-11-10/events/e1')).status).toBe(200)
+    expect((await send('DELETE', '/api/calendar/2026-11-10/events/e1')).status).toBe(404)
+    expect((await fetch(`${base}/api/calendar?from=2026-01-01&to=2026-12-31`)).status).toBe(400)
+    // 画面の印（x-tadori）の無い書き込みは断る（ほかのページから勝手に書かれないように）
+    expect((await fetch(`${base}/api/calendar/2026-11-10/events`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ start: '10:00', title: 'x' }) })).status).toBe(403)
+  })
+})
+
+describe('wiki（画面の口）', () => {
+  const send = (method: string, path: string, body?: unknown) =>
+    fetch(`${base}${path}`, { method, headers: WRITE_HEADERS, ...(body ? { body: JSON.stringify(body) } : {}) })
+
+  test('ページを書く・並べる・探す・読む・消す。秘密の値は 400、無いページは 404、書く印の無い頼みは 403', async () => {
+    expect((await send('PUT', `/api/wiki/${encodeURIComponent('備忘メモ')}`, { text: '# 備忘メモ\n\n- 試験の環境は 18 時に止まる\n' })).status).toBe(200)
+    expect((await (await fetch(`${base}/api/wiki`)).json()).pages.map((p: { name: string }) => p.name)).toContain('備忘メモ')
+    expect((await (await fetch(`${base}/api/wiki?q=18`)).json()).pages[0].matches[0].line).toBe(3)
+    expect((await (await fetch(`${base}/api/wiki/${encodeURIComponent('備忘メモ')}`)).json()).text).toContain('18 時')
+    expect((await send('PUT', '/api/wiki/accounts', { text: 'token: ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n' })).status).toBe(400)
+    expect((await fetch(`${base}/api/wiki/none`)).status).toBe(404)
+    expect((await fetch(`${base}/api/wiki/x`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'x' }) })).status).toBe(403)
+    expect((await send('DELETE', `/api/wiki/${encodeURIComponent('備忘メモ')}`)).status).toBe(200)
+  })
+})
