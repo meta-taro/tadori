@@ -13,6 +13,7 @@ import { howTo } from './guide.js'
 import { runCheck } from './check-log.js'
 import { checklistText, checkpointListText, verifyCheckpoint } from './checkpoint.js'
 import { hookJson, nudge } from './nudge.js'
+import { meetingsOf, meetingsText } from './day-plan.js'
 import { readLastReported, reportText, writeLastReported } from './report.js'
 import { commandOfHookInput, stageHookJson, stageText } from './stage.js'
 import { briefText } from './brief.js'
@@ -29,6 +30,7 @@ const usage = (): string => t(`Usage:
   tadori projects [project folder...] [--today YYYY-MM-DD]
   tadori serve [project folder] [--port {port}] [--today YYYY-MM-DD]
   tadori daily [project folder] [--who owner] [--date YYYY-MM-DD]
+  tadori meetings [project folder] [--date YYYY-MM-DD] [--json]
   tadori checkpoint [project folder] [--at checkpoint] [--target ID] [--repo path]
   tadori checkpoint verify [project folder] --at checkpoint [--target ID] [--repo path]
   tadori nudge [project folder] [--at checkpoint] [--target ID] [--since HH:MM] [--stale-waits] [--hook event]
@@ -45,6 +47,7 @@ const usage = (): string => t(`Usage:
   projects  For each project, show gaps, pending approvals, late tasks and tasks due today (no totals or ranking). Without folders, the desktop app's recent projects
   serve  Start the screen on this machine (127.0.0.1)
   daily  Daily progress per person (Today, Next working day, Questions, Notes). --who filters by owner
+  meetings  The meetings on a day from the meeting calendar (.tadori/meetings.tsv). --json prints them for a timer that reminds before a meeting
   checkpoint  Show the checkpoints, or the check items at one checkpoint (--at). verify exits with 1 if the last record does not cover every applicable rule
               (call it from git pre-commit with --at before-commit, or from an agent hook before posting)
               --repo checks the staged change of another repository (absolute path) at before-commit. The target is <folder name>@<git write-tree>
@@ -65,6 +68,7 @@ const { values, positionals } = parseArgs({
     port: { type: 'string' },
     today: { type: 'string' },
     log: { type: 'boolean' },
+    json: { type: 'boolean' },
     who: { type: 'string' },
     why: { type: 'string' },
     name: { type: 'string' },
@@ -191,6 +195,16 @@ async function main(): Promise<void> {
     if (!isDay(date)) fail(t('Write --date as YYYY-MM-DD: {value}', { value: date }))
     const daily = await loadDaily(dir, date, values.who)
     process.stdout.write(`${daily.text}\n`)
+    return
+  }
+
+  if (command === 'meetings') {
+    const dir = resolve(rest[0] ?? '.')
+    const date = values.date ?? today
+    if (!isDay(date)) fail(t('Write --date as YYYY-MM-DD: {value}', { value: date }))
+    // --json：会の前に知らせる定時の起動が、その日の会の時刻を読む（名前・始まり・終わり・一言）
+    if (values.json) process.stdout.write(`${JSON.stringify({ date, meetings: await meetingsOf(dir, date) })}\n`)
+    else process.stdout.write(`${await meetingsText(dir, date)}\n`)
     return
   }
 

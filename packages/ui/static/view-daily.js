@@ -5,6 +5,7 @@ import { t } from './i18n.js'
 import { api, esc, getWho, ICON_INFO, isLocalRef, localLinkHtml, messageOf, nthIndexOf, toast, toastCommit, webUrl, within, idPill } from './util.js'
 import { previewHtml } from './daily-preview.js'
 import { setupMarks } from './daily-marks.js'
+import { timelineHtml } from './daily-timeline.js'
 import { focusHtml, issueGroupsHtml, issueRefHtml, issueTreeHtml, issueTreeText } from './view-daily-issues.js'
 
 /** @typedef {import('./types').DailyEntry} DailyEntry */
@@ -318,6 +319,7 @@ export async function renderDaily(view, state) {
     ${mismatchNote(daily.mismatches ?? [])}
     ${daily.missingIssueLinks?.length ? `<div class="note daily-missing-links" role="status">${ICON_INFO}<span>${esc(t('The source WBS row is not in the ledger for these issues: {ids}. Write its URL in the ledger', { ids: daily.missingIssueLinks.join(', ') }))}</span></div>` : ''}
     ${daily.saved ? '' : `<div class="note">${ICON_INFO}<span>${esc(t('This draft is not saved to the daily file yet. It is saved as soon as you edit or add a row.'))}</span></div>`}
+    ${timelineHtml(daily.timeline ?? [], date)}
     ${byIssue ? focusHtml(daily.entries, issueContext) : ''}
     <div class="panel daily-sheet">
       ${byIssue ? issueGroupsHtml(daily.entries, issueContext) : sectionsHtml(daily.entries, state.origins ?? {})}

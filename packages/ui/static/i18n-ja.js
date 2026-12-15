@@ -548,4 +548,9 @@ export const JA = {
   'Looked at all the yellow ones': '黄を全部見た',
   'Press after you have opened and looked at the evidence. Your name and the time are kept in the record': '証拠を開いて見てから押してください。押した人と時刻が記録に残ります',
   'Choose who you are at the top of the screen, then press Seen': '画面の上で自分の名前を選んでから、［見た］を押してください',
+  'Plan for the day': 'その日の予定',
+  'Meeting': '会',
+  'Lines written {times}': '行を書いた時刻 {times}',
+  'No line yet': 'まだ行が無い',
+  'Now {time}': '今 {time}',
 }

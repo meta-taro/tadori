@@ -342,6 +342,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   tadori projects [project folder...] [--today YYYY-MM-DD]
   tadori serve [project folder] [--port {port}] [--today YYYY-MM-DD]
   tadori daily [project folder] [--who owner] [--date YYYY-MM-DD]
+  tadori meetings [project folder] [--date YYYY-MM-DD] [--json]
   tadori checkpoint [project folder] [--at checkpoint] [--target ID] [--repo path]
   tadori checkpoint verify [project folder] --at checkpoint [--target ID] [--repo path]
   tadori nudge [project folder] [--at checkpoint] [--target ID] [--since HH:MM] [--stale-waits] [--hook event]
@@ -358,6 +359,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   projects  For each project, show gaps, pending approvals, late tasks and tasks due today (no totals or ranking). Without folders, the desktop app's recent projects
   serve  Start the screen on this machine (127.0.0.1)
   daily  Daily progress per person (Today, Next working day, Questions, Notes). --who filters by owner
+  meetings  The meetings on a day from the meeting calendar (.tadori/meetings.tsv). --json prints them for a timer that reminds before a meeting
   checkpoint  Show the checkpoints, or the check items at one checkpoint (--at). verify exits with 1 if the last record does not cover every applicable rule
               (call it from git pre-commit with --at before-commit, or from an agent hook before posting)
               --repo checks the staged change of another repository (absolute path) at before-commit. The target is <folder name>@<git write-tree>
@@ -377,6 +379,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   tadori projects [案件のフォルダ...] [--today YYYY-MM-DD]
   tadori serve [案件のフォルダ] [--port {port}] [--today YYYY-MM-DD]
   tadori daily [案件のフォルダ] [--who 担当] [--date YYYY-MM-DD]
+  tadori meetings [案件のフォルダ] [--date YYYY-MM-DD] [--json]
   tadori checkpoint [案件のフォルダ] [--at 節目] [--target ID] [--repo パス]
   tadori checkpoint verify [案件のフォルダ] --at 節目 [--target ID] [--repo パス]
   tadori nudge [案件のフォルダ] [--at 節目] [--target ID] [--since HH:MM] [--stale-waits] [--hook フックの種類]
@@ -393,6 +396,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   projects  案件ごとに、漏れ・承認待ち・遅れているタスク・今日が期日のタスクを並べる（合計や順位は出さない）。フォルダを渡さなければ、デスクトップアプリの最近の案件
   serve  手元（127.0.0.1）で画面を立ち上げる
   daily  人単位の 1 日の進行（今日・次の作業日・相談・補足）。--who で担当を絞る
+  meetings  会のカレンダー（.tadori/meetings.tsv）から、その日の会を出す。--json は、会の前に知らせる定時の起動が読む形
   checkpoint  節目の一覧か、1 つの節目（--at）で確かめる項目を出す。verify は、最後の記録が効くルールを全部当てていなければ終了コード 1
               （git の pre-commit から --at before-commit で、エージェントのフックから投稿の前に呼ぶ）
               --repo を付けると、before-commit で別のリポジトリ（絶対パス）の stage を見る。対象は「<フォルダ名>@<git write-tree の値>」
@@ -584,4 +588,43 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'That record is not a before-commit record': 'その記録は、コミット前の記録ではありません',
   'Optional: the ledger or WBS ID of the issue this work is for. Lets the person narrow the check log to that issue (#log?issue=ID)': '任意：この作業が何の課題のものか（台帳か WBS の ID）。人が記録の画面をその課題だけに絞れる（#log?issue=ID）',
   'Could not mark as seen': '見た印を付けられませんでした',
+  '{key} "{value}" must be HH:MM (24-hour, e.g. 09:30)': '{key}「{value}」は HH:MM（24 時間。例：09:30）で書いてください',
+  'Send the meeting as an object': '会はオブジェクトで渡してください',
+  'Give either days (a regular meeting) or date (one day only), not both': 'days（定例）か date（その日だけ）のどちらか 1 つを渡してください',
+  'end ({end}) must be after time ({time})': 'end（{end}）は time（{time}）より後にしてください',
+  'Too many meetings (up to {max}). Remove meetings that have passed': '会が多すぎます（{max} 件まで）。過ぎた会を消してください',
+  'No {name} on {date}': '{date} は{name}なし',
+  'Set meeting {name} ({when} {time})': '会 {name} を置く（{when} {time}）',
+  'No meeting {name} on {when}': '{when} の会 {name} はありません',
+  'Remove meeting {name} ({when})': '会 {name} を消す（{when}）',
+  'Item {n} of the plan must be an object': '予定の {n} 件目はオブジェクトで渡してください',
+  'Send the plan as items: an array of { time, text, end?, issue?, who? }': '予定は items に { time, text, end?, issue?, who? } の並びで渡してください',
+  'Too many plan items (up to {max})': '予定が多すぎます（{max} 件まで）',
+  'Set the plan for {date} ({n} items)': '{date} の予定を置く（{n} 件）',
+  'Clear the plan for {date}': '{date} の予定を消す',
+  'No meetings are set. Add regular meetings with meeting_set (name, days, time)': '会はまだ置いてありません。定例は meeting_set（name・days・time）で足してください',
+  'Meetings on {date}:\n{lines}': '{date} の会：\n{lines}',
+  'No meetings on {date}': '{date} の会はありません',
+  'none that day': 'その日は休み',
+  'All meetings ({file}):': 'カレンダーの全部の会（{file}）：',
+  '(meeting)': '（会）',
+  ' · lines for {issue} written at {times}': '・{issue} の行を書いた時刻 {times}',
+  ' · no line for {issue} that day': '・{issue} の行はその日まだ無い',
+  'Plan for the day (plan items with [ID], meetings from the calendar):': 'その日の予定（[ID] の付いたものが予定、ほかはカレンダーの会）：',
+  'Set the plan for the day: the order to work in, with times, written in the morning (e.g. 09:00 read the test results → 10:30 fix the screen layout). It replaces the whole plan for that day; pass an empty items to clear it. Meetings come from the meeting calendar (meeting_set) and are shown in the same list, so do not add them here. tadori only shows the plan next to the lines written that day; it does not decide whether an item is done': 'その日の予定を置く：朝に書く、時刻つきの作業の順（例：09:00 試験の結果を読む → 10:30 画面の直し）。その日の予定を丸ごと置き換える。消すときは items を空で渡す。会は会のカレンダー（meeting_set）から同じ並びに出るので、ここには入れない。tadori は予定と、その日に書いた行を並べて見せるだけで、済んだかは決めない',
+  'Start time (HH:MM, 24-hour)': '始める時刻（HH:MM・24 時間）',
+  'End time (HH:MM). Optional': '終わりの時刻（HH:MM）。書かなくてもよい',
+  'What to do': 'すること',
+  'Issue ID. The screen shows the times lines for that issue were written that day': '課題の ID。画面に、その日にその課題の行を書いた時刻を出す',
+  'Set the plan for {date} ({n} items). {commit}': '{date} の予定を置きました（{n} 件）。{commit}',
+  'Return the meetings on a day and every meeting in the calendar (.tadori/meetings.tsv): regular meetings by day of the week, and one-off meetings or days off by date': 'その日の会と、カレンダー（.tadori/meetings.tsv）の全部の会を返す。定例は曜日で、臨時の会と休みは日付で置く',
+  'Add a meeting to the calendar, or replace the one with the same name and the same days (or date). A regular meeting has days (mon, tue-fri, weekdays…); a one-off meeting has date. A date row with no time means that regular meeting does not happen that day (a holiday or a cancellation)': '会のカレンダーに会を足す。同じ名前で同じ曜日（か日付）の行があれば置き換える。定例は days（mon・tue-fri・平日・月〜水・金…）、臨時の会は date。date の行で time を空にすると、その日は同じ名前の定例を開かない（祝日・中止）',
+  'Meeting name (e.g. morning stand-up)': '会の名前（例：朝会）',
+  'Days of the week for a regular meeting (mon, tue-fri, weekdays). Not with date': '定例の曜日（mon・tue-fri・平日・月〜水・金）。date と一緒には渡さない',
+  'Date of a one-off meeting or day off (YYYY-MM-DD). Not with days': '臨時の会か休みの日付（YYYY-MM-DD）。days と一緒には渡さない',
+  'Start time (HH:MM). Required for days; empty with date means no meeting that day': '始まり（HH:MM）。days の行では必須。date の行で空なら、その日は休み',
+  'Place, URL or a note': '場所・URL・一言',
+  'Set meeting {name} ({when}). {commit}': '会 {name} を置きました（{when}）。{commit}',
+  'Remove one meeting row from the calendar (the same name and the same days or date as when it was set)': '会のカレンダーから 1 行を消す（置いたときと同じ名前と、曜日か日付で指す）',
+  'Removed meeting {name}. {commit}': '会 {name} を消しました。{commit}',
 }

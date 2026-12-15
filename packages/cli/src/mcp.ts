@@ -9,6 +9,8 @@ import { checkpointTools } from './mcp-checkpoint.js'
 import { docTools } from './mcp-docs.js'
 import { replyLines, replyReaders } from './replies.js'
 import { addDaily, DailyInputError, type DailyMark, generateDaily, isDay, loadDaily, removeDaily, updateDaily } from './daily.js'
+import { meetingsText, removeMeeting, setMeeting, setPlan } from './day-plan.js'
+import type { TimelineRow } from '@tadori/core'
 import { loadState, localToday } from './state.js'
 import { defaultLogDir, readServerErrors } from './error-log.js'
 import { dirname, resolve } from 'node:path'
@@ -317,6 +319,14 @@ function dailySchemas() {
 }
 
 /** 1 日の進行の道具：読む・作る・足す・直す・消す。人の承認には関わらない（1 日の進行は人とエージェントが書く記録） */
+/** 予定の並びの 1 行（エージェントが読む形） */
+function timelineLine(row: TimelineRow): string {
+  const span = `${row.time}${row.end ? `–${row.end}` : ''}`
+  if (row.kind === 'meeting') return `- ${span} ${t('(meeting)')} ${row.text}${row.note ? ` · ${row.note}` : ''}`
+  const written = row.issue ? (row.written?.length ? t(' · lines for {issue} written at {times}', { issue: row.issue, times: row.written.join(', ') }) : t(' · no line for {issue} that day', { issue: row.issue })) : ''
+  return `- [${row.id}] ${span} ${row.text}${row.who ? ` · ${row.who}` : ''}${written}`
+}
+
 function dailyTools(options: McpOptions): Tool[] {
   const str = (v: unknown) => (typeof v === 'string' ? v : '')
   const { SECTION, DATE, ENTRY_FIELDS } = dailySchemas()
@@ -354,7 +364,8 @@ function dailyTools(options: McpOptions): Tool[] {
         // 待ちのスレッドの返事の有無（返事が来ていれば、行を直すのはエージェントか人）
         const replies = replyLines(Object.entries(daily.replies).map(([id, reply]) => ({ id, service: daily.threads[id] ?? '', reply })))
         const replyWarn = replies.length ? `\n\n${replies.join('\n')}` : ''
-        return text(`${t('{text}\n\nLines ({where}):\n{rows}', { text: daily.text, where, rows: rows.join('\n') })}${warn}${missingWarn}${replyWarn}`)
+        const plan = daily.timeline.length ? `\n\n${t('Plan for the day (plan items with [ID], meetings from the calendar):')}\n${daily.timeline.map(timelineLine).join('\n')}` : ''
+        return text(`${t('{text}\n\nLines ({where}):\n{rows}', { text: daily.text, where, rows: rows.join('\n') })}${plan}${warn}${missingWarn}${replyWarn}`)
       }),
     },
     {
@@ -386,6 +397,82 @@ function dailyTools(options: McpOptions): Tool[] {
       description: t('Remove a daily progress line (id is the [ID] from daily). An automatic line does not come back when the draft is rebuilt.'),
       inputSchema: { type: 'object', properties: { date: DATE, id: { type: 'string' } }, required: ['id'], additionalProperties: false },
       run: async args => withDay(args, async (dir, date) => text(t('Removed [{id}]. {commit}', { id: str(args.id), commit: committed((await removeDaily(dir, date, str(args.id))).commit) }))),
+    },
+    {
+      name: 'daily_plan',
+      description: t('Set the plan for the day: the order to work in, with times, written in the morning (e.g. 09:00 read the test results → 10:30 fix the screen layout). It replaces the whole plan for that day; pass an empty items to clear it. Meetings come from the meeting calendar (meeting_set) and are shown in the same list, so do not add them here. tadori only shows the plan next to the lines written that day; it does not decide whether an item is done'),
+      inputSchema: {
+        type: 'object',
+        properties: {
+          date: DATE,
+          items: {
+            type: 'array', maxItems: 40,
+            items: {
+              type: 'object',
+              properties: {
+                time: { type: 'string', description: t('Start time (HH:MM, 24-hour)') },
+                end: { type: 'string', description: t('End time (HH:MM). Optional') },
+                text: { type: 'string', description: t('What to do') },
+                issue: { type: 'string', description: t('Issue ID. The screen shows the times lines for that issue were written that day') },
+                who: { type: 'string', description: t('Owner. Empty for everyone') },
+              },
+              required: ['time', 'text'], additionalProperties: false,
+            },
+          },
+        },
+        required: ['items'], additionalProperties: false,
+      },
+      run: async args => withDay(args, async (dir, date) => {
+        const { plan, commit } = await setPlan(dir, date, args)
+        return text(t('Set the plan for {date} ({n} items). {commit}', { date, n: plan.length, commit: committed(commit) }))
+      }),
+    },
+    {
+      name: 'meetings',
+      description: t('Return the meetings on a day and every meeting in the calendar (.tadori/meetings.tsv): regular meetings by day of the week, and one-off meetings or days off by date'),
+      inputSchema: { type: 'object', properties: { date: DATE }, additionalProperties: false },
+      run: async args => withDay(args, async (dir, date) => text(await meetingsText(dir, date))),
+    },
+    {
+      name: 'meeting_set',
+      description: t('Add a meeting to the calendar, or replace the one with the same name and the same days (or date). A regular meeting has days (mon, tue-fri, weekdays…); a one-off meeting has date. A date row with no time means that regular meeting does not happen that day (a holiday or a cancellation)'),
+      inputSchema: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: t('Meeting name (e.g. morning stand-up)') },
+          days: { type: 'string', description: t('Days of the week for a regular meeting (mon, tue-fri, weekdays). Not with date') },
+          date: { type: 'string', description: t('Date of a one-off meeting or day off (YYYY-MM-DD). Not with days') },
+          time: { type: 'string', description: t('Start time (HH:MM). Required for days; empty with date means no meeting that day') },
+          end: { type: 'string', description: t('End time (HH:MM). Optional') },
+          note: { type: 'string', description: t('Place, URL or a note') },
+        },
+        required: ['name'], additionalProperties: false,
+      },
+      run: async args => {
+        if (!options.projectDir) return noProject()
+        try {
+          const { meeting, commit } = await setMeeting(options.projectDir, args)
+          return text(t('Set meeting {name} ({when}). {commit}', { name: meeting.name, when: `${meeting.days ?? meeting.date ?? ''} ${meeting.time || t('none that day')}`, commit: committed(commit) }))
+        } catch (error: unknown) {
+          if (error instanceof DailyInputError) return text(error.message, true)
+          throw error
+        }
+      },
+    },
+    {
+      name: 'meeting_remove',
+      description: t('Remove one meeting row from the calendar (the same name and the same days or date as when it was set)'),
+      inputSchema: { type: 'object', properties: { name: { type: 'string' }, days: { type: 'string' }, date: { type: 'string' } }, required: ['name'], additionalProperties: false },
+      run: async args => {
+        if (!options.projectDir) return noProject()
+        try {
+          const { commit } = await removeMeeting(options.projectDir, args)
+          return text(t('Removed meeting {name}. {commit}', { name: String(args.name), commit: committed(commit) }))
+        } catch (error: unknown) {
+          if (error instanceof DailyInputError) return text(error.message, true)
+          throw error
+        }
+      },
     },
   ]
 }

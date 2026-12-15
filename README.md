@@ -58,7 +58,8 @@ English and Japanese. The app's screens, messages, the CLI, the MCP tools and th
 |---|---|
 | `tadori init [project] [--name name]` | Puts a minimal configuration (`.tadori/`) and ledger (`ledger/`) into a project repository. Existing files are never overwritten. Rules are only added as commented examples (a phase without rules shows "no rules", never "passed") |
 | `tadori check [project]` | Gaps and pending human approvals per phase. Exits with code 1 when there are gaps (usable in CI). `--log` appends a who/what/when/where/why/how record to the check log |
-| `tadori daily [project] [--who person] [--date date]` | Per-person daily progress (today, next working day, questions, notes). The wording is configurable per project. Same content as the *Daily* screen and the MCP tool `daily`. On the screen it can also be read per issue (issue → summary → step → line, numbered; the issue order is set with `issue_order` in `.tadori/daily-format.tsv`), with waiting lines, links on words, highlights (people can also select words and right-click to draw a marker or underline) and chat threads |
+| `tadori meetings [project] [--date date] [--json]` | The meetings on a day from the meeting calendar (`.tadori/meetings.tsv`: regular meetings by day of the week, one-off meetings and days off by date). `--json` is for a timer that reminds before a meeting |
+| `tadori daily [project] [--who person] [--date date]` | Per-person daily progress (today, next working day, questions, notes). The wording is configurable per project. Same content as the *Daily* screen and the MCP tool `daily`. On the screen it can also be read per issue (issue → summary → step → line, numbered; the issue order is set with `issue_order` in `.tadori/daily-format.tsv`), with waiting lines, links on words, highlights (people can also select words and right-click to draw a marker or underline) and chat threads. At the top, the plan for the day (written by an agent with `daily_plan` in the morning) and the meetings from the meeting calendar are shown in time order |
 | `tadori checkpoint [project] [--at checkpoint]` | The rules that apply at a checkpoint (e.g. before a commit), as check items. `checkpoint verify` exits with 1 when the last record does not cover every applicable rule (for git pre-commit or an agent hook). `--repo` checks the staged change of another repository |
 | `tadori nudge` / `tadori report` / `tadori stage` / `tadori brief` | For agent hooks: tell the agent it passed a checkpoint without a record (`nudge`), tell the person what was recorded since the last report with a signal per record (`report`), hand over the steps of a stage when it begins (`stage`), and the morning summary of late and near tasks (`brief`) |
 | `tadori how-to [topic]` | Usage guide (same as the MCP tool `how_to`). Topics: start, ledger, rules, check, daily, write, screen, links, sources, agent-rules |
@@ -163,7 +164,7 @@ From 0.3.0, each part of the version number means something (versions already re
 - **MAJOR** (1.0.0): every condition for 1.0 is met
 - Trial builds are pre-releases such as `v0.3.0-rc.1` and are not offered as automatic updates
 
-**Next — 0.3.0:** when a document changes after a person approved it, the approval goes back to pending, and the screen shows which version was checked.
+**Next — 0.3.0:** a plan for the day. An agent writes the order to work in, with times, in the morning; meetings come from a meeting calendar (regular and one-off); the screen shows them together in time order, with the times lines were written for each planned issue.
 
 **Conditions for 1.0:**
 

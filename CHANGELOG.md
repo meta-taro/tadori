@@ -2,9 +2,9 @@
 
 One line per version: what the version is about. From 0.3.0, version numbers follow the rules in the README ("Versions"). Trial builds (`-rc.N`) are not listed here.
 
-## 0.3.0 — not released yet
+## 0.3.0
 
-Approvals follow document changes: when a document changes after a person approved it, the approval goes back to pending, and the screen shows which version was checked.
+A plan for the day: an agent writes the order to work in, with times, in the morning; meetings come from a meeting calendar (regular and one-off); the screen shows them together in time order.
 
 ## 0.2.x (up to 0.2.44)
 

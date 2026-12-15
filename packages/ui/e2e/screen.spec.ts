@@ -233,6 +233,40 @@ test.describe('1 日の進行：人が画面で引く印', () => {
   })
 })
 
+test.describe('1 日の進行：その日の予定', () => {
+  test('会のカレンダーの会と朝に置いた予定が時刻の順に並び、課題を結んだ予定には行を書いた時刻、今日なら今の時刻の線が出る', async ({ page }) => {
+    // 見本の会のカレンダー（examples/lend-v12/.tadori/meetings.tsv）：平日 09:30 朝会・木 14:00 週次の定例・平日 18:00 夕会。2026-09-24 は木曜
+    const day = '2026-09-24'
+    // 予定はエージェントが MCP（daily_plan）で置くもの。画面の試験では、届いた答えに予定を 2 件足して描かせる
+    await page.route(`**/api/daily?date=${day}*`, async route => {
+      const response = await route.fetch()
+      const body = await response.json() as { timeline: Array<Record<string, unknown>> }
+      const plan = [
+        { kind: 'plan', id: 'p1', time: '09:00', text: '試験の結果を読む', issue: 'ISS-T', written: ['09:12', '11:40'] },
+        { kind: 'plan', id: 'p2', time: '13:00', text: '画面の直し', issue: 'ISS-U', written: [] },
+      ]
+      const timeline = [...body.timeline, ...plan].sort((a, b) => String(a.time).localeCompare(String(b.time)))
+      await route.fulfill({ response, json: { ...body, timeline } })
+    })
+    // 今日がその日の 12:00 だとして見る（今の時刻の線と、過ぎた予定の「まだ行が無い」を確かめるため）
+    await page.clock.setFixedTime(new Date(`${day}T12:00:00`))
+    await page.goto('/#daily')
+    await expect(page.locator('#daily-date')).toBeVisible()
+    const loaded = page.waitForResponse(r => r.url().includes(`/api/daily?date=${day}`))
+    await page.locator('#daily-date').fill(day)
+    await page.locator('#daily-date').dispatchEvent('change')
+    await loaded
+    const panel = page.getByRole('region', { name: 'その日の予定' })
+    await expect(panel.locator('.dp-row .dp-text')).toHaveText(['試験の結果を読む', '朝会', '画面の直し', '週次の定例', '夕会'], { timeout: 10_000 })
+    await expect(panel.locator('.dp-row.meeting')).toHaveCount(3)
+    await expect(panel.locator('[data-plan="p1"]')).toContainText('行を書いた時刻 09:12・11:40')
+    // 13:00 の予定はまだ始まっていないので「まだ行が無い」とは言わない。今の時刻の線は、その前に引く
+    await expect(panel.locator('[data-plan="p2"]')).not.toContainText('まだ行が無い')
+    await expect(panel.locator('.dp-list > li').nth(2)).toHaveClass(/dp-now/)
+    await expect(panel.locator('.dp-now')).toContainText('12:00')
+  })
+})
+
 test.describe('1 日の進行：工程の状態と行の印の食い違い', () => {
   test('未着手の工程に「作業中」の行があると、待ちの注意と同じ並びに 1 行で知らせる', async ({ page }) => {
     const day = '2026-10-23'

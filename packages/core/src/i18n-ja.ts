@@ -205,4 +205,7 @@ export const JA: Readonly<Record<string, string>> = {
   'Rule {id}: {ids} in merged_from is still a rule. Remove it from the rulesets (its misses are counted under {id})': 'ルール {id}：merged_from の {ids} がまだルールとして残っています。ルールセットから消してください（ミスの回数は {id} で数えます）',
   '{rev} is not a commit ID': '{rev} は commit の ID ではありません',
   '(the diff is too long; the rest is cut. Read it with git diff {from} {to} -- {file})': '（差分が長いので、ここで切りました。続きは git diff {from} {to} -- {file} で読めます）',
+  'Cannot read the day "{word}" in "{days}". Write days like mon, tue-fri or weekdays': '「{days}」の「{word}」が曜日として読めません。mon・tue-fri・月〜水・金・平日 のように書いてください',
+  'Write the days of a regular meeting (for example mon, tue-fri or weekdays)': '定例の会の曜日を書いてください（mon・tue-fri・平日 など）',
+  '{path}, {name}: the time "{value}" must be HH:MM (24-hour)': '{path} の {name}：時刻「{value}」は HH:MM（24 時間）で書いてください',
 }

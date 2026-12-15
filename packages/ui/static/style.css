@@ -884,6 +884,26 @@
    余白は 4・8・12・16・24・32 の段だけを使う。課題どうしは 32、工程どうしは 16、欄の見出しと行は 4〜8 */
 
 /* いちばん上の帯：今日動かす課題を大きく、待ちだけの課題は線の下に小さく */
+/* その日の予定：時刻の列・点・本文を縦に並べる。会は帯の色で分け、過ぎた行は薄く、今の時刻に線を引く */
+.daily-timeline { padding:16px 20px; margin:0 0 16px; }
+.daily-timeline > .cond:first-child { margin:0 0 8px; font-size:12px; font-weight:600; letter-spacing:.02em; }
+.dp-list { list-style:none; margin:0; padding:0; display:grid; gap:2px; }
+.dp-row, .dp-now { display:grid; grid-template-columns:96px 14px 1fr; align-items:center; column-gap:8px; }
+.dp-row { padding:5px 8px; border-radius:var(--r-sm); }
+.dp-row.meeting { background:var(--band); }
+.dp-row.past { opacity:.62; }
+.dp-time { font-size:12px; color:var(--ink-subtle); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.dp-dot { width:8px; height:8px; border-radius:50%; background:var(--accent); align-self:center; justify-self:center; }
+.dp-row.meeting .dp-dot { background:var(--wait); border-radius:2px; }
+.dp-body { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; min-width:0; }
+.dp-text { color:var(--ink); font-weight:500; overflow-wrap:anywhere; }
+.dp-kind { font-size:11px; font-weight:600; color:var(--wait); background:var(--wait-soft); padding:0 6px; border-radius:var(--r-sm); }
+.dp-issue, .dp-who, .dp-note { font-size:12px; color:var(--ink-subtle); }
+.dp-written { font-size:12px; color:var(--ok); }
+.dp-written.none { color:var(--ink-tertiary); }
+.dp-now { padding:0 8px; }
+.dp-now .dp-time { color:var(--late-red); font-weight:600; }
+.dp-now-rule { grid-column:2 / 4; height:2px; background:var(--late-red); border-radius:1px; align-self:center; }
 .daily-focus { padding:16px 20px; margin:0 0 16px; }
 .daily-focus > .cond:first-child { margin:0 0 8px; font-size:12px; font-weight:600; letter-spacing:.02em; }
 .daily-focus .focus-active { list-style:none; margin:0; padding:0; display:grid; gap:8px; }

@@ -77,6 +77,7 @@
           <li class="done">English and Japanese throughout (website, README, screens, messages, CLI, MCP and the guide)</li>
           <li class="done">Rules that check values: allowed values for a column (e.g. a result is OK or NG), and narrowing by <code>column=a|b</code> or <code>column!=value</code> (e.g. a failed test result must link to a defect ticket)</li>
           <li class="done">Read md-business verification sheets directly as ledger rows (without copying), and open the sheet with that row selected</li>
+          <li class="done">When a document an approval rule looks at is committed after the approval, the approval goes back to pending, with the file and the commit</li>
         </ul>
       </article>
 
@@ -95,7 +96,6 @@
         <h3>4. Broaden</h3>
         <ul>
           <li>Pre-release checks (<code>tadori before</code>), spotting the same gap recurring (<code>tadori repeat</code>), importing from other ledgers (<code>tadori import</code>)</li>
-          <li>When a document changes after approval, move it back to pending approval (record which version was checked) — the theme of 0.3.0</li>
           <li>Listing and switching between multiple products and projects</li>
           <li>Code-signed installers, and a version that bundles Node.js</li>
         </ul>
@@ -113,11 +113,11 @@
         <li>Trial builds between releases are pre-releases (for example <code>v0.3.0-rc.1</code>). They are not offered as automatic updates</li>
         <li>What each version is about is written in one line in <a href="https://github.com/meta-taro/tadori/blob/main/CHANGELOG.md">CHANGELOG.md</a></li>
       </ul>
-      <h3>Next: 0.3.0 — approvals follow document changes</h3>
+      <h3>Next: 0.3.0 — a plan for the day</h3>
       <ul>
-        <li>When a document changes after a person approved it, that approval goes back to pending, and the gap list says so</li>
-        <li>Each approval records which version of the document was checked, and the screen shows it</li>
-        <li>Nothing records an approval in a person's place; tadori only shows that it needs to be looked at again</li>
+        <li>In the morning, an agent writes the order to work in, with times, next to the daily progress</li>
+        <li>A meeting calendar holds regular meetings by day of the week, and one-off meetings or days off by date. The day's meetings join the plan</li>
+        <li>The screen shows the plan and the meetings in time order, a line at the current time, and for each planned issue the times its lines were written. tadori does not decide whether an item is done or late</li>
       </ul>
       <h3>Conditions for 1.0</h3>
       <ul>
