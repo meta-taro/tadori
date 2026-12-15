@@ -38,6 +38,8 @@ pnpm --filter @tadori/desktop dev   # 窓が開き、案件のフォルダ（.ta
 
 インストーラー（macOS の Apple シリコン・Intel、Windows の x64・ARM）は、`v` で始まるタグ（例：`v0.1.0`）を push すると GitHub Actions が作り、下書きのリリースに付けます。中身を確かめてから公開してください。手元で作るなら `pnpm --filter @tadori/desktop bundle` です。
 
+タグを付ける前に `pnpm release:check` を流します。試験のほかに、この README と紹介ページ（`site/`）が出す版に追いついているかを見ます。版数（CHANGELOG・ここ・ロードマップの「次」「済み」）・入れ方の Node.js の版・古い版に固定したダウンロードのリンクが無いこと・MCP の道具がすべて手引きに載っていること・画面の写真（どれも `packages/ui/e2e/shots.spec.ts` で撮り直せ、主題の版では撮り直してあること）です。外れていれば検査が落ち、その版は出しません（`harness/docs-sync.ts`）。
+
 commit の前に型の検査・テスト・置き場所の検査、個人や委託先の名前の検査を走らせるには（このリポジトリで 1 回だけ）。
 名前の一覧は公開できないので、リポジトリの外の `~/.config/oss-guard/deny-words.txt` に 1 行 1 語で書きます:
 
@@ -168,7 +170,9 @@ pnpm release:check  # 上の全部。push の前（.githooks/pre-push）と、�
 - **MAJOR**（1.0.0）：1.0 の条件をすべて満たしたとき
 - 途中の試し出しは `v0.3.0-rc.1` のような pre-release にし、自動更新では配りません
 
-**次の 0.4.0：** カレンダーとマイwiki。その日の予定と定例を `.tadori/calendar/` の YAML に置き、週・月のカレンダーで人も予定を足し・直し、予定の前に知らせる。試験用アカウントなどの覚え書きは `.tadori/wiki/` の Markdown に置く（パスワードは置かない）。
+**済み — 0.4.0：** カレンダーとマイwiki。その日の予定と定例を `.tadori/calendar/` の YAML に置き、週・月のカレンダーで人も予定を足し・直し、予定の前に知らせる。試験用アカウントなどの覚え書きは `.tadori/wiki/` の Markdown に置く（パスワードは置かない）。
+
+**次：** 0.5.0 の主題はまだ決めていません。決めたら、着手する前にこことロードマップに書きます。
 
 **1.0 の条件：**
 

@@ -36,6 +36,8 @@ The window just starts `tadori serve` in the background and shows its screen (th
 
 Installers (macOS Apple silicon / Intel, Windows x64 / ARM) are built by GitHub Actions when you push a tag starting with `v` (e.g. `v0.1.0`), and attached to a draft release. Check the contents before publishing. To build locally: `pnpm --filter @tadori/desktop bundle`.
 
+Before tagging, run `pnpm release:check`. Besides the tests, it checks that this README and the website (`site/`) match the version about to ship: the version numbers (CHANGELOG, "Next" and "Done" here and on the roadmap), the Node.js version in the install steps, download links not pinned to an older version, every MCP tool described in the guide, and the screenshots (each one can be retaken with `packages/ui/e2e/shots.spec.ts`, and a MINOR version needs new ones). If anything is out of date, the check fails and the version is not shipped (`harness/docs-sync.ts`).
+
 To run the type check, tests, placement check and the personal/client-name check before every commit (once per clone). The name list cannot be public, so it lives outside the repository in `~/.config/oss-guard/deny-words.txt`, one word per line:
 
 ```bash
@@ -164,7 +166,9 @@ From 0.3.0, each part of the version number means something (versions already re
 - **MAJOR** (1.0.0): every condition for 1.0 is met
 - Trial builds are pre-releases such as `v0.3.0-rc.1` and are not offered as automatic updates
 
-**Next — 0.4.0:** a calendar and a project wiki. The plan for the day and the regular meetings live as YAML in `.tadori/calendar/`, shown on a week and month calendar where people add and edit events, with reminders before each event; project notes such as test accounts live as Markdown pages in `.tadori/wiki/`, without passwords.
+**Done — 0.4.0:** a calendar and a project wiki. The plan for the day and the regular meetings live as YAML in `.tadori/calendar/`, shown on a week and month calendar where people add and edit events, with reminders before each event; project notes such as test accounts live as Markdown pages in `.tadori/wiki/`, without passwords.
+
+**Next:** the theme for 0.5.0 is not decided yet. It will be written here and on the roadmap before work starts.
 
 **Conditions for 1.0:**
 

@@ -116,3 +116,15 @@ test('暗い配色', async ({ page }) => {
   await expect(page.locator('.tl-row').first()).toBeVisible()
   await page.screenshot({ path: out('dark') })
 })
+
+test('プロダクト（WBS）', async ({ page }) => {
+  await page.goto('/#browse')
+  await expect(page.locator('main')).toContainText('W-01')
+  await page.screenshot({ path: out('browse') })
+})
+
+test('用語', async ({ page }) => {
+  await page.goto('/#glossary')
+  await expect(page.locator('main table').first()).toBeVisible()
+  await page.screenshot({ path: out('glossary') })
+})
