@@ -89,6 +89,11 @@ describe('README・紹介ページが出す版に追いついているかの決�
     expect(docsProblems({ ...base(), photosSinceMinor: false })).toEqual([])
   })
 
+  test('試しの版（0.5.0-rc.1）では CHANGELOG の行を求めず、版の比べは 0.5.0 として見る', () => {
+    const rc = { ...base(), version: '0.5.0-rc.1', files: { ...base().files, 'README.md': '**Next — 0.6.0:** x\n', 'README.ja.md': '**次の 0.6.0：** x\n', 'site/roadmap.html': '<h3>Done: 0.4.0 — x</h3><h3>Next: 0.5.0 — y</h3>', 'site/ja/roadmap.html': '<h3>済み：0.4.0 — x</h3><h3>次：0.5.0 — y</h3>' } }
+    expect(docsProblems(rc)).toEqual([])
+  })
+
   test('紹介ページの機能の節の囲み（feature の中に feature-text と写真）が崩れていれば止める', () => {
     const good = '<div class="features"><div class="feature"><div class="feature-text"><h3>A</h3></div><figure></figure></div><div class="feature flip"><div class="feature-text"><h3>B</h3></div></div></div>'
     expect(docsProblems(withFile(base(), 'site/about.html', good))).toEqual([])

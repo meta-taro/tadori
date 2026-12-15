@@ -170,7 +170,7 @@ From 0.3.0, each part of the version number means something (versions already re
 
 **Done — 0.4.0:** a calendar and a project wiki. The plan for the day and the regular meetings live as YAML in `.tadori/calendar/`, shown on a week and month calendar where people add and edit events, with reminders before each event; project notes such as test accounts live as Markdown pages in `.tadori/wiki/`, without passwords.
 
-**Next:** the theme for 0.5.0 is not decided yet. It will be written here and on the roadmap before work starts.
+**Next — 0.5.0:** agent judgments a person can check. A checkpoint `ok` must point at something real (a ledger or WBS ID, a file and line, or a URL); a daily line that says something cannot be done needs the source it read and the screen it tried; what is left comes first in the daily progress, with the reason and when it will be done; a checkpoint before starting a test sheet; and notes from people (chat posts, what was said at the stand-up) can be traced.
 
 **Conditions for 1.0:**
 

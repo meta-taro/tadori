@@ -29,7 +29,8 @@ const HISTORY_PAGES = /(^|\/)releases\.html$/
 
 type Version = readonly [number, number, number]
 const parse = (text: string): Version => {
-  const [major = 0, minor = 0, patch = 0] = text.split('.').map(Number)
+  // 試しの版（0.5.0-rc.1）は、元の版（0.5.0）として比べる
+  const [major = 0, minor = 0, patch = 0] = (text.split('-')[0] ?? '').split('.').map(Number)
   return [major, minor, patch]
 }
 /** a が b より後の版なら正、同じなら 0 */
@@ -37,6 +38,8 @@ const compare = (a: string, b: string): number => {
   const [x, y] = [parse(a), parse(b)]
   return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]
 }
+/** 試しの版（0.5.0-rc.1 のように - の付いた版）か */
+const isTrial = (version: string): boolean => version.includes('-')
 const VERSION = String.raw`(\d+\.\d+\.\d+)`
 
 export function docsProblems(input: DocsInput): string[] {
@@ -74,6 +77,8 @@ function featureLayoutProblems({ files }: DocsInput): string[] {
 }
 
 function changelogProblems({ version, files }: DocsInput): string[] {
+  // 試しの版は CHANGELOG に載せない（載せるのは出す版だけ）
+  if (isTrial(version)) return []
   const changelog = files['CHANGELOG.md'] ?? ''
   return new RegExp(`^## ${version.replace(/\./g, '\\.')}\\s*$`, 'm').test(changelog) ? [] : [`CHANGELOG.md に「## ${version}」の行がありません`]
 }
@@ -88,12 +93,15 @@ function nextAndDoneProblems({ version, files }: DocsInput): string[] {
   for (const path of Object.keys(files).filter(each => each.endsWith('roadmap.html'))) {
     nextPatterns.push([path, new RegExp(String.raw`<h3>(?:Next|次)[:：]\s*${VERSION}`, 'g')])
     for (const match of (files[path] ?? '').matchAll(new RegExp(String.raw`<h3>(?:Done|済み)[:：]\s*${VERSION}`, 'g'))) {
-      if (compare(match[1] ?? '', version) > 0) problems.push(`${path}：まだ出していない ${match[1]} が「済み」になっています（出す版は ${version}）`)
+      const done = compare(match[1] ?? '', version)
+      if (done > 0 || (done === 0 && isTrial(version))) problems.push(`${path}：まだ出していない ${match[1]} が「済み」になっています（出す版は ${version}）`)
     }
   }
   for (const [path, pattern] of nextPatterns) {
     for (const match of (files[path] ?? '').matchAll(pattern)) {
-      if (compare(match[1] ?? '', version) <= 0) problems.push(`${path}：「次」が ${match[1]} のままです。${version} を出すので、済みにして次の版の主題を書いてください`)
+      // 試しの版のあいだは、その版がまだ「次」でよい
+      const next = compare(match[1] ?? '', version)
+      if (next < 0 || (next === 0 && !isTrial(version))) problems.push(`${path}：「次」が ${match[1]} のままです。${version} を出すので、済みにして次の版の主題を書いてください`)
     }
   }
   return problems

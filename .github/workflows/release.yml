@@ -140,6 +140,18 @@ jobs:
             echo "UPDATER_ARGS=--config src-tauri/tauri.updater.conf.json"
           } >> "$GITHUB_ENV"
 
+      # 試し出し（v0.5.0-rc.1 のように - の付いたタグ）では、Windows の MSI の版を 0.5.0.1 にする。
+      # MSI は版の後ろに文字（-rc.1）を受け付けないため。rc の番号を 4 つ目の数にする（ほかの形では使わない）
+      - name: 試し出しの MSI の版
+        if: contains(github.ref_name, '-')
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          base="${tag%%-*}"
+          number="${tag##*.}"
+          printf '{"bundle":{"windows":{"wix":{"version":"%s.%s"}}}}\n' "$base" "$number" > packages/desktop/src-tauri/tauri.trial.conf.json
+          echo "TRIAL_ARGS=--config src-tauri/tauri.trial.conf.json" >> "$GITHUB_ENV"
+
       - name: インストーラーを作り、下書きのリリースに付ける
         uses: tauri-apps/tauri-action@v0
         env:
@@ -147,7 +159,7 @@ jobs:
         with:
           projectPath: packages/desktop
           tauriScript: pnpm tauri
-          args: ${{ matrix.args }} ${{ env.UPDATER_ARGS }}
+          args: ${{ matrix.args }} ${{ env.UPDATER_ARGS }} ${{ env.TRIAL_ARGS }}
           tagName: ${{ github.ref_name }}
           releaseName: tadori ${{ github.ref_name }}
           releaseBody: |
