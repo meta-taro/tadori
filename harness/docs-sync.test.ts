@@ -88,6 +88,20 @@ describe('README・紹介ページが出す版に追いついているかの決�
     expect(docsProblems(minor).join('\n')).toMatch(/写真/)
     expect(docsProblems({ ...base(), photosSinceMinor: false })).toEqual([])
   })
+
+  test('紹介ページの機能の節の囲み（feature の中に feature-text と写真）が崩れていれば止める', () => {
+    const good = '<div class="features"><div class="feature"><div class="feature-text"><h3>A</h3></div><figure></figure></div><div class="feature flip"><div class="feature-text"><h3>B</h3></div></div></div>'
+    expect(docsProblems(withFile(base(), 'site/about.html', good))).toEqual([])
+    // 囲みが二重になった（feature の中に feature）
+    const nested = '<div class="feature"><div class="feature"><div class="feature-text"><h3>A</h3></div></div></div>'
+    expect(docsProblems(withFile(base(), 'site/about.html', nested)).join('\n')).toMatch(/site\/about\.html.*A/)
+    // 囲みが抜けた（feature-text が feature の外）
+    const bare = '<div class="features"><div class="feature-text"><h3>Dark</h3></div><figure></figure></div>'
+    expect(docsProblems(withFile(base(), 'site/about.html', bare)).join('\n')).toMatch(/site\/about\.html.*Dark/)
+    // 開きと閉じの数が合わない
+    const unbalanced = '<div class="feature"><div class="feature-text"><h3>A</h3></div>'
+    expect(docsProblems(withFile(base(), 'site/about.html', unbalanced)).join('\n')).toMatch(/site\/about\.html.*div/)
+  })
 })
 
 describe('このリポジトリの README・紹介ページは、出す版に追いついている', () => {

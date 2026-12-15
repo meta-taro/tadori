@@ -47,7 +47,30 @@ export function docsProblems(input: DocsInput): string[] {
     ...nodeProblems(input),
     ...toolProblems(input),
     ...photoProblems(input),
+    ...featureLayoutProblems(input),
   ]
+}
+
+/** 紹介ページの機能の節：feature（左右に文と写真）の中に feature-text を 1 段で置く。囲みの二重・抜け・閉じ忘れは、PC の幅で段組みが崩れる */
+function featureLayoutProblems({ files }: DocsInput): string[] {
+  const problems: string[] = []
+  for (const [path, text] of Object.entries(files)) {
+    if (!path.startsWith('site/') || !path.endsWith('.html')) continue
+    const stack: string[][] = []
+    for (const match of text.matchAll(/<div\b([^>]*)>|<\/div>/g)) {
+      if (match[0] === '</div>') { stack.pop(); continue }
+      const classes = (match[1] ?? '').match(/class="([^"]*)"/)?.[1]?.split(/\s+/) ?? []
+      const parent = stack.at(-1) ?? []
+      const heading = text.slice(match.index).match(/<h3[^>]*>([^<]*)/)?.[1] ?? ''
+      if (classes.includes('feature') && parent.includes('feature')) problems.push(`${path}：機能の節「${heading}」の囲み（feature）が二重になっています`)
+      if (classes.includes('feature-text') && !parent.includes('feature')) problems.push(`${path}：機能の節「${heading}」の文（feature-text）が囲み（feature）の外にあります`)
+      stack.push(classes)
+    }
+    const opens = (text.match(/<div\b/g) ?? []).length
+    const closes = (text.match(/<\/div>/g) ?? []).length
+    if (opens !== closes) problems.push(`${path}：<div> の開き ${opens} と閉じ ${closes} の数が合いません`)
+  }
+  return problems
 }
 
 function changelogProblems({ version, files }: DocsInput): string[] {
