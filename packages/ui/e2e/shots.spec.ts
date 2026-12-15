@@ -59,3 +59,60 @@ test('チェックの記録（節目の記録の信号）', async ({ page }) => 
   await expect(page.locator('main')).toContainText('W-05')
   await page.screenshot({ path: out('checkpoints') })
 })
+
+test('カレンダー（週・予定の前の知らせ）', async ({ page }) => {
+  // 見本の 2026-09-24（木）。朝会の 8 分前に開いて、右下の知らせの札も一緒に撮る
+  await page.addInitScript(() => { localStorage.setItem('tadori.remind', '10'); localStorage.removeItem('tadori.reminded') })
+  await page.clock.setFixedTime(new Date('2026-09-24T09:22:00'))
+  await page.goto('/#calendar-2026-09-24')
+  await expect(page.locator('.cal-week .cal-event').first()).toBeVisible()
+  await expect(page.locator('.remind-card')).toBeVisible()
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: out('calendar') })
+})
+
+test('マイwiki（試験用アカウント）', async ({ page }) => {
+  await page.goto('/#wiki-test-accounts')
+  await expect(page.locator('.md table')).toBeVisible()
+  await page.screenshot({ path: out('wiki') })
+})
+
+// ここから下は、紹介ページの頭の写真（今日を 2026-11-09 にして撮る：TADORI_E2E_TODAY=2026-11-09）
+test('リリースまでの残課題（タイムライン）', async ({ page }) => {
+  await page.goto('/#phases')
+  await expect(page.locator('.tl-row').first()).toBeVisible()
+  await page.screenshot({ path: out('timeline') })
+})
+
+test('リリースまでの残課題（カード）', async ({ page }) => {
+  await page.goto('/#phases')
+  await page.locator('[data-gate-view="cards"]').click()
+  await expect(page.locator('.rail')).toBeVisible()
+  await page.screenshot({ path: out('cards') })
+})
+
+test('結合テストの残っているルール（漏れと直し方）', async ({ page }) => {
+  await page.goto('/#phases-it')
+  await expect(page.locator('main')).toContainText('R9')
+  await page.screenshot({ path: out('leaks') })
+})
+
+test('つながりを辿る（F-02）', async ({ page }) => {
+  await page.goto('/#trace-F-02')
+  await expect(page.locator('main')).toContainText('TC-07')
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: out('trace') })
+})
+
+test('ルールセット', async ({ page }) => {
+  await page.goto('/#rules')
+  await expect(page.locator('main')).toContainText('R1')
+  await page.screenshot({ path: out('rules') })
+})
+
+test('暗い配色', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('tadori-theme', 'dark') })
+  await page.goto('/#phases')
+  await expect(page.locator('.tl-row').first()).toBeVisible()
+  await page.screenshot({ path: out('dark') })
+})

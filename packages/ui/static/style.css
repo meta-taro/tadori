@@ -977,6 +977,7 @@
 .md blockquote { margin:8px 0; padding:4px 12px; border-left:3px solid var(--hairline-strong); color:var(--ink-subtle); }
 .md hr { border:none; border-top:1px solid var(--hairline); margin:16px 0; }
 .md a { color:var(--accent); }
+.md h2, .md h3, .md h4, .md h5, .md th { text-transform:none; letter-spacing:normal; }
 .md-table { overflow-x:auto; margin:10px 0; }
 .md table { border-collapse:collapse; font-size:13px; min-width:60%; }
 .md th, .md td { border:1px solid var(--hairline); padding:6px 10px; text-align:left; vertical-align:top; }

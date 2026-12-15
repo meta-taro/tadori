@@ -194,11 +194,39 @@
             <li>課題の並びは案件ごとに決められます（<code>.tadori/daily-format.tsv</code> の <code>issue_order</code>）。止まっている課題をいちばん下に置けます</li>
             <li>待ちの行には返事を待っているチャットの投稿を、本文の語にはその文書へのリンクを付けられます</li>
             <li>文字を選んで右クリックで、マーカー・下線を自分で引けます。エージェントが自分の印を付け直しても、人が引いた印は残ります</li>
-            <li>頭に、その日の予定が 1 日の流れとして出ます。朝にエージェントが置いた作業の順と、定例の会を並べます。週・月のカレンダー・予定の前の知らせ・試験用アカウントなどを置くマイwiki もあります</li>
+            <li>頭に、その日の予定が 1 日の流れとして出ます。朝にエージェントが置いた作業の順と、定例の会を並べます</li>
           </ul>
         </div>
         <figure class="shot"><img src="../img/daily-issues.png" width="1426" height="893" loading="lazy" alt="課題ごとの 1 日の進行。課題 F-02 の下に 1 行の要約、続いて番号付きの工程：詳細設計（延滞）W-05 は保留でやり終えた行が 1 つ、延滞者の貸出制限 W-07 は進行中、待ちの行が 1 つ。課題 Q-1 は待ちの行だけ"></figure>
       </div>
+
+      <div class="feature flip">
+        <div class="feature-text">
+          <h3>カレンダーと、予定の前の知らせ</h3>
+          <p>その日の予定と定例の会を、週と月の<strong>カレンダー</strong>で見ます。空いた時刻を押せば予定を足し、予定を押せば直せます。</p>
+          <ul>
+            <li>置き場所は案件の <code>.tadori/calendar/</code>。1 日 1 つの YAML と、定例の <code>recurring.yaml</code>。手で書いてもよく、git に残ります</li>
+            <li>朝にエージェントが作業の順を置き（<code>daily_plan</code>）、1 件ずつも足せます（<code>event_add</code>）</li>
+            <li>始まりの 10 分前（予定ごとに替えられます）に、画面の右下とデスクトップの通知で知らせます</li>
+            <li>済んだか・遅れたかは tadori が決めません。課題を結んだ予定には、その課題の行を書いた時刻を並べます</li>
+          </ul>
+        </div>
+        <figure class="shot"><img src="../img/calendar.png" width="1426" height="893" loading="lazy" alt="カレンダーの週の画面。月曜から金曜に朝会・昼休み・夕会の定例が縞で並び、木曜には試験の結果を読む・観点表を書く・週次の定例・画面の直しの予定がある。今の時刻に赤い線、右下に「朝会 あと 8 分（09:30）・会議室 A」の知らせ"></figure>
+      </div>
+
+      <div class="feature">
+        <div class="feature-text">
+          <h3>マイwiki：案件の覚え書き</h3>
+          <p>試験用アカウント・ローカルと共通の開発環境・備忘メモを、人とエージェントが同じページで読み書きします。</p>
+          <ul>
+            <li>1 ページ＝1 つの Markdown（<code>.tadori/wiki/</code>）。表やリストで書け、書いたら git に残ります</li>
+            <li>エージェントは <code>wiki_pages</code>・<code>wiki_read</code>・<code>wiki_write</code>・<code>wiki_remove</code> で読み書きします</li>
+            <li><strong>パスワード・トークン・鍵の値は置かせません</strong>。それらしき行があれば保存せず、どの行かを返します。値ではなく置き場所を書きます</li>
+          </ul>
+        </div>
+        <figure class="shot"><img src="../img/wiki.png" width="1426" height="893" loading="lazy" alt="マイwiki の画面。左にページの一覧と探す欄、右に試験用アカウントのページ。アカウント・権限・環境・パスワードの置き場所の表に admin-test・staff-test・admin-local が並ぶ"></figure>
+      </div>
+
 
       <div class="feature flip">
         <div class="feature-text">

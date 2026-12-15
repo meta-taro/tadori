@@ -17,7 +17,9 @@ if (process.argv.includes('--no-wbs')) await rm(join(dir, 'ledger/wbs.tsv'), { f
 await appendFile(join(dir, '.tadori/daily-format.tsv'), 'key\tvalue\nissue_order\tISS-ORD-2、*、ISS-ORD-1\n', 'utf8')
 
 // テストでは GitHub に新しい版を見に行かない（確かめる画面のテストは、返事を差し替えて見る）
-const server = spawn(process.execPath, [resolve(here, '../../cli/dist/main.js'), 'serve', dir, '--port', port], { stdio: 'inherit', env: { ...process.env, TADORI_UPDATE_CHECK: 'off', TADORI_APP_VERSION: '0.1.0' } })
+// 紹介ページの写真は、写真の日付をそろえるため「今日」を決めて撮る（TADORI_E2E_TODAY=YYYY-MM-DD）
+const today = process.env.TADORI_E2E_TODAY ? ['--today', process.env.TADORI_E2E_TODAY] : []
+const server = spawn(process.execPath, [resolve(here, '../../cli/dist/main.js'), 'serve', dir, '--port', port, ...today], { stdio: 'inherit', env: { ...process.env, TADORI_UPDATE_CHECK: 'off', TADORI_APP_VERSION: '0.1.0' } })
 const cleanup = async () => {
   server.kill()
   await rm(dir, { recursive: true, force: true })

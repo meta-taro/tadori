@@ -194,11 +194,39 @@
             <li>Choose the order of issues per project (<code>issue_order</code> in <code>.tadori/daily-format.tsv</code>), so a stalled issue can sit at the bottom</li>
             <li>Waiting lines can point at the chat post you are waiting on, and words in a line can link to the document they are about</li>
             <li>Select words and right-click to draw a marker or an underline yourself. Your marks stay when the agent rewrites its own marks</li>
-            <li>See the plan for the day at the top as the flow of the day: the order to work in, written by an agent in the morning, with the regular meetings. A week and month calendar, reminders before each event, and a project wiki for notes such as test accounts</li>
+            <li>See the plan for the day at the top as the flow of the day: the order to work in, written by an agent in the morning, with the regular meetings</li>
           </ul>
         </div>
         <figure class="shot"><img src="img/en/daily-issues.png" width="1426" height="893" loading="lazy" alt="Daily progress by issue. Under issue F-02 there is a one-line summary, then numbered steps: detailed design (overdue) W-05 on hold with a done line, restrict overdue borrowers W-07 in progress, and a waiting line. Issue Q-1 has only a waiting line"></figure>
       </div>
+
+      <div class="feature flip">
+        <div class="feature-text">
+          <h3>A calendar, with reminders</h3>
+          <p>See the plan for each day and the regular meetings on a week or month <strong>calendar</strong>. Click an empty time to add an event; click an event to edit it.</p>
+          <ul>
+            <li>It lives in the project, in <code>.tadori/calendar/</code>: one YAML file per day and <code>recurring.yaml</code> for regular events. Edit them by hand if you like; they go into git</li>
+            <li>An agent writes the morning plan (<code>daily_plan</code>) or adds events one at a time (<code>event_add</code>)</li>
+            <li>10 minutes before the start (changeable per event), a card appears on the screen and the desktop app shows a notification</li>
+            <li>tadori does not decide whether an item is done or late. For events tied to an issue, it shows the times lines for that issue were written</li>
+          </ul>
+        </div>
+        <figure class="shot"><img src="img/en/calendar.png" width="1426" height="893" loading="lazy" alt="The week view of the calendar. Regular stand-ups, lunch and wrap-ups are striped from Monday to Friday; Thursday also has reading the test results, writing the test viewpoints, the weekly review and fixing the screen. A red line marks the current time, and a reminder at the bottom right says Stand-up in 8 min (09:30), Room A"></figure>
+      </div>
+
+      <div class="feature">
+        <div class="feature-text">
+          <h3>My wiki: notes for the project</h3>
+          <p>Test accounts, local and shared development environments, reminders: people and agents read and write the same pages.</p>
+          <ul>
+            <li>One Markdown file per page (<code>.tadori/wiki/</code>). Write tables and lists; every save goes into git</li>
+            <li>Agents use <code>wiki_pages</code>, <code>wiki_read</code>, <code>wiki_write</code> and <code>wiki_remove</code></li>
+            <li><strong>No passwords, tokens or keys.</strong> A page with what looks like one is not saved, and the reply says which line. Write where the value is kept instead</li>
+          </ul>
+        </div>
+        <figure class="shot"><img src="img/en/wiki.png" width="1426" height="893" loading="lazy" alt="The My wiki screen. The page list and search on the left; the Test accounts page on the right, with a table of account, role, environment and where the password is kept for admin-test, staff-test and admin-local"></figure>
+      </div>
+
 
       <div class="feature flip">
         <div class="feature-text">
