@@ -2,6 +2,10 @@
 
 One line per version: what the version is about. From 0.3.0, version numbers follow the rules in the README ("Versions"). Trial builds (`-rc.N`) are not listed here.
 
+## 0.5.1
+
+The screen redraws at once when calendar events (`.tadori/calendar/*.yaml`) or wiki pages (`.tadori/wiki/*.md`) change, as it already did for TSV files, so events an agent adds with `event_add` show without reloading.
+
 ## 0.5.0
 
 Agent judgments a person can check: a checkpoint `ok` must point at a ledger or WBS ID, a file and line, or a URL; `grounded` rules flag daily lines that say something cannot be done without the source read and the screen tried; remaining work in test sheets (`section: remain`) comes first in the daily progress, with marks for a missing reason, due date, same-day update or sheet link; a default `sheet-start` checkpoint; and dated human logs found with `find_items` and `trace`.

@@ -1,6 +1,6 @@
 import { watch, type FSWatcher } from 'node:fs'
 import { readdir, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import type { ServerResponse } from 'node:http'
 import './i18n.js'
 import { t } from '@tadori/core'
@@ -9,7 +9,7 @@ import { t } from '@tadori/core'
 const DEBOUNCE_MS = 300
 /** 途中の網の機器に切られないよう、ときどき空の行を送る */
 const HEARTBEAT_MS = 25_000
-/** 見張りの知らせが届かない置き場所（同期のフォルダ・網の向こうのドライブなど）でも拾えるよう、ときどき TSV の更新時刻を見比べる */
+/** 見張りの知らせが届かない置き場所（同期のフォルダ・網の向こうのドライブなど）でも拾えるよう、ときどき見張るファイルの更新時刻を見比べる */
 const POLL_MS = 2_000
 /** 見比べるときに入らないフォルダ */
 const SKIP_DIRS = new Set(['.git', 'node_modules'])
@@ -22,15 +22,26 @@ export interface ChangeNotifier {
   close(): void
 }
 
-/** 案件の TSV の書き換えか（.git の中は見ない。git pull で入れ替わった TSV は、TSV そのものの変化として拾える） */
-const isProjectTsv = (name: string | null): boolean => {
+/** TSV のほかに、画面が読む案件のファイル（予定は YAML、wiki は md）。場所と拡張子の組 */
+const WATCHED_PLACES: readonly { folder: string; ext: string }[] = [
+  { folder: '.tadori/calendar/', ext: '.yaml' },
+  { folder: '.tadori/wiki/', ext: '.md' },
+]
+
+/**
+ * 画面へ知らせる書き換えか：案件の TSV、予定の YAML、wiki の md（.git の中は見ない。
+ * git pull で入れ替わったファイルは、そのファイルの変化として拾える）。name は案件のフォルダからの相対
+ */
+export const isWatchedFile = (name: string | null): boolean => {
   if (!name) return true // 名前が分からないときは、念のため知らせる
   const path = name.replace(/\\/g, '/')
-  return path.endsWith('.tsv') && !path.split('/').includes('.git')
+  if (path.split('/').includes('.git')) return false
+  if (path.endsWith('.tsv')) return true
+  return WATCHED_PLACES.some(place => path.startsWith(place.folder) && path.endsWith(place.ext))
 }
 
-/** 案件の TSV の、場所・更新時刻・大きさを並べた印（変わったかを見比べるため）。読めないフォルダは飛ばす */
-export async function tsvSignature(dir: string): Promise<string> {
+/** 見張るファイルの、場所・更新時刻・大きさを並べた印（変わったかを見比べるため）。読めないフォルダは飛ばす */
+export async function projectSignature(dir: string): Promise<string> {
   const parts: string[] = []
   const walk = async (folder: string): Promise<void> => {
     // 読めないフォルダ（権限・消えた途中）は見比べから外すだけで、見張りは止めない
@@ -38,7 +49,7 @@ export async function tsvSignature(dir: string): Promise<string> {
     for (const entry of entries) {
       const path = join(folder, entry.name)
       if (entry.isDirectory()) { if (!SKIP_DIRS.has(entry.name)) await walk(path); continue }
-      if (!entry.name.endsWith('.tsv')) continue
+      if (!isWatchedFile(relative(dir, path))) continue
       const info = await stat(path).catch(() => undefined)
       if (info) parts.push(`${path}|${info.mtimeMs}|${info.size}`)
     }
@@ -48,7 +59,7 @@ export async function tsvSignature(dir: string): Promise<string> {
 }
 
 /**
- * 案件のフォルダを見張り、TSV が書き換わったらつないでいる画面へ知らせる（Server-Sent Events）。
+ * 案件のフォルダを見張り、TSV・予定・wiki が書き換わったらつないでいる画面へ知らせる（Server-Sent Events）。
  * md-business で保存しても、git pull で入れ替わっても、tadori の画面がその場で描き直せるように。
  */
 export function watchProject(dir: string): ChangeNotifier {
@@ -62,7 +73,7 @@ export function watchProject(dir: string): ChangeNotifier {
   let watcher: FSWatcher | null = null
   try {
     watcher = watch(dir, { recursive: true }, (_event, name) => {
-      if (!isProjectTsv(name)) return
+      if (!isWatchedFile(name)) return
       if (timer) clearTimeout(timer)
       timer = setTimeout(broadcast, DEBOUNCE_MS)
     })
@@ -77,7 +88,7 @@ export function watchProject(dir: string): ChangeNotifier {
   const poll = setInterval(() => {
     if (!clients.size || polling) return
     polling = true
-    void tsvSignature(dir).then(signature => {
+    void projectSignature(dir).then(signature => {
       if (last !== undefined && signature !== last) {
         if (timer) clearTimeout(timer)
         timer = setTimeout(broadcast, DEBOUNCE_MS)
