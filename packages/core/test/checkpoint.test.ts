@@ -64,9 +64,9 @@ describe('節目（at）と項目（check）', () => {
     }
   })
 
-  test('案件が .tadori/checkpoints.tsv で節目を足せる（書かなければ既定の 4 つ）', async () => {
+  test('案件が .tadori/checkpoints.tsv で節目を足せる（書かなければ既定の 5 つ。試験シートに取りかかる前が先頭）', async () => {
     const project = await loadProject(dir)
-    expect(checkpointsOf(project).map(c => c.id)).toEqual(['cases-written', 'before-judge', 'before-post', 'before-commit'])
+    expect(checkpointsOf(project).map(c => c.id)).toEqual(['sheet-start', 'cases-written', 'before-judge', 'before-post', 'before-commit'])
   })
 
   test('節目の一覧は、その節目に効くルールだけ。check が無ければ label を項目にする', async () => {

@@ -25,7 +25,7 @@ export function checkpointTools(options: { projectDir?: string; today?: string; 
     if (!options.projectDir) return reply(t('No project is open. Open one with open_project'), true)
     return work(options.projectDir)
   }
-  const AT = { type: 'string', description: t('Checkpoint ID (e.g. cases-written, before-judge, before-post, before-commit). Omit to list the checkpoints') }
+  const AT = { type: 'string', description: t('Checkpoint ID (e.g. sheet-start, cases-written, before-judge, before-post, before-commit). Omit to list the checkpoints') }
   const TARGET = { type: 'string', description: t('WBS task ID or ledger ID the check is for. For a checkpoint that comes once a day (such as before a regular meeting), the date as YYYY-MM-DD; if it comes more than once a day, the date with a slot such as YYYY-MM-DD-1. Not used for before-commit (the staged change is the target)') }
   const REPO = { type: 'string', description: t('Only for before-commit: the absolute path of the repository you are about to commit to, when it is not the project folder. The target becomes <folder name of the repository>@<git write-tree of its staged change>') }
   return [

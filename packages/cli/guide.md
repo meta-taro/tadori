@@ -113,7 +113,7 @@ After fixing, run check again and make sure the gap is gone.
 
 Written agreements are easy to forget at the moment they matter. A checkpoint puts the rules that apply there in front of the agent as check items, and keeps a record that every one was checked.
 
-- Checkpoints: `cases-written` (test cases written), `before-judge` (before a verdict), `before-post` (before posting outside), `before-commit`. A project can define its own in `.tadori/checkpoints.tsv` (columns `id name nudge`), including ones that come once or several times a day, such as before a regular meeting (`before-meeting`)
+- Checkpoints: `sheet-start` (before starting a test sheet or a task: ask, through rules with `at`, whether the sheet started earlier still has empty cases, or whether cases that depend on time were set up on the first day), `cases-written` (test cases written), `before-judge` (before a verdict), `before-post` (before posting outside), `before-commit`. A project can define its own in `.tadori/checkpoints.tsv` (columns `id name nudge`), including ones that come once or several times a day, such as before a regular meeting (`before-meeting`)
   - Stages of the work flow (an MR was opened, a push was made, and so on) can be checkpoints too. Write the signal that the stage has started in the `enter` column, as a regular expression that matches the command the agent types (for example `^git push`). With `tadori stage <project> --hook PostToolUse` in a hook, when a command matches, the rules at that stage go to the agent as steps in order (the person's screen only shows the name of the stage). If the previous stage has steps but no record today, that is added too
   - Morning summary: `tadori brief <project> [--days 3] [--at <morning checkpoint>] --hook SessionStart` gives the agent the tasks past or near their end date, what is left per issue, the WBS columns named in `brief_columns` of `project.tsv` (for example `note|version`), and the rules at the morning checkpoint (known pitfalls and what to do). The person's screen shows one line of counts. No scores or percentages
   - What the steps actually are (which service, how to operate it) belongs in the project's rules and in `.tadori/howto/<topic>.md`. how_to (MCP) and `tadori how-to` (typed in the project folder) list the project's topics too; open one by its name or as `howto:<topic>`. Point to one from a rule's check as `howto:<topic>`
@@ -317,6 +317,13 @@ Write URL templates in `.tadori/links.tsv` (columns `tool url`) and the md / qa 
 Values you can insert: `{path}` (location from the project folder), `{repopath}` (location from the top of the git repository), `{abspath}`, `{line}`, `{id}`, `{rowid}` (the md-business row ID of a verification sheet row). A parameter whose inserted value is empty is left out of the link.
 Example: `md-business	md-business://open?repo=github.com/<owner>/<repository>&path={repopath}&line={line}&id={rowid}` (md-business uses `id=` before `line=`, and opens the sheet with that row selected)
 Templates such as `javascript:` `data:` `file:` are rejected when loading.
+
+## human-logs Searching human logs
+
+If you keep what people said (pasted from chat, what was posted, what was said in meetings) in dated md files (`YYYY-MM-DD.md`), list the folders in `.tadori/human-logs.tsv` (columns `path label`). `path` is relative to the project folder or absolute. tadori does not copy the logs; it reads them where they are (the place that keeps them is the source of truth).
+- `find_items`: besides ledger rows, returns the log lines that contain all the words, newest first, as "date label file:line text" (even a word not in the ledger is found if a log has it)
+- `trace`: after the links, shows the log lines that mention the ID (an ID followed or preceded by a letter, digit, `-` or `_` is read as a different ID). Logs are never used to judge links
+- A folder that cannot be read is reported as a note, not skipped silently
 
 ## sources Links to the source of truth, and when it was synced
 

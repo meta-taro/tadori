@@ -53,10 +53,11 @@ export interface ChecklistEntry {
   readonly check: string
 }
 
-/** 案件の節目（書かなければ既定の 4 つ。名前はいまの言語） */
+/** 案件の節目（書かなければ既定の 5 つ。名前はいまの言語） */
 export function checkpointsOf(project: Pick<Project, 'checkpoints'>): readonly Checkpoint[] {
   if (project.checkpoints?.length) return project.checkpoints
   const names: Record<(typeof DEFAULT_CHECKPOINT_IDS)[number], string> = {
+    'sheet-start': t('Before starting a test sheet or a task'),
     'cases-written': t('Test cases written'),
     'before-judge': t('Before giving a verdict'),
     'before-post': t('Before posting outside'),

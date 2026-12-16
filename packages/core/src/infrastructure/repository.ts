@@ -18,13 +18,14 @@ import { linksFromCell } from './daily-store.js'
  *   .tadori/statuses.tsv         WBS のステータスの設定
  *   .tadori/rulesets/*.tsv       工程ごとのルールセット
  *   .tadori/checks.tsv           チェックの記録（5W1H）
- *   .tadori/checkpoints.tsv      節目の並び（無くてもよい。無ければ既定の 4 つ）
+ *   .tadori/checkpoints.tsv      節目の並び（無くてもよい。無ければ既定の 5 つ）
  *   .tadori/checkpoint-log.tsv   節目で確かめた記録（追記だけ）
  *   ledger/items.tsv             台帳（設計書の章・節、commit、観点、試験ケース、試験の記録、指摘…）
  *   ledger/wbs.tsv               WBS のタスク
  *   ledger/approvals.tsv         人の承認の記録（人が書く）
  *   .tadori/kinds.tsv            種類の読み方（無くてもよい）
  *   .tadori/columns.tsv          列の読み方（無くてもよい）
+ *   .tadori/human-logs.tsv       人の記録（日付ごとの md）を置いている場所（無くてもよい。写さずに読む）
  */
 export const PATHS = {
   project: '.tadori/project.tsv',

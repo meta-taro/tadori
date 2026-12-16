@@ -266,8 +266,10 @@ export const JA_CLI: Readonly<Record<string, string>> = {
     '台帳の 1 行（指摘・試験ケース・設計書の章など）から上流と下流のつながりを辿り、切れている所（✗）を返す。つながりは台帳の ID だけで判定し、推測でつながない。「確かにそこが漏れていた」と認めるのは人なので、結果は人に見せて判断してもらうこと。',
   'ID of the row to start from (e.g. F-02)': '辿り始めの行の ID（例：F-02）',
   '{id} is not in the ledger. Search with find_items': '{id} は台帳にありません。find_items で探してください',
-  'Search ledger rows by ID or name (separate words with spaces to require all of them). Use it to find an ID to pass to trace.':
-    '台帳の行を ID か名前で探す（空白で区切ると、全部を含むもの）。trace に渡す ID を見つけるのに使う。',
+  'Search ledger rows by ID or name (separate words with spaces to require all of them). Use it to find an ID to pass to trace. If the project lists folders of dated human logs in .tadori/human-logs.tsv, matching log lines are returned too (date, file:line).':
+    '台帳の行を ID か名前で探す（空白で区切ると、全部を含むもの）。trace に渡す ID を見つけるのに使う。案件が .tadori/human-logs.tsv に日付ごとの人の記録の場所を書いていれば、合う記録の行も返す（日付・ファイル:行）。',
+  'Human logs (newest first):': '人の記録（新しい日から）：',
+  'Human logs that mention {id} (newest first):': '{id} が出てくる人の記録（新しい日から）：',
   'Words to search for (e.g. overdue, TC-07)': '探す言葉（例：延滞、TC-07）',
   'No row matches "{query}"': '「{query}」に合う行がありません',
   '- {id} ({kind}) {title}': '- {id}（{kind}）{title}',
@@ -492,7 +494,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'Nothing to check: nothing is staged': '確かめるものはありません（stage してある変更が無い）',
   'Read the items with checkpoint (MCP) or tadori checkpoint --at {at}, check each one, and record with checkpoint_record': 'checkpoint（MCP）か tadori checkpoint --at {at} で項目を読み、1 つずつ確かめて checkpoint_record で記録してください',
   'Give the checkpoint with --at (e.g. --at before-commit)': '節目を --at で渡してください（例：--at before-commit）',
-  'Checkpoint ID (e.g. cases-written, before-judge, before-post, before-commit). Omit to list the checkpoints': '節目の ID（例：cases-written・before-judge・before-post・before-commit）。省くと節目の一覧',
+  'Checkpoint ID (e.g. sheet-start, cases-written, before-judge, before-post, before-commit). Omit to list the checkpoints': '節目の ID（例：sheet-start・cases-written・before-judge・before-post・before-commit）。省くと節目の一覧',
   'Only for before-commit: the absolute path of the repository you are about to commit to, when it is not the project folder. The target becomes <folder name of the repository>@<git write-tree of its staged change>': 'before-commit でだけ使う：コミットするリポジトリが案件のフォルダと別のとき、そのリポジトリの絶対パス。対象は「<リポジトリのフォルダ名>@<その stage の git write-tree の値>」になる',
   'Target: {target}': '対象：{target}',
   '{at} {target} ({who}, {time}): {counts}': '{at} {target}（{who}・{time}）：{counts}',

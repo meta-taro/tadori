@@ -36,7 +36,7 @@ export interface ProjectState {
   readonly ruleMisses: Readonly<Record<string, MergedMisses>>
   /** ルールごとの、ルールセットに最初に入った commit の日（git の履歴から読む。commit していないルールは入らない） */
   readonly ruleAdded: Readonly<Record<string, string>>
-  /** 節目の並び（案件が決めたものか、既定の 4 つ） */
+  /** 節目の並び（案件が決めたものか、既定の 5 つ） */
   readonly checkpoints: readonly Checkpoint[]
   /** 前のチェックでは漏れだったが、いまは漏れの無い行（チェックの記録から読むだけ） */
   readonly resolved: readonly ResolvedItem[]

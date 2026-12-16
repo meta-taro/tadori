@@ -1,7 +1,7 @@
 import './i18n.js'
 import { readFile } from 'node:fs/promises'
 import { createInterface } from 'node:readline'
-import { currentLang, FAILURE_KINDS, joinList, lessonsByFailure, parseTsv, t, trace } from '@tadori/core'
+import { currentLang, FAILURE_KINDS, joinList, lessonsByFailure, mentionsInHumanLogs, parseTsv, searchHumanLogs, t, trace, type HumanLogResult } from '@tadori/core'
 import { fixText, formatCheck, formatTrace, originText } from './format.js'
 import { howTo } from './guide.js'
 import { committed, writeTools, type WriteContext } from './mcp-write.js'
@@ -115,6 +115,16 @@ export const DEFAULT_SCREEN_URL = 'http://127.0.0.1:4873'
 
 const MAX_FOUND = 30
 
+/**
+ * 人の記録（日付ごとの md）の合った行。場所を置いていない案件では空。
+ * 1 行は「日付 場所の名前 ファイル:行 本文」（開いて前後を読めるように、場所と行の番号を付ける）
+ */
+function humanLogText(result: HumanLogResult, heading: string): string {
+  const lines = result.hits.map(h => `- ${h.date} ${h.label} ${h.file}:${h.line} ${h.text}`)
+  const parts = [...(lines.length ? [heading, ...lines] : []), ...result.problems.map(p => t('Note: {warning}', { warning: p }))]
+  return parts.length ? `\n\n${parts.join('\n')}` : ''
+}
+
 const text = (body: string, isError = false): ToolResult => ({ content: [{ type: 'text', text: body }], ...(isError ? { isError } : {}) })
 
 /** 案件のフォルダが無いときの返事 */
@@ -208,9 +218,12 @@ function buildProjectTools(options: McpOptions): Tool[] {
       description: t('Follow the upstream and downstream links from one ledger row (a finding, a test case, a design section, etc.) and return where they break (✗). Links are judged only by ledger IDs, never by guessing. '
         + 'Only a person can confirm "yes, that was a gap", so show the result to a person and let them judge.'),
       inputSchema: { type: 'object', properties: { id: { type: 'string', description: t('ID of the row to start from (e.g. F-02)') } }, required: ['id'], additionalProperties: false },
-      run: async args => withState(({ project, state }) => {
+      run: async args => withState(async ({ project, state }) => {
         const result = trace(project, str(args.id))
-        return result ? text(formatTrace(result, state.origins)) : text(t('{id} is not in the ledger. Search with find_items', { id: str(args.id) }), true)
+        if (!result) return text(t('{id} is not in the ledger. Search with find_items', { id: str(args.id) }), true)
+        // 人の記録でその ID が出てくる行（会議で言われたこと・チャットに貼ったもの）。つながりの判定には使わない
+        const logs = humanLogText(await mentionsInHumanLogs(options.projectDir ?? '', result.start.id), t('Human logs that mention {id} (newest first):', { id: result.start.id }))
+        return text(`${formatTrace(result, state.origins)}${logs}`)
       }),
     },
     {
@@ -231,18 +244,20 @@ function buildProjectTools(options: McpOptions): Tool[] {
     },
     {
       name: 'find_items',
-      description: t('Search ledger rows by ID or name (separate words with spaces to require all of them). Use it to find an ID to pass to trace.'),
+      description: t('Search ledger rows by ID or name (separate words with spaces to require all of them). Use it to find an ID to pass to trace. If the project lists folders of dated human logs in .tadori/human-logs.tsv, matching log lines are returned too (date, file:line).'),
       inputSchema: { type: 'object', properties: { query: { type: 'string', description: t('Words to search for (e.g. overdue, TC-07)') } }, required: ['query'], additionalProperties: false },
-      run: async args => withState(({ state }) => {
+      run: async args => withState(async ({ state }) => {
         const words = str(args.query).trim().toLowerCase().split(/\s+/).filter(Boolean)
         const found = state.items.filter(i => words.every(w => `${i.id} ${i.title}`.toLowerCase().includes(w)))
-        if (!found.length) return text(t('No row matches "{query}"', { query: str(args.query) }))
+        // 人の記録（日付ごとの md）も同じ語で探す。台帳に無い語でも、記録にあれば返す
+        const logs = humanLogText(await searchHumanLogs(options.projectDir ?? '', words), t('Human logs (newest first):'))
+        if (!found.length) return text(`${t('No row matches "{query}"', { query: str(args.query) })}${logs}`)
         const lines = found.slice(0, MAX_FOUND).map(i => {
           const origin = state.origins[i.id]
           return `${t('- {id} ({kind}) {title}', { id: i.id, kind: state.labels.kinds[i.kind] ?? i.kind, title: i.title })}${origin ? `\n  ${originText(origin)}` : ''}`
         })
         if (found.length > MAX_FOUND) lines.push(t('{count} more. Add words to narrow it down', { count: found.length - MAX_FOUND }))
-        return text(lines.join('\n'))
+        return text(`${lines.join('\n')}${logs}`)
       }),
     },
     ...dailyTools(options),

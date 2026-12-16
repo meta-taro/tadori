@@ -164,6 +164,8 @@ export const JA: Readonly<Record<string, string>> = {
 
   // ---- 節目のチェック ----
   'Rule {id}: the checkpoint "{at}" is not defined ({allowed})': 'ルール {id}：節目「{at}」はありません（{allowed}）',
+  'Before starting a test sheet or a task': '試験書・作業に手を付ける前',
+  'Could not read the human logs at {path}: {message}': '人の記録の場所 {path} を読めません：{message}',
   'Test cases written': '試験ケースを書き終えた',
   'Before giving a verdict': '判定を付ける前',
   'Before posting outside': '外へ投稿する前',
