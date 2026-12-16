@@ -124,13 +124,18 @@
         <li>Reminders before each event: a card on the screen and an OS notification in the desktop app</li>
         <li>A project wiki in <code>.tadori/wiki/</code> for test accounts, environments and reminders, written by people and agents. Pages with what looks like a password or token are not saved</li>
       </ul>
-      <h3>Next: 0.5.0 — agent judgments a person can check</h3>
+      <h3>Done: 0.5.0 — agent judgments a person can check</h3>
       <ul>
         <li>A checkpoint <code>ok</code> must point at something real: a ledger or WBS ID, a file and line, or a URL. A self-reported <code>ok</code> is refused</li>
         <li>A daily line that says something cannot be done, or is someone else's, needs the place in the source it read and the screen it tried (a <code>grounded</code> rule)</li>
         <li>What is left comes first in the daily progress, with the reason and when it will be done; lines without them are marked</li>
         <li>A checkpoint before starting a test sheet or a piece of work</li>
-        <li>Notes from people (chat posts, what was said at the stand-up) read by date and found from search and trace</li>
+        <li>Notes from people (chat posts, what was said at the stand-up) read by date where they are kept, and found with <code>find_items</code> and <code>trace</code></li>
+      </ul>
+      <h3>Next: 0.6.0 — project files you can rely on across versions</h3>
+      <ul>
+        <li>Every ledger column and every file under <code>.tadori/</code> described in one document: what it holds, who writes it, and whether it may be empty</li>
+        <li>A test opens a project made with 0.5.0 and checks that it reads the same in the new version</li>
       </ul>
       <h3>Conditions for 1.0</h3>
       <ul>

@@ -114,6 +114,7 @@ The whole ledger is TSV on git. People can read it without tadori.
 .tadori/members.tsv        people and roles (optional)
 .tadori/daily/*.tsv        daily progress, one file per day
 .tadori/daily-format.tsv   daily-progress wording and options per project (optional; tadori how-to daily)
+.tadori/human-logs.tsv     folders of dated human logs (YYYY-MM-DD.md: chat posts, what was said in meetings), read where they are and found with find_items and trace (optional; tadori how-to human-logs)
 ledger/items.tsv           the ledger (design sections, commits, test viewpoints, test cases, test runs, findings, preventive actions)
 ledger/wbs.tsv             WBS tasks
 ledger/approvals.tsv       human approvals (written by people)
@@ -168,9 +169,9 @@ From 0.3.0, each part of the version number means something (versions already re
 - **MAJOR** (1.0.0): every condition for 1.0 is met
 - Trial builds are pre-releases such as `v0.3.0-rc.1` and are not offered as automatic updates
 
-**Done — 0.4.0:** a calendar and a project wiki. The plan for the day and the regular meetings live as YAML in `.tadori/calendar/`, shown on a week and month calendar where people add and edit events, with reminders before each event; project notes such as test accounts live as Markdown pages in `.tadori/wiki/`, without passwords.
+**Done — 0.5.0:** agent judgments a person can check. A checkpoint `ok` must point at something real (a ledger or WBS ID, a file and line, or a URL); a daily line that says something cannot be done needs the source it read and the screen it tried; what is left comes first in the daily progress, with the reason and when it will be done; a checkpoint before starting a test sheet; and notes from people (chat posts, what was said at the stand-up) can be found with `find_items` and `trace`.
 
-**Next — 0.5.0:** agent judgments a person can check. A checkpoint `ok` must point at something real (a ledger or WBS ID, a file and line, or a URL); a daily line that says something cannot be done needs the source it read and the screen it tried; what is left comes first in the daily progress, with the reason and when it will be done; a checkpoint before starting a test sheet; and notes from people (chat posts, what was said at the stand-up) can be traced.
+**Next — 0.6.0:** project files you can rely on across versions. Every ledger column and every file under `.tadori/` described in one document, and a test that opens a project made with 0.5.0 and checks it reads the same.
 
 **Conditions for 1.0:**
 
