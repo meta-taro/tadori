@@ -1587,3 +1587,21 @@ test.describe('マイwiki', () => {
     await expect(page.locator('.wiki-match').first()).toContainText('staff-test')
   })
 })
+
+test.describe('1 日の進行：残り', () => {
+  test('残りの行は、いちばん上の見出しに出て、足りないもの（理由・見込み・リンク）に札が付く', async ({ page }) => {
+    const day = '2026-10-21'
+    const post = (data: Record<string, unknown>) => page.request.post(`/api/daily/${day}/entries`, { headers: { 'x-tadori': '1', 'content-type': 'application/json' }, data })
+    expect((await post({ who: '検証担当', section: 'today', text: '貸出の試験を進めた', tag: 'doing' })).ok()).toBe(true)
+    expect((await post({ who: '検証担当', section: 'remain', text: '返却の試験シート No.3' })).ok()).toBe(true)
+    await page.goto('/#daily')
+    await expect(page.locator('#daily-date')).toBeVisible()
+    const loaded = page.waitForResponse(res => res.url().includes(`/api/daily?date=${day}`))
+    await page.locator('#daily-date').fill(day)
+    await page.locator('#daily-date').dispatchEvent('change')
+    await loaded
+    await expect(page.locator('.daily-section').first()).toHaveAttribute('data-section', 'remain')
+    const marks = page.locator('.daily-section[data-section="remain"] .daily-remain-mark')
+    await expect(marks).toContainText(['理由なし', '見込みなし', 'シートのリンクなし'])
+  })
+})

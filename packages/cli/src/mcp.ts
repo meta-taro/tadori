@@ -9,6 +9,7 @@ import { checkpointTools } from './mcp-checkpoint.js'
 import { docTools } from './mcp-docs.js'
 import { wikiTools } from './mcp-wiki.js'
 import { replyLines, replyReaders } from './replies.js'
+import { remainingText } from './daily-format.js'
 import { addDaily, DailyInputError, type DailyMark, generateDaily, isDay, loadDaily, removeDaily, updateDaily } from './daily.js'
 import { addEvent, calendarRange, meetingsText, removeEvent, removeMeeting, setMeeting, setPlan, updateEvent } from './day-plan.js'
 import type { DayRow } from '@tadori/core'
@@ -262,7 +263,7 @@ const markNote = (mark: DailyMark | undefined): string => {
 }
 
 function dailySchemas() {
-  const SECTION = { type: 'string', enum: ['today', 'next', 'consult', 'upkeep', 'summary'], description: t('today = Today / next = Next working day / consult = Questions / upkeep = Ledger upkeep (not work on deliverables) / summary = a short summary per issue to read out (needs issue, one per issue per day: what happened, which phase it is in, whether it finishes today, what comes next)') }
+  const SECTION = { type: 'string', enum: ['today', 'next', 'consult', 'upkeep', 'summary', 'remain'], description: t('today = Today / next = Next working day / consult = Questions / upkeep = Ledger upkeep (not work on deliverables) / summary = a short summary per issue to read out (needs issue, one per issue per day: what happened, which phase it is in, whether it finishes today, what comes next) / remain = work left in a test sheet (one line per sheet: the sheet name and the empty No.s in text, "Reason: …" and "Due: …" in text or note, the sheet URL in links; update it every day until the sheet is filled. It is carried to the next day and shown first)') }
   const DATE = { type: 'string', description: t('Date (YYYY-MM-DD). Empty for today') }
   const ENTRY_FIELDS = {
     who: { type: 'string', description: t('Owner (for two or more, "A・B")') },
@@ -382,8 +383,10 @@ function dailyTools(options: McpOptions): Tool[] {
         // 待ちのスレッドの返事の有無（返事が来ていれば、行を直すのはエージェントか人）
         const replies = replyLines(Object.entries(daily.replies).map(([id, reply]) => ({ id, service: daily.threads[id] ?? '', reply })))
         const replyWarn = replies.length ? `\n\n${replies.join('\n')}` : ''
+        // 残りの行で足りないもの（理由・見込み・今日の更新・シートのリンク）。直すのはエージェントか人
+        const remainWarn = daily.remaining.length ? `\n\n${t('{n} remaining lines are missing something: {list}. Fix them with daily_update.', { n: daily.remaining.length, list: daily.remaining.map(m => `${m.id}${remainingText(m.problems)}`).join(', ') })}` : ''
         const plan = daily.timeline.length ? `\n\n${t('Plan for the day (plan items with [ID], meetings from the calendar):')}\n${daily.timeline.map(timelineLine).join('\n')}` : ''
-        return text(`${t('{text}\n\nLines ({where}):\n{rows}', { text: daily.text, where, rows: rows.join('\n') })}${plan}${warn}${missingWarn}${replyWarn}`)
+        return text(`${t('{text}\n\nLines ({where}):\n{rows}', { text: daily.text, where, rows: rows.join('\n') })}${plan}${warn}${missingWarn}${replyWarn}${remainWarn}`)
       }),
     },
     {

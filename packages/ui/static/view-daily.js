@@ -18,6 +18,8 @@ let date = ''
 // 台帳の整備（台帳の行を足した・直した）は、成果物の作業と読み違えないよう別の見出しにする。無い日は出さない
 /** @type {Array<[string, string]>} */
 const SECTIONS = [['today', 'Today'], ['next', 'Next working day'], ['consult', 'Questions'], ['upkeep', 'Ledger upkeep']]
+/** 残り（試験シートのまだ空の欄。エージェントか人が書く）。行がある日だけ、いちばん上に出す */
+const REMAIN = /** @type {const} */ (['remain', 'Remaining'])
 
 /** 読み上げ（課題ごとの要約だけ）か、詳しく（今までどおりの細かい行）か。会議で読む・聞かれたら引く、を切り替える */
 let readMode = false
@@ -48,6 +50,27 @@ let issueLinks = /** @type {import('./types').Daily['issueLinks']} */ ({})
 let useWbsField = false
 /** WBS の作業の、正本の工程表の行の URL（作業 ID → URL）。どれにも無い案件では空 */
 let taskUrls = /** @type {Map<string, string>} */ (new Map())
+
+/** 残りの行で足りないもの（server が行の中身から決めたもの）。行の ID → 足りないもの */
+let remaining = /** @type {Map<string, readonly string[]>} */ (new Map())
+const REMAIN_LOOK = /** @type {Record<string, string>} */ ({ reason: 'No reason', due: 'No due date', stale: 'Not updated today', link: 'No sheet link' })
+
+/** 残りの行の、足りないものの札（要注意の色） */
+function remainChips(/** @type {string} */ id) {
+  return (remaining.get(id) ?? []).map(p => `<span class="chip hole daily-remain-mark"><span class="dot"></span>${esc(t(REMAIN_LOOK[p] ?? p))}</span>`).join('')
+}
+
+/**
+ * 残りの見出し（行が無ければ出さない）。番号は見出しの中で 1 から（今日からの番号は変えない）
+ * @param {readonly DailyEntry[]} entries
+ * @param {Origins} [origins]
+ */
+function remainHtml(entries, origins = {}) {
+  const list = entries.filter(e => e.section === REMAIN[0])
+  if (!list.length) return ''
+  const rows = list.map((e, i) => entryRow(e, i + 1, origins, !getWho())).join('')
+  return `<section class="daily-section" data-section="remain"><h2>${esc(t(REMAIN[1]))} ${esc(t('{n} items', { n: list.length }))}</h2><ol class="daily-list">${rows}</ol></section>`
+}
 
 const MARK_LOOK = /** @type {const} */ ({ ok: ['ok', 'Check recorded'], open: ['hole', 'Check has open misses'], missing: ['wait', 'No check record'] })
 
@@ -201,7 +224,7 @@ function entryRow(entry, no, origins = {}, isAll = true, isSummary = entry.secti
       // 要約は長くなりやすいので、折り返して全文を見せる（読み上げる文なので、途中で切らない）
       ? `<textarea class="inline-input daily-text daily-summary-text" data-entry="${esc(entry.id)}" rows="${Math.min(4, Math.max(2, Math.ceil(entry.text.length / 45)))}" aria-label="${esc(t('Text of row {n}', { n: no }))}" maxlength="500">${esc(entry.text)}</textarea>`
       : `<input class="inline-input daily-text" data-entry="${esc(entry.id)}" value="${esc(entry.text)}" aria-label="${esc(t('Text of row {n}', { n: no }))}" maxlength="500">`}
-    <span class="daily-badges">${badges}${markChip(entry.id)}${staleChip}</span>
+    <span class="daily-badges">${badges}${markChip(entry.id)}${remainChips(entry.id)}${staleChip}</span>
     ${updated ? `<span class="daily-updated cond mono" title="${esc(t('When this row was last added or edited'))}">${esc(updated)}</span>` : ''}
     <span class="daily-links">${origin}${threadLink(entry)}${entryLinks(entry)}</span>
     <span class="daily-meta">${badge}${issue}${wbs}</span>
@@ -223,7 +246,7 @@ function sectionsHtml(entries, origins = {}) {
   const summaryIds = new Set(entries.filter(e => e.section === 'summary').map(e => e.id))
   // 詳しくのときは、課題ごとの要約を今日の上にまとめて出す（読み上げのときは今日の欄の先頭に入る）
   const sections = readMode ? SECTIONS : [['summary', 'Summaries per issue'], ...SECTIONS]
-  return sections.map(([id, label]) => {
+  return remainHtml(entries, origins) + sections.map(([id, label]) => {
     const list = shown.filter(e => e.section === id)
     if ((id === 'upkeep' || id === 'summary') && !list.length) return ''
     const rows = list.map(e => entryRow(e, ++no, origins, isAll, summaryIds.has(e.id))).join('')
@@ -278,6 +301,7 @@ export async function renderDaily(view, state) {
   threadNames = daily.threads ?? {}
   threadReplies = daily.replies ?? {}
   marks = new Map((daily.marks ?? []).map(m => [m.id, m]))
+  remaining = new Map((daily.remaining ?? []).map(m => [m.id, m.problems]))
   issueLinks = daily.issueLinks ?? {}
   useWbsField = Boolean(daily.issueLinkField)
   // 並べ方：選んだことがあればそれ、無ければ課題の付いた行がある日は課題ごと（朝会のカンペにそのまま使えるように）
@@ -322,9 +346,9 @@ export async function renderDaily(view, state) {
     ${timelineHtml(daily.timeline ?? [], date)}
     ${byIssue ? focusHtml(daily.entries, issueContext) : ''}
     <div class="panel daily-sheet">
-      ${byIssue ? issueGroupsHtml(daily.entries, issueContext) : sectionsHtml(daily.entries, state.origins ?? {})}
+      ${byIssue ? remainHtml(daily.entries, state.origins ?? {}) + issueGroupsHtml(daily.entries.filter(e => e.section !== REMAIN[0]), issueContext) : sectionsHtml(daily.entries, state.origins ?? {})}
       <form class="add" id="daily-add">
-        <label>${esc(t('Section'))}<select name="section">${SECTIONS.map(([id, label]) => `<option value="${id}" ${id === 'consult' ? 'selected' : ''}>${esc(t(label))}</option>`).join('')}</select></label>
+        <label>${esc(t('Section'))}<select name="section">${[...SECTIONS, REMAIN].map(([id, label]) => `<option value="${id}" ${id === 'consult' ? 'selected' : ''}>${esc(t(label))}</option>`).join('')}</select></label>
         <label>${esc(t('Owner'))}<input name="who" value="${esc(getWho())}" maxlength="100"></label>
         <label class="grow">${esc(t('Text'))}<input name="text" required maxlength="500" placeholder="${esc(t('e.g. Ask when the test environment will be free'))}"></label>
         <div class="actions"><button type="submit" class="btn-primary">${esc(t('Add'))}</button></div>

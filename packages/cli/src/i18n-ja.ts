@@ -30,6 +30,13 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'Today': '今日',
   'Next working day': '次の作業日',
   'Ledger upkeep': '台帳の整備',
+  'Remaining: {count}': '残り：{count} 件',
+  'Reason (words)': '理由',
+  'Due (words)': '見込み・見込・完了見込',
+  'no reason': '理由なし',
+  'no due date': '見込みなし',
+  'not updated today': '今日の更新なし',
+  'no sheet link': 'シートのリンクなし',
   'Done': '済',
   'In progress': '作業中',
   'Planned': '予定',
@@ -265,8 +272,9 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'No row matches "{query}"': '「{query}」に合う行がありません',
   '- {id} ({kind}) {title}': '- {id}（{kind}）{title}',
   '{count} more. Add words to narrow it down': 'ほか {count} 件。言葉を足して絞ってください',
-  'today = Today / next = Next working day / consult = Questions / upkeep = Ledger upkeep (not work on deliverables) / summary = a short summary per issue to read out (needs issue, one per issue per day: what happened, which phase it is in, whether it finishes today, what comes next)':
-    'today＝今日 / next＝次の作業日 / consult＝相談 / upkeep＝台帳の整備（成果物の作業ではないもの） / summary＝課題ごとの読み上げ用の要約（issue が要る・1 日 1 課題に 1 つ。何があって・今どの工程か・今日終わるか・終わったら何をするか）',
+  'today = Today / next = Next working day / consult = Questions / upkeep = Ledger upkeep (not work on deliverables) / summary = a short summary per issue to read out (needs issue, one per issue per day: what happened, which phase it is in, whether it finishes today, what comes next) / remain = work left in a test sheet (one line per sheet: the sheet name and the empty No.s in text, "Reason: …" and "Due: …" in text or note, the sheet URL in links; update it every day until the sheet is filled. It is carried to the next day and shown first)':
+    'today＝今日 / next＝次の作業日 / consult＝相談 / upkeep＝台帳の整備（成果物の作業ではないもの） / summary＝課題ごとの読み上げ用の要約（issue が要る・1 日 1 課題に 1 つ。何があって・今どの工程か・今日終わるか・終わったら何をするか） / remain＝試験シートの残り（シート 1 つに 1 行。text にシートの名前と空の No.、text か note に「理由：…」と「見込：…」、links にシートの URL。シートが埋まるまで毎日直す。次の日へ持ち越し、文のいちばん先に出る）',
+  '{n} remaining lines are missing something: {list}. Fix them with daily_update.': '残りの行のうち {n} 件に足りないものがあります：{list}。daily_update で直してください。',
   'true for the text to read out: an issue with a summary shows the summary instead of its detailed lines for Today': 'true で読み上げの文にする（要約のある課題は、今日の細かい行の代わりに要約を出す）',
   'today = Today / next = Next working day / consult = Questions / upkeep = Ledger upkeep (not work on deliverables)':
     'today＝今日 / next＝次の作業日 / consult＝相談 / upkeep＝台帳の整備（成果物の作業ではないもの）',

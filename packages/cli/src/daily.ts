@@ -1,11 +1,11 @@
 import './i18n.js'
 import { resolve } from 'node:path'
 import {
-  BADGE_TONES, HIGHLIGHT_KINDS, buildDaily, checkReply, carriedOver, checkMarkOf, DAILY_SECTIONS, DAILY_TAGS, entriesFromSheet, loadProject, mergeDaily, ownersOf, previousDailyDate, readActivity, readDaily, readDailyFormat, readMembers,
-  parseThread, readAloud, THREAD_SERVICE_NAMES, readCheckpointLog, readStatusChanges, runsById, staleWaits, statusMismatches, t, withoutSummaries, writeDaily, type BadgeTone, type CheckMark, type CheckpointRun, type CommitResult, type DailyBadge, type DailyEntry, type DailyHighlight, type DailyLink, type HighlightKind, type DailySection, type ReplyCheck, type ReplyReader, type StatusMismatch,
+  BADGE_TONES, HIGHLIGHT_KINDS, buildDaily, checkReply, carriedOver, checkMarkOf, DAILY_SECTIONS, DAILY_TAGS, entriesFromSheet, loadProject, mergeDaily, ownersOf, previousDailyDate, readActivity, remainingProblems, readDaily, readDailyFormat, readMembers,
+  parseThread, readAloud, THREAD_SERVICE_NAMES, readCheckpointLog, readStatusChanges, runsById, staleWaits, statusMismatches, t, withoutSummaries, writeDaily, type BadgeTone, type CheckMark, type CheckpointRun, type CommitResult, type DailyBadge, type DailyEntry, type DailyHighlight, type DailyLink, type HighlightKind, type DailySection, type RemainingMark, type ReplyCheck, type ReplyReader, type StatusMismatch,
   shortOf, type Item, type Task, dayRows, readCalendarDay, readRecurring, type DayRow,
 } from '@tadori/core'
-import { checkMarkText, checkTagsOf, dailyFormatOf, formatEntries, orderByIssue, staleRuleOf, tagText, wbsLabel, whoMark, type DailyFormat } from './daily-format.js'
+import { checkMarkText, checkTagsOf, dailyFormatOf, formatEntries, orderByIssue, remainingWordsOf, staleRuleOf, tagText, wbsLabel, whoMark, type DailyFormat } from './daily-format.js'
 import { localToday } from './state.js'
 import { isLocalRef, localPathOf } from './local-ref.js'
 
@@ -45,6 +45,11 @@ export interface Daily {
    * mark＝ok / open / missing、text＝案件の言葉（文に出すのと同じ）、runs＝つないだ記録（画面がその記録へ飛ぶ）
    */
   readonly marks: readonly DailyMark[]
+  /**
+   * 残りの行（試験の正本のシートにまだ空の欄がある分）で、足りないもの。そろっている行は入れない。
+   * reason＝理由なし / due＝完了の見込みなし / stale＝今日に直していない / link＝シートへのリンクなし
+   */
+  readonly remaining: readonly RemainingMark[]
   /** 待ちのスレッドを結んだ行の、チャットの名前（行の ID → Slack など）。画面のリンクの表示名に使う。読めない URL の行は入れない */
   readonly threads: Readonly<Record<string, string>>
   /** 待ちのスレッドに返事が来たか（行の ID → 答え）。読む口を渡して確かめたときだけ入る。本文は持たない */
@@ -193,6 +198,7 @@ export async function loadDaily(dir: string, date: string, who?: string, view: D
   const runs = runsById(await readCheckpointLog(dir))
   const marks = marksOf(shown, runs, format)
   const markById = new Map(marks.map(m => [m.id, m.mark]))
+  const remaining = remainingProblems(shown, date, remainingWordsOf(format))
   const threaded = shown.flatMap(e => {
     const thread = parseThread(e.thread ?? '')
     return thread ? [{ id: e.id, thread }] : []
@@ -203,9 +209,9 @@ export async function loadDaily(dir: string, date: string, who?: string, view: D
   const [day, recurring] = await Promise.all([readCalendarDay(dir, date), readRecurring(dir)])
   // 行を書いた時刻は、担当で絞る前の全部の行から拾う（予定を担当に任せても、だれかが書いた課題の行は事実として出す）
   const timeline = dayRows(recurring, day, date, { lines: entries.filter(visible), ...(who ? { who } : {}) })
-  return { date, timeline, threads, replies, text: formatEntries(spoken, project, date, format, { showWho: !who, marks: markById, runs }), owners, entries: orderByIssue(shown, format), saved, intro: format.intro, links: linksOf(shown, format, project.tasks), ...issueLinksOf(project.items, shown, format), tags: DAILY_TAGS.map(tag => tagText(tag, format)).filter(Boolean),
+  return { date, timeline, threads, replies, text: formatEntries(spoken, project, date, format, { showWho: !who, marks: markById, runs, remaining: new Map(remaining.map(m => [m.id, m.problems])) }), owners, entries: orderByIssue(shown, format), saved, intro: format.intro, links: linksOf(shown, format, project.tasks), ...issueLinksOf(project.items, shown, format), tags: DAILY_TAGS.map(tag => tagText(tag, format)).filter(Boolean),
     whoMarks: who ? [] : [...new Set(shown.map(e => whoMark(e.who, format)).filter(Boolean))],
-    stale: { ids: staleWaits(shown, view.now ?? new Date(), staleRuleOf(format)).map(e => e.id), hours: staleRuleOf(format).hours }, marks,
+    remaining, stale: { ids: staleWaits(shown, view.now ?? new Date(), staleRuleOf(format)).map(e => e.id), hours: staleRuleOf(format).hours }, marks,
     mismatches: statusMismatches(shown, project.tasks, project.statuses) }
 }
 

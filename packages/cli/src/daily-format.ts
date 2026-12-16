@@ -1,5 +1,5 @@
 import './i18n.js'
-import { entriesFromSheet, nextWorkday, originOf, parseThread, t, THREAD_SERVICE_NAMES, type CheckMark, type CheckpointRun, type DailyEntry, type DailySheet, type Project, type StaleRule } from '@tadori/core'
+import { entriesFromSheet, nextWorkday, originOf, parseThread, t, THREAD_SERVICE_NAMES, type CheckMark, type CheckpointRun, type DailyEntry, type DailySheet, type Project, type RemainingProblem, type RemainingWords, type StaleRule } from '@tadori/core'
 import { originText } from './format.js'
 import { joinWords, listJoin, noteJoin } from './i18n.js'
 
@@ -36,6 +36,11 @@ export interface DailyFormat {
   readonly upkeep: string
   /** 台帳の整備を出すか：show＝出す / hide＝出さない */
   readonly upkeep_mode: string
+  /** 残り（試験の正本のシートにまだ空の欄がある分）の見出し。{count}＝件数。残りの行がある日だけ、今日より先に出す */
+  readonly remain: string
+  /** 残りの行で、理由・完了の見込みと読む語（「語：中身」の形で本文か補足に書く。「・」か「,」で区切る） */
+  readonly remain_reason: string
+  readonly remain_due: string
   /** 行の印の言葉（空にすると、その印は出さない） */
   readonly tag_done: string
   readonly tag_doing: string
@@ -91,6 +96,10 @@ export const DEFAULT_DAILY_FORMAT: DailyFormat = {
   intro: '',
   get upkeep() { return t('Ledger upkeep') },
   upkeep_mode: 'show',
+  get remain() { return t('Remaining: {count}') },
+  // 英語の語（Reason・Due）は、どの言語で読んでも足す（エージェントが英語で書いても通るように）
+  get remain_reason() { return [...new Set([t('Reason (words)'), 'Reason'])].join('・') },
+  get remain_due() { return [...new Set([t('Due (words)'), 'Due'])].join('・') },
   get tag_done() { return t('Done') },
   get tag_doing() { return t('In progress') },
   get tag_plan() { return t('Planned') },
@@ -136,6 +145,22 @@ export function checkMarkText(mark: CheckMark | undefined, format: DailyFormat):
   if (!mark || mark === 'none') return ''
   const word = { ok: format.check_ok, open: format.check_open, missing: format.check_missing }[mark]
   return word && format.check_format ? fill(format.check_format, { mark: word }) : ''
+}
+
+const wordsOf = (value: string): string[] => value.split(/[・,、]/).map(w => w.trim()).filter(Boolean)
+
+/** 残りの行で理由・見込みと読む語（案件の remain_reason・remain_due から） */
+export const remainingWordsOf = (format: DailyFormat): RemainingWords => ({ reason: wordsOf(format.remain_reason), due: wordsOf(format.remain_due) })
+
+/** 残りの行で足りないものの言葉（本文のうしろに出す） */
+export function remainingText(problems: readonly RemainingProblem[] | undefined): string {
+  const words: Record<RemainingProblem, () => string> = {
+    reason: () => t('no reason'),
+    due: () => t('no due date'),
+    stale: () => t('not updated today'),
+    link: () => t('no sheet link'),
+  }
+  return (problems ?? []).map(p => t(' <{mark}>', { mark: words[p]() })).join('')
 }
 
 /** 古い待ちの行の決まり（案件の stale_hours・wait_words から） */
@@ -237,6 +262,8 @@ export interface FormatOptions {
   readonly marks?: ReadonlyMap<string, CheckMark>
   /** 記録の ID → 1 回の記録（補足に、つないだ記録のまとめを出す） */
   readonly runs?: ReadonlyMap<string, CheckpointRun>
+  /** 残りの行の ID → 足りないもの（本文のうしろに出す） */
+  readonly remaining?: ReadonlyMap<string, readonly RemainingProblem[]>
 }
 
 export function formatEntries(entries: readonly DailyEntry[], project: Project, date: string, format: DailyFormat = DEFAULT_DAILY_FORMAT, options: FormatOptions = {}): string {
@@ -259,7 +286,11 @@ export function formatEntries(entries: readonly DailyEntry[], project: Project, 
     return perSection && rows.length ? [s.label, ...rows] : rows
   })
   const today = numbered[0]?.items.length ?? 0
+  // 残りは番号を振らない（今日からの通しの番号を変えないため）。会議でまず残りを見るので、いちばん先に出す
+  const remains = entries.filter(e => e.section === 'remain')
+  const remainLines = remains.map(e => `- ${whoText(e.who)}${e.text}${badgeText(e, format)}${remainingText(options.remaining?.get(e.id))}`)
   return [
+    ...(remains.length ? [[fill(format.remain, { count: String(remains.length) }), ...remainLines].join('\n')] : []),
     [fill(format.today, { date: mdWeekday(date), count: String(today) }), ...lines('today')].join('\n'),
     [fill(format.next, { date: mdWeekday(nextWorkday(date)) }), ...lines('next')].join('\n'),
     [format.consult, ...lines('consult')].join('\n'),

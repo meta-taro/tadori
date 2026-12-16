@@ -28,9 +28,10 @@ export interface DailyBadge {
 /**
  * upkeep＝台帳の整備（台帳の行を足した・直した。成果物の作業とは分けて出す）
  * summary＝課題ごとの要約（会議で読み上げる一言〜三言。書くのはエージェントか人で、tadori は文を作らない）
+ * remain＝残り（試験の正本のシートにまだ空の欄がある分。書くのはエージェントか人で、tadori は欄を数えない。文の頭に出す）
  */
-export type DailySection = 'today' | 'next' | 'consult' | 'upkeep' | 'summary'
-export const DAILY_SECTIONS: readonly DailySection[] = ['today', 'next', 'consult', 'upkeep', 'summary']
+export type DailySection = 'today' | 'next' | 'consult' | 'upkeep' | 'summary' | 'remain'
+export const DAILY_SECTIONS: readonly DailySection[] = ['today', 'next', 'consult', 'upkeep', 'summary', 'remain']
 
 /**
  * auto＝tadori が作った下書きのまま / edited＝人かエージェントが直した / manual＝人かエージェントが足した /
@@ -180,8 +181,23 @@ export function entriesFromSheet(sheet: DailySheet, continued = ''): DailyEntry[
  * 自動の行（WBS から作ったもの）は今日の WBS から作り直されるので持ち越さない（二重に出さない）。
  * 前の日の行は書き換えない。持ち越した行は自動の行と同じ扱いで、今日に直す・消すと、それが残る
  * （鍵は「carry:前の日:行の ID」）。
+ * 残りの行は、シートの欄が埋まるまで毎日出すので、持ち越した行（自動）も含めて残りのまま持ち越す。
+ * 直した時刻もそのまま持ち越すので、今日に直さなければ「今日の更新が無い」と出る。
  */
 export function carriedOver(previous: readonly DailyEntry[], previousDate: string): DailyEntry[] {
+  return [...carriedPlans(previous, previousDate), ...carriedRemains(previous, previousDate)]
+}
+
+function carriedRemains(previous: readonly DailyEntry[], previousDate: string): DailyEntry[] {
+  return previous
+    .filter(e => e.section === 'remain' && e.origin !== 'removed')
+    .map(e => {
+      const { checks: _checks, ...rest } = e
+      return { ...rest, id: '', origin: 'auto' as const, key: `carry:${previousDate}:${e.id}` }
+    })
+}
+
+function carriedPlans(previous: readonly DailyEntry[], previousDate: string): DailyEntry[] {
   return previous
     .filter(e => e.section === 'next' && (e.origin === 'manual' || e.origin === 'edited'))
     .map(e => {
