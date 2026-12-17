@@ -1,0 +1,26 @@
+# 定例（tadori のカレンダー）。days は mon・tue-fri・weekdays・月〜水・金 など。kind: meeting / break / work / other
+recurring:
+  - id: r1
+    title: 朝会
+    days: weekdays
+    start: "09:30"
+    end: "09:45"
+    kind: meeting
+    where: 会議室 A
+  - id: r2
+    title: 昼休み
+    days: weekdays
+    start: "12:00"
+    end: "13:00"
+    kind: break
+  - id: r3
+    title: 週次の定例
+    days: thu
+    start: "14:00"
+    end: "15:00"
+    kind: meeting
+  - id: r4
+    title: 夕会
+    days: mon-fri
+    start: "18:00"
+    kind: meeting

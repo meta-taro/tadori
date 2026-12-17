@@ -1,0 +1,6 @@
+#! md-business:test-spec-tsv/v1
+# タイトル: 返却の検証シート（架空）
+#@ rowid _id
+ケースID	項目	観点	結果:enum(OK|NG|保留)	_id
+TC-11	返却日を過ぎて返す	V-03	OK	r0000000000a1
+	返却を取り消す	V-03		r0000000000a2

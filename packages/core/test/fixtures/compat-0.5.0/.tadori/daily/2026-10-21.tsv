@@ -1,0 +1,5 @@
+id	who	section	text	wbs	issue	note	origin	key	tag	links	badges	updated	checks	thread	highlights
+m1	検証担当	remain	返却の検証シート No.2 が空			理由：仕様の確認待ち / 見込み：10/23	manual			返却の検証シート https://example.com/sheets/return		2026-10-21T09:10			
+m2	検証担当	today	観点表を見直した	W-05			manual		done		ok 済み	2026-10-21T10:00	20261028100000-1		key 観点表
+m3	検証担当	consult	TC-07 の手順を誰が直すか				manual		wait		wait 返事待ち	2026-10-21T11:00		https://example.slack.com/archives/C000000/p1000000000000000	note 誰が直すか
+m4	設計担当	next	詳細設計の 3 章を書く				manual		plan			2026-10-21T17:00			
