@@ -8,8 +8,8 @@ import { parseTsv, toTsv } from './tsv.js'
 
 /** 会のカレンダー（定例と臨時）。案件ごとに 1 つ。人が手で書いてもよい */
 export const MEETINGS_PATH = '.tadori/meetings.tsv'
-const MEETING_COLUMNS = ['name', 'days', 'date', 'time', 'end', 'note'] as const
-const PLAN_COLUMNS = ['id', 'time', 'end', 'text', 'issue', 'who'] as const
+export const MEETING_COLUMNS = ['name', 'days', 'date', 'time', 'end', 'note'] as const
+export const PLAN_COLUMNS = ['id', 'time', 'end', 'text', 'issue', 'who'] as const
 
 /** その日の予定のファイル（1 日の進行のファイルの隣。.plan.tsv なので、1 日の進行の日には数えない） */
 export const planPath = (date: string) => `${DAILY_DIR}/${date}.plan.tsv`

@@ -197,7 +197,7 @@ function sheetRowsToItems(rows: readonly TestSheetRow[], columns: SheetColumns, 
 }
 
 /** wbs.tsv の決まった列（これ以外の列は fields に入れる） */
-const TASK_COLUMNS = new Set(['id', 'phase', 'name', 'start', 'end', 'status', 'owner', 'issue', 'url', 'links'])
+export const TASK_COLUMNS = new Set(['id', 'phase', 'name', 'start', 'end', 'status', 'owner', 'issue', 'url', 'links'])
 
 function toTask({ row, line }: NumberedRow, problems: string[]): Task {
   const start = row.start ?? ''

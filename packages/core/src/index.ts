@@ -42,3 +42,4 @@ export { CALENDAR_DIR, calendarDayPath, readCalendarDay, readRecurring, RECURRIN
 export { trackedPaths } from './infrastructure/git.js'
 export { findSecrets, isPageName, MAX_PAGE_NAME, titleOf, type SecretLine } from './usecase/wiki.js'
 export { listWikiPages, MAX_PAGE_TEXT, readWikiPage, removeWikiPage, WIKI_DIR, WikiSecretError, wikiPagePath, writeWikiPage, type WikiPageInfo } from './infrastructure/wiki-store.js'
+export { PROJECT_FILES, RULE_COLUMNS, type ProjectFile } from './infrastructure/project-files.js'

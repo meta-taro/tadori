@@ -12,7 +12,7 @@ const MEMBERS = '.tadori/members.tsv'
 /** 1 日の進行の文の形（見出しの言葉など）。案件ごとに決める。書かなければ tadori の既定の形 */
 const DAILY_FORMAT = '.tadori/daily-format.tsv'
 // tag・links・badges・updated・checks・thread・highlights は後から足した列なので最後に置く（前の版で書いたファイルも、そのまま読める）
-const COLUMNS = ['id', 'who', 'section', 'text', 'wbs', 'issue', 'note', 'origin', 'key', 'tag', 'links', 'badges', 'updated', 'checks', 'thread', 'highlights'] as const
+export const DAILY_COLUMNS = ['id', 'who', 'section', 'text', 'wbs', 'issue', 'note', 'origin', 'key', 'tag', 'links', 'badges', 'updated', 'checks', 'thread', 'highlights'] as const
 
 /** 行のリンクは「表示名 URL | 表示名 URL」の 1 セルに書く（人が TSV を開いても読める。URL に空白は入らないので、最後の空白で分けられる） */
 const LINK_SEPARATOR = ' | '
@@ -125,7 +125,7 @@ export async function writeDaily(dir: string, date: string, entries: readonly Da
   const path = dailyPath(date)
   await mkdir(dirname(join(dir, path)), { recursive: true })
   const rows = entries.map(e => ({ ...e, wbs: e.wbs.join(','), issue: e.issue ?? '', note: e.note ?? '', key: e.key ?? '', tag: e.tag ?? '', links: linksToCell(e.links), badges: badgesToCell(e.badges), updated: e.updated ?? '', checks: (e.checks ?? []).join(','), thread: e.thread ?? '', highlights: highlightsToCell(e.highlights) }))
-  await writeFile(join(dir, path), toTsv(COLUMNS, rows as unknown as Record<string, string>[]), 'utf8')
+  await writeFile(join(dir, path), toTsv(DAILY_COLUMNS, rows as unknown as Record<string, string>[]), 'utf8')
   return commitFiles(dir, [path], message)
 }
 

@@ -97,7 +97,7 @@ claude mcp add tadori -- node /path/to/tadori/packages/cli/dist/main.js mcp /pat
 
 ## 案件のフォルダの置き方
 
-台帳はすべて git 上の TSV です。tadori が無くても人が読めます。
+台帳はすべて git 上の TSV です。tadori が無くても人が読めます。ファイルと列のすべてと、その意味は [docs/project-files.ja.md](docs/project-files.ja.md) にあります。
 
 ```text
 .tadori/project.tsv        案件の名前

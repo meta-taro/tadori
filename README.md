@@ -94,7 +94,7 @@ With `screen`, the agent can operate the tadori screen a person has open, using 
 
 ## Project folder layout
 
-The whole ledger is TSV on git. People can read it without tadori.
+The whole ledger is TSV on git. People can read it without tadori. Every file and every column, with what it means: [docs/project-files.md](docs/project-files.md).
 
 ```text
 .tadori/project.tsv        project name
