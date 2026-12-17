@@ -1,7 +1,7 @@
 // 版を上げるとき、README と紹介ページ（site/）が出す版に追いついているかを見る決まり。
 // 「覚えていたら見る」にせず、出す前の検査（pnpm release:check のハーネス）で外れを見つけて止めるため。
 // 見るもの：版数（CHANGELOG・README とロードマップの「次」「済み」）・入れ方（Node.js の版）・
-// ダウンロードの行き先（古い版に固定したリンク）・機能の説明（MCP の道具が手引きに載っているか）・画面の写真。
+// ダウンロードの行き先（古い版に固定したリンク）・機能の説明（MCP の道具と画面が手引きに載っているか）・画面の写真。
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, posix, relative } from 'node:path'
 
@@ -12,6 +12,8 @@ export interface DocsInput {
   readonly nodeMajor: number
   /** MCP の道具の名前（組んだ CLI の tools/list） */
   readonly tools: readonly string[]
+  /** 画面の名前（packages/ui/static/app.js の VIEWS。URL の #名前） */
+  readonly screens: readonly string[]
   /** 写真の手順（packages/ui/e2e/shots.spec.ts）で撮れる写真の名前 */
   readonly shots: readonly string[]
   /** MINOR の版で、前の MINOR から写真を撮り直したか（PATCH の版や、前の MINOR のタグが無いときは true） */
@@ -49,6 +51,7 @@ export function docsProblems(input: DocsInput): string[] {
     ...pinnedLinkProblems(input),
     ...nodeProblems(input),
     ...toolProblems(input),
+    ...screenProblems(input),
     ...photoProblems(input),
     ...featureLayoutProblems(input),
   ]
@@ -141,6 +144,12 @@ function toolProblems({ tools, files }: DocsInput): string[] {
   return problems
 }
 
+/** どの画面も、手引き（英語・日本語）に `#名前` の形で書いてあるか（画面を足したのに説明を忘れないように） */
+function screenProblems({ screens, files }: DocsInput): string[] {
+  return ['packages/cli/guide.md', 'packages/cli/guide.ja.md'].flatMap(guide =>
+    screens.filter(screen => !(files[guide] ?? '').includes(`\`#${screen}\``)).map(screen => `${guide}：画面 #${screen} の説明がありません`))
+}
+
 /** 文書が載せている写真を、リポジトリの中の場所（site/img/...）にして返す */
 export function photosOf(path: string, text: string): string[] {
   const found: string[] = []
@@ -188,6 +197,9 @@ export function readDocs(root: string, version: string, tools: readonly string[]
   const pages = walk('site').filter(path => path.endsWith('.html'))
   const files = Object.fromEntries([...fixed, ...pages].filter(path => existsSync(join(root, path))).map(path => [path, read(path)]))
   const engines = (JSON.parse(read('package.json')) as { engines?: { node?: string } }).engines?.node ?? ''
+  // 画面の一覧は app.js の VIEWS の鍵（「  名前: { label:」の行）
+  const views = read('packages/ui/static/app.js')
+  const screens = [...(views.slice(views.indexOf('const VIEWS = {'), views.indexOf('\n}\n', views.indexOf('const VIEWS = {'))).matchAll(/^ {2}(\w+): \{ label:/gm))].map(match => match[1] ?? '')
   const shots = [...read('packages/ui/e2e/shots.spec.ts').matchAll(/out\('([^']+)'\)/g)].map(match => match[1] ?? '')
   const [major, minor, patch] = parse(version)
   const previous = `v${major}.${minor - 1}.0`
@@ -197,6 +209,7 @@ export function readDocs(root: string, version: string, tools: readonly string[]
     version,
     nodeMajor: Number(engines.match(/\d+/)?.[0] ?? 0),
     tools,
+    screens,
     shots,
     photosSinceMinor,
     files,

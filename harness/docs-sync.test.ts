@@ -13,14 +13,15 @@ const base = (): DocsInput => ({
   version: '0.4.1',
   nodeMajor: 22,
   tools: ['daily', 'wiki_read'],
+  screens: ['daily', 'wiki'],
   shots: ['timeline', 'calendar'],
   photosSinceMinor: true,
   files: {
     'CHANGELOG.md': '# Changelog\n\n## 0.4.1\n\nFixes.\n\n## 0.4.0\n\nA calendar.\n',
     'README.md': 'You need Node.js 22+ and pnpm.\n\n**Next — 0.5.0:** something.\n\n![x](site/img/timeline.png)\n',
     'README.ja.md': 'Node.js 22 以上と pnpm が要ります。\n\n**次の 0.5.0：** なにか。\n',
-    'packages/cli/guide.md': 'Use `daily` and `wiki_read`.',
-    'packages/cli/guide.ja.md': '`daily` と `wiki_read` を使う。',
+    'packages/cli/guide.md': 'Use `daily` and `wiki_read`. Screens: `#daily`, `#wiki`.',
+    'packages/cli/guide.ja.md': '`daily` と `wiki_read` を使う。画面：`#daily`・`#wiki`。',
     'site/index.html': '<p>Requires Node.js 22 or later.</p><img src="img/en/timeline.png"><img src="img/en/calendar.png"><a href="https://github.com/meta-taro/tadori/releases/latest">get</a>',
     'site/ja/index.html': '<p>Node.js 22 以上が要ります。</p><img src="../img/timeline.png"><img src="../img/calendar.png">',
     'site/roadmap.html': '<h3>Done: 0.4.0 — a calendar</h3><h3>Next: 0.5.0 — more</h3>',
@@ -69,6 +70,13 @@ describe('README・紹介ページが出す版に追いついているかの決�
     const problems = docsProblems(input).join('\n')
     expect(problems).toMatch(/guide\.md.*event_add/)
     expect(problems).toMatch(/guide\.ja\.md.*event_add/)
+  })
+
+  test('画面（#daily のような名前）が手引き（英語・日本語）に載っていなければ止める', () => {
+    const input = { ...base(), screens: [...base().screens, 'calendar'] }
+    const problems = docsProblems(input).join('\n')
+    expect(problems).toMatch(/guide\.md.*#calendar/)
+    expect(problems).toMatch(/guide\.ja\.md.*#calendar/)
   })
 
   test('載せた写真のファイルが無い・写真の手順で撮れない写真を載せていれば止める', () => {

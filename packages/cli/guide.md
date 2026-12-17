@@ -273,6 +273,25 @@ Notes that people and agents keep together: test accounts, local and shared deve
 - **Never write the value of a password, token or key.** Write where it is kept (for example, the shared vault). A page with a value like `password: …` or `token = …`, a value in a "password" column of a table, or a common token or key format is not saved; the reply says which line (a "where the password is kept" column and vault names are fine)
 - Tables read well: `| Account | Role | Environment | Where the password is kept |`
 
+## views The screens
+
+`tadori serve` (or the desktop app) opens these screens. Each one has its own address after `#`, so you can pass a link in a meeting. Screens that open one row take its ID after a hyphen (for example `#trace-F-02`, `#calendar-2026-09-24`).
+
+| Screen | Address | What it shows |
+|---|---|---|
+| Product | `#browse` | Each phase with its WBS tasks, rules, ledger rows, gaps and pending approvals. `#browse-W-03` opens a task |
+| Remaining work to release | `#phases` | What is left in each phase before release: gaps and approvals still pending, as counts and the rows themselves |
+| Daily progress | `#daily` | Each person's day: today, the next working day, things to discuss, ledger upkeep and what is left, as text to read out and as a tree per issue (topic: daily) |
+| Calendar | `#calendar` | The week and month of events and regular meetings; people add, edit and remove events here. `#calendar-2026-09-24` opens a day |
+| My wiki | `#wiki` | The project's notes in `.tadori/wiki/` (topic: wiki). `#wiki-<name>` opens a page |
+| Rulesets | `#rules` | The rules by category, with how often each checkpoint found a miss in the last 30 days (topic: rules) |
+| Check log | `#log` | Checkpoint records and the check log, with a signal per rule and **Seen** for people (topic: checkpoint). `#log-<record ID>` opens a record, `#log?issue=<ID>` narrows to an issue |
+| Trace | `#trace` | One ledger row and everything linked to it, up and down, with the source of truth. `#trace-<ID>` starts from that row |
+| Document versions | `#doc` | The git history of a document named in the ledger's `source`, and the diff between two versions. `#doc-<path>` opens a document |
+| Projects | `#projects` | Projects opened on this PC; open another one from here |
+| Settings | `#settings` | Phases and WBS statuses of the project, and the look of the screen on this PC (color scheme) |
+| Glossary | `#glossary` | The words tadori uses on its screens, with what they mean |
+
 ## write Writing tools (MCP)
 
 Do not edit the ledger or setting TSVs directly; write with the tools below. Each one checks the shape and the IDs before writing, reads the project again after writing, and reverts and refuses any write that would make it unreadable. Once written, it commits (a person pushes).
