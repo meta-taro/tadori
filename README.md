@@ -169,9 +169,9 @@ From 0.3.0, each part of the version number means something (versions already re
 - **MAJOR** (1.0.0): every condition for 1.0 is met
 - Trial builds are pre-releases such as `v0.3.0-rc.1` and are not offered as automatic updates
 
-**Done — 0.5.0:** agent judgments a person can check. A checkpoint `ok` must point at something real (a ledger or WBS ID, a file and line, or a URL); a daily line that says something cannot be done needs the source it read and the screen it tried; what is left comes first in the daily progress, with the reason and when it will be done; a checkpoint before starting a test sheet; and notes from people (chat posts, what was said at the stand-up) can be found with `find_items` and `trace`.
+**Done — 0.6.0:** project files you can rely on across versions. Every ledger column and every file under `.tadori/` is described in one document, [docs/project-files.md](docs/project-files.md), checked by a test against what tadori reads; and a project written in the 0.5.0 form is kept frozen and a test checks that the new version reads it the same.
 
-**Next — 0.6.0:** project files you can rely on across versions. Every ledger column and every file under `.tadori/` described in one document, and a test that opens a project made with 0.5.0 and checks it reads the same.
+**Next — 0.7.0:** every tool and screen in the guide. Every MCP tool and every screen described in both the English and the Japanese guide, with a test that fails when one is missing.
 
 **Conditions for 1.0:**
 

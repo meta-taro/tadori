@@ -2,6 +2,10 @@
 
 One line per version: what the version is about. From 0.3.0, version numbers follow the rules in the README ("Versions"). Trial builds (`-rc.N`) are not listed here.
 
+## 0.6.0
+
+Project files you can rely on across versions: every file and column tadori reads or writes is described in `docs/project-files.md` (and the Japanese version), with a test that fails when one is left out; and a project written in the 0.5.0 form is kept frozen, with a test that the new version reads it the same.
+
 ## 0.5.1
 
 The screen redraws at once when calendar events (`.tadori/calendar/*.yaml`) or wiki pages (`.tadori/wiki/*.md`) change, as it already did for TSV files, so events an agent adds with `event_add` show without reloading.

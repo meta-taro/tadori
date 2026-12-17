@@ -132,10 +132,15 @@
         <li>A checkpoint before starting a test sheet or a piece of work</li>
         <li>Notes from people (chat posts, what was said at the stand-up) read by date where they are kept, and found with <code>find_items</code> and <code>trace</code></li>
       </ul>
-      <h3>Next: 0.6.0 — project files you can rely on across versions</h3>
+      <h3>Done: 0.6.0 — project files you can rely on across versions</h3>
       <ul>
-        <li>Every ledger column and every file under <code>.tadori/</code> described in one document: what it holds, who writes it, and whether it may be empty</li>
-        <li>A test opens a project made with 0.5.0 and checks that it reads the same in the new version</li>
+        <li>Every ledger column and every file under <code>.tadori/</code> described in one document (<a href="https://github.com/meta-taro/tadori/blob/main/docs/project-files.md">docs/project-files.md</a>): what it holds, who writes it, and whether it may be missing. A test fails when a file or column is left out</li>
+        <li>A project written in the 0.5.0 form is kept frozen, and a test checks that the new version reads it the same as 0.5.0 did</li>
+      </ul>
+      <h3>Next: 0.7.0 — every tool and screen in the guide</h3>
+      <ul>
+        <li>Every MCP tool and every screen described in the guide, in English and Japanese</li>
+        <li>A test fails when a tool or a screen is missing from either guide</li>
       </ul>
       <h3>Conditions for 1.0</h3>
       <ul>

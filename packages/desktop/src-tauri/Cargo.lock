@@ -3630,7 +3630,7 @@ dependencies = [
 
 [[package]]
 name = "tadori-desktop"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "serde_json",
  "sys-locale",
