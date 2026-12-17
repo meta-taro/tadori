@@ -2,6 +2,10 @@
 
 One line per version: what the version is about. From 0.3.0, version numbers follow the rules in the README ("Versions"). Trial builds (`-rc.N`) are not listed here.
 
+## 0.7.0
+
+Every tool and screen in the guide: all MCP tools and the 12 screens, with their `#` addresses, are described in the English and Japanese guides (`tadori how-to views`), and the release check stops when one is missing.
+
 ## 0.6.0
 
 Project files you can rely on across versions: every file and column tadori reads or writes is described in `docs/project-files.md` (and the Japanese version), with a test that fails when one is left out; and a project written in the 0.5.0 form is kept frozen, with a test that the new version reads it the same.

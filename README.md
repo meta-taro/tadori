@@ -169,9 +169,9 @@ From 0.3.0, each part of the version number means something (versions already re
 - **MAJOR** (1.0.0): every condition for 1.0 is met
 - Trial builds are pre-releases such as `v0.3.0-rc.1` and are not offered as automatic updates
 
-**Done — 0.6.0:** project files you can rely on across versions. Every ledger column and every file under `.tadori/` is described in one document, [docs/project-files.md](docs/project-files.md), checked by a test against what tadori reads; and a project written in the 0.5.0 form is kept frozen and a test checks that the new version reads it the same.
+**Done — 0.7.0:** every tool and screen in the guide. Every MCP tool and all 12 screens (with their `#` addresses) are described in both the English and the Japanese guide, and the release check stops when one is missing. With 0.6.0, the ledger columns and project files are documented and a 0.5.0 project is checked to read the same.
 
-**Next — 0.7.0:** every tool and screen in the guide. Every MCP tool and every screen described in both the English and the Japanese guide, with a test that fails when one is missing.
+**Next — 1.0.0:** the remaining conditions below need people: use on two real projects, a signed Windows installer, and the automatic update checked on real macOS and Windows machines.
 
 **Conditions for 1.0:**
 
