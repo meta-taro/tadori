@@ -64,7 +64,7 @@
     <div class="wrap article">
       <h2>1. Write one rule</h2>
       <p>In the ruleset for the detailed design phase (dd), add a rule saying “detailed design sections have the change column filled”. The kind of check is <code>filled</code> (a column is filled).</p>
-<pre><code>id	phase	kind	from	to	field	only	owner	label
+<pre tabindex="0"><code>id	phase	kind	from	to	field	only	owner	label
 R4	dd	filled	DD		change		Designer	Detailed design section states its post-change impact (changes / unchanged / undecided)</code></pre>
 
       <h2>2. The ledger holds only the section and what it is based on</h2>
@@ -85,7 +85,7 @@ R4	dd	filled	DD		change		Designer	Detailed design section states its post-change
 
       <h2>4. Check only the sections that change in the next phase</h2>
       <p>Sections whose post-change impact is “changes” should be referenced from a commit in the implementation phase. The rule's <code>only</code> column narrows the target to the sections that change. tadori won't demand commits for unchanged sections and produce gaps that exist only for show.</p>
-<pre><code>R6	impl	covered	DD	COMMIT		change=changes	Developer	Detailed design sections that change are referenced from a commit</code></pre>
+<pre tabindex="0"><code>R6	impl	covered	DD	COMMIT		change=changes	Developer	Detailed design sections that change are referenced from a commit</code></pre>
 
       <h2>5. Fix it, then check again</h2>
       <p>When the designer writes “changes” (or another value) for DD-2.3 and saves, the screen redraws on the spot. Running <code>tadori check --log</code> records the result in the check log (who, what, when, where, why, how).

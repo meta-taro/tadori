@@ -169,7 +169,7 @@ From 0.3.0, each part of the version number means something (versions already re
 - **MAJOR** (1.0.0): every condition for 1.0 is met
 - Trial builds are pre-releases such as `v0.3.0-rc.1` and are not offered as automatic updates
 
-**Done — 0.7.0:** every tool and screen in the guide. Every MCP tool and all 12 screens (with their `#` addresses) are described in both the English and the Japanese guide, and the release check stops when one is missing. With 0.6.0, the ledger columns and project files are documented and a 0.5.0 project is checked to read the same.
+**Done — 0.8.0:** usable by keyboard, at any text size, without relying on colour. All 12 screens (light and dark) and every page of the website pass the axe-core check for WCAG 2.2 AA in the release check; text colours meet AA contrast, the keyboard focus is always visible, reduced motion stops animation, screens do not overflow at 200% text, and lateness is written in words as well as colour. With 0.7.0, every MCP tool and screen is in the guide; with 0.6.0, the project files are documented and a 0.5.0 project is checked to read the same.
 
 **Next — 1.0.0:** the remaining conditions below need people: use on two real projects, a signed Windows installer, and the automatic update checked on real macOS and Windows machines.
 

@@ -64,7 +64,7 @@
     <div class="wrap article">
       <h2>1. ルールを 1 行書く</h2>
       <p>詳細設計の工程（dd）のルールセットに、「詳細設計の節には change 列が入っている」というルールを書きます。判定の種類は <code>filled</code>（列が埋まっている）です。</p>
-<pre><code>id	phase	kind	from	to	field	only	owner	label
+<pre tabindex="0"><code>id	phase	kind	from	to	field	only	owner	label
 R4	dd	filled	DD		change		設計担当	詳細設計の節に改修後の対応（変わる／変わらない／未決）が書いてある</code></pre>
 
       <h2>2. 台帳には、節と「何を元にしたか」だけ</h2>
@@ -85,7 +85,7 @@ R4	dd	filled	DD		change		設計担当	詳細設計の節に改修後の対応（
 
       <h2>4. 「変わる」と決めた節だけ、次の工程で確かめる</h2>
       <p>改修後の対応が「変わる」になった節は、実装の工程で commit から参照されているべきです。ルールの <code>only</code> 列で、対象を「変わる」の節だけに絞ります。「変わらない」節に commit を求めて、形だけの漏れを出すことはありません。</p>
-<pre><code>R6	impl	covered	DD	COMMIT		change=変わる	開発担当	改修後に「変わる」詳細設計の節が commit から参照されている</code></pre>
+<pre tabindex="0"><code>R6	impl	covered	DD	COMMIT		change=変わる	開発担当	改修後に「変わる」詳細設計の節が commit から参照されている</code></pre>
 
       <h2>5. 直したら、もう一度確かめる</h2>
       <p>設計担当が DD-2.3 に「変わる」などを書いて保存すると、画面はその場で描き直されます。<code>tadori check --log</code> で確かめた結果は、チェックの記録（5W1H）に残ります。

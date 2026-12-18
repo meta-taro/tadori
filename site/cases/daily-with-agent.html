@@ -74,7 +74,7 @@
 
       <h2>3. Move things forward with an agent, on the spot</h2>
       <p>Each person's agent reads the same daily progress over MCP and, when asked, adds, edits or removes rows with its tools. Moving a task forward is done with <code>task_update</code>, which commits immediately, so the “day the status changed” in the next day's draft is accurate too.</p>
-<pre><code>{ "tool": "task_update", "id": "W-03", "status": "done" }
+<pre tabindex="0"><code>{ "tool": "task_update", "id": "W-03", "status": "done" }
 { "tool": "daily_add", "section": "consult", "who": "Designer", "text": "Need to decide who reviews W-04" }</code></pre>
       <p>The agent can explain while pointing at the screen with its agent cursor. It never uses your mouse. Rows you edited, added or removed survive when the draft is regenerated.</p>
 

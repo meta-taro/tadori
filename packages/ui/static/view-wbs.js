@@ -106,11 +106,12 @@ function phaseGroupsHtml(state, tasks, prefix, showIssue) {
     const visible = inPhase.filter(t => wbsFilter === 'all' || t.status === wbsFilter).sort(SORTS[wbsSort].cmp(state))
     const open = inPhase.filter(t => !isDoneStatus(state, t.status))
     const worst = open.length ? Math.max(...open.map(t => lateDays(state, t))) : 0
+    // 色の印だけで遅れを伝えないよう、遅れていれば「N 日遅れ」の文字も出す
     const dot = open.length ? lateColor(worst) : 'var(--ok)'
     const dated = inPhase.filter(t => t.start)
     const range = dated.length ? `${shortDate(spanOf(dated).start)} – ${shortDate(spanOf(dated).end)}` : ''
     return `<details class="wbs-phase" data-group-key="${esc(key)}" ${closed.has(key) ? '' : 'open'}>
-      <summary><span class="tw">›</span><span class="late-dot" style="background:${dot}"></span>${esc(phase.name)}<span class="count">${visible.length}/${inPhase.length}</span><span class="dates">${range}</span></summary>
+      <summary><span class="tw">›</span><span class="late-dot" style="background:${dot}" aria-hidden="true"></span>${esc(phase.name)}${worst > 0 ? `<span class="late" style="color:${dot}">${esc(t('{n} days late', { n: worst }))}</span>` : ''}<span class="count">${visible.length}/${inPhase.length}</span><span class="dates">${range}</span></summary>
       ${visible.length ? visible.map(t => taskRow(state, t, showIssue)).join('') : `<div class="wbs-task muted"><span></span><span>${esc(t('No matching tasks'))}</span></div>`}
     </details>`
   }).join('')
@@ -193,8 +194,8 @@ export function renderWbs(view, state, reload, highlightId) {
     <h1>${esc(t('Product'))}</h1>
     <p class="lede">${esc(state.tasks.length ? t('Choose a project to open the outline of its {schedule}. In the MVP, the one project given at startup is shown.', { schedule: scheduleName(state) }) : t('Choose a project to see each phase: its rules, ledger rows, gaps and pending approvals.'))}</p>
     <div class="browser">
-      <div class="col" role="listbox" aria-label="${esc(t('Project'))}"><div class="col-head">${esc(t('Project'))}<span>1</span></div>
-        <button class="item" aria-selected="true"><span class="body"><span class="title">${esc(state.project.name)}</span><span class="meta">${period}</span></span><span class="chev">›</span></button>
+      <div class="col" role="group" aria-label="${esc(t('Project'))}"><div class="col-head">${esc(t('Project'))}<span>1</span></div>
+        <button class="item" aria-current="true"><span class="body"><span class="title">${esc(state.project.name)}</span><span class="meta">${period}</span></span><span class="chev">›</span></button>
       </div>
       <div class="col wide"><div class="col-head">${esc(state.tasks.length ? t('{schedule} · outline', { schedule: scheduleName(state) }) : t('Phases · outline'))}</div>
         <div class="wbs"><div class="wbs-head"><div><h3>${esc(state.project.name)}</h3><div class="meta">${period}</div>${issueListHtml(state)}</div>

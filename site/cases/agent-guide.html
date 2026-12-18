@@ -63,17 +63,17 @@
     <div class="wrap article">
       <h2>1. Connect the agent</h2>
       <p>With Claude Code, one line connects tadori's MCP server, pointed at your project folder.</p>
-<pre><code>claude mcp add tadori -- node &lt;tadori&gt;/packages/cli/dist/main.js mcp &lt;project-folder&gt;</code></pre>
+<pre tabindex="0"><code>claude mcp add tadori -- node &lt;tadori&gt;/packages/cli/dist/main.js mcp &lt;project-folder&gt;</code></pre>
       <p>A connected agent first reads <code>start</code> (getting started) and <code>agent-rules</code> (the rules it must follow) from <code>how_to</code>. The rules include “don't approve”, “don't decide that a gap is fixed” and “don't make up percentages or scores”.</p>
 
       <h2>2. Read the remaining work and the gaps</h2>
       <p><code>get_remaining</code> returns the gaps and pending approvals per phase, and <code>list_leaks</code> returns the owner and fix for each gap. They go through the same checking core as the screen, so the results never disagree with it.</p>
-<pre><code>- R4·DD-2.3 DD-2.3 “Lending limit check” has an empty post-change impact
+<pre tabindex="0"><code>- R4·DD-2.3 DD-2.3 “Lending limit check” has an empty post-change impact
   Owner: Designer   Fix: write in the “post-change impact” column of the DD-2.3 row (line 6) of ledger/items.tsv</code></pre>
 
       <h2>3. Explain by pointing at the screen</h2>
       <p>Pass “point, click, type, go, say” to <code>screen</code> and the agent cursor moves on the tadori screen the person has open. It first shows “here” with a yellow frame and a short note, then clicks within the page.</p>
-<pre><code>{ "action": "go", "hash": "#phases-dd" }
+<pre tabindex="0"><code>{ "action": "go", "hash": "#phases-dd" }
 { "action": "point", "target": "R4·DD-2.3", "message": "The designer will fix this gap" }</code></pre>
       <figure class="shot"><img src="../img/en/agent.png" width="1426" height="893" loading="lazy" alt="The agent cursor frames gap R4·DD-2.3 in yellow, with a note saying the designer will fix this gap"></figure>
       <p>You can keep using the same screen with your own mouse at the same time. The agent can only click what a person could click on screen — there are no shortcuts to checks or saving. It can't operate OS dialogs such as folder pickers, so it asks a person to do those.</p>

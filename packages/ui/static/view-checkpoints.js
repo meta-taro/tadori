@@ -280,7 +280,7 @@ export function renderCheckpoints(holder, state, runId) {
     <div class="cp-list"></div>
     <details class="cp-report-box" open>
       <summary>${esc(t('Summary for a report (facts only)'))}</summary>
-      <textarea id="cp-report" readonly rows="5"></textarea>
+      <textarea id="cp-report" readonly rows="5" aria-label="${esc(t('Summary for a report (facts only)'))}"></textarea>
       <button type="button" class="btn-ghost" id="cp-copy">${esc(t('Copy'))}</button>
     </details>` : `<p class="cond">${esc(t('No checkpoint checks yet. Give rules an "at" column, then agents record with checkpoint_record.'))}</p>`}`
   if (!all.length) return

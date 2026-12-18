@@ -34,7 +34,7 @@ export function markdownHtml(source) {
     if (/^\s*```/.test(line)) {
       const body = []
       for (i++; i < lines.length && !/^\s*```/.test(lines[i] ?? ''); i++) body.push(lines[i])
-      out.push(`<pre><code>${body.join('\n')}</code></pre>`)
+      out.push(`<pre tabindex="0"><code>${body.join('\n')}</code></pre>`)
       i++
       continue
     }
