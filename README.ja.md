@@ -71,6 +71,7 @@ git config core.hooksPath .githooks
 | `tadori nudge`・`tadori report`・`tadori stage`・`tadori brief` | エージェントのフック向け。記録をせずに節目を過ぎたことをエージェントへ知らせる（`nudge`）、前に知らせたあとの節目の記録を信号つきで人へ知らせる（`report`）、段に入った瞬間にその段の手順を渡す（`stage`）、朝のまとめ（終了予定を過ぎた・近いタスク。`brief`） |
 | `tadori how-to [話題]` | 使い方（MCP の `how_to` と同じ中身）。話題は start・ledger・rules・check・daily・write・screen・links・sources・agent-rules |
 | `tadori why <ID> [案件]` | その 1 件から上下に辿った全部と、線が切れている所 |
+| `tadori before <ID>[,<ID>...] [案件]` | 改修に手を付ける前に読む、つながった過去の指摘と、その再発防止の行とルール |
 | `tadori projects [案件...]` | 案件ごとに、漏れ・承認待ち・遅れているタスク（日数と担当）・今日が期日のタスク。合計や順位は出さない。フォルダを渡さなければ、デスクトップアプリの最近の案件 |
 | `tadori serve [案件]` | 手元（127.0.0.1）で画面を開く。リリースまでの残課題（タイムライン／カード）・WBS（課題の違う行が混ざれば課題で分ける）・ルールセット・1 日の進行・チェックの記録（節目の記録に信号：赤＝直していない・記録なし／黄＝エージェントの申告／青＝人が証拠を見て［見た］を押した）・資料の版と差分・つながりを辿る・案件の一覧（いま開いている案件と最近の案件）・設定 |
 | `tadori mcp [案件]` | MCP の口（標準入出力）。道具は使い方（`how_to`）・用語（`glossary`）・残課題（`get_remaining`）・漏れ（`list_leaks`）・つながり（`trace`）・台帳の行を探す（`find_items`）・画面の専用カーソル（`screen`）・1 日の進行（`daily`・`daily_add`・`daily_update` など）・節目（`checkpoint`・`checkpoint_record`）・失敗からルールを育てる（`lesson_add`・`list_lessons`）・資料の版（`doc_versions`）・書く道具（台帳・WBS・ルール・人の表・工程・記録つきの check・案件の切り替え。使い方は how_to の write）。人の承認を書く道具と、節目の記録の［見た］を押す道具は無い。`--screen` で操作する画面の場所を変えられる |

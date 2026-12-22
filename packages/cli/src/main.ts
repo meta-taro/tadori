@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util'
 import { basename, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import './i18n.js'
-import { appendChecks, initProject, langOf, ProjectLoadError, setLang, t, trace, type CheckRecord } from '@tadori/core'
+import { appendChecks, beforeChange, initProject, joinList, langOf, ProjectLoadError, setLang, t, trace, type CheckRecord } from '@tadori/core'
 import { formatCheck, formatTrace } from './format.js'
 import { loadState, localToday } from './state.js'
 import { startServer } from './server.js'
@@ -20,6 +20,7 @@ import { briefText } from './brief.js'
 import { isDay, loadDaily } from './daily.js'
 import { parentPidFromEnv, watchParent } from './parent-watch.js'
 import { projectsText, readRecentProjects } from './projects.js'
+import { beforeIds, formatBefore } from './before.js'
 
 const DEFAULT_PORT = 4870
 /** 使い方（いまの言語で。日本語の文は i18n-ja.ts） */
@@ -27,6 +28,7 @@ const usage = (): string => t(`Usage:
   tadori init [project folder] [--name project name]
   tadori check [project folder] [--log --who name --why reason] [--today YYYY-MM-DD]
   tadori why <ID> [project folder]
+  tadori before <ID>[,<ID>...] [project folder]
   tadori projects [project folder...] [--today YYYY-MM-DD]
   tadori serve [project folder] [--port {port}] [--today YYYY-MM-DD]
   tadori daily [project folder] [--who owner] [--date YYYY-MM-DD]
@@ -44,6 +46,7 @@ const usage = (): string => t(`Usage:
   check  Show the gaps and pending approvals per phase. Exit code 1 if there are gaps (works in CI too)
          With --log, add the results to the check records (.tadori/checks.tsv) as 5W1H
   why    Follow links up and down from one row and show where they break
+  before Before starting a change, list the past findings linked to it, with their preventive rows and rules
   projects  For each project, show gaps, pending approvals, late tasks and tasks due today (no totals or ranking). Without folders, the desktop app's recent projects
   serve  Start the screen on this machine (127.0.0.1)
   daily  Daily progress per person (Today, Next working day, Questions, Notes). --who filters by owner
@@ -155,6 +158,16 @@ async function main(): Promise<void> {
     const result = trace(project, id)
     if (!result) fail(t('{id} is not in the ledger', { id }))
     process.stdout.write(`${formatTrace(result, state.origins)}\n`)
+    return
+  }
+
+  if (command === 'before') {
+    const ids = beforeIds(rest[0] ?? '')
+    if (!ids.length) fail(t('Give the IDs of the change (e.g. tadori before W-07)'))
+    const { project } = await loadState(resolve(rest[1] ?? '.'), today)
+    const result = beforeChange(project, ids)
+    if (result.missing.length) fail(t('Not in the ledger: {ids}', { ids: joinList([...result.missing], '、') }))
+    process.stdout.write(`${formatBefore(ids, result)}\n`)
     return
   }
 

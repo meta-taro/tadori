@@ -352,6 +352,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   tadori init [project folder] [--name project name]
   tadori check [project folder] [--log --who name --why reason] [--today YYYY-MM-DD]
   tadori why <ID> [project folder]
+  tadori before <ID>[,<ID>...] [project folder]
   tadori projects [project folder...] [--today YYYY-MM-DD]
   tadori serve [project folder] [--port {port}] [--today YYYY-MM-DD]
   tadori daily [project folder] [--who owner] [--date YYYY-MM-DD]
@@ -369,6 +370,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   check  Show the gaps and pending approvals per phase. Exit code 1 if there are gaps (works in CI too)
          With --log, add the results to the check records (.tadori/checks.tsv) as 5W1H
   why    Follow links up and down from one row and show where they break
+  before Before starting a change, list the past findings linked to it, with their preventive rows and rules
   projects  For each project, show gaps, pending approvals, late tasks and tasks due today (no totals or ranking). Without folders, the desktop app's recent projects
   serve  Start the screen on this machine (127.0.0.1)
   daily  Daily progress per person (Today, Next working day, Questions, Notes). --who filters by owner
@@ -389,6 +391,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   tadori init [案件のフォルダ] [--name 案件の名前]
   tadori check [案件のフォルダ] [--log --who 名前 --why 理由] [--today YYYY-MM-DD]
   tadori why <ID> [案件のフォルダ]
+  tadori before <ID>[,<ID>...] [案件のフォルダ]
   tadori projects [案件のフォルダ...] [--today YYYY-MM-DD]
   tadori serve [案件のフォルダ] [--port {port}] [--today YYYY-MM-DD]
   tadori daily [案件のフォルダ] [--who 担当] [--date YYYY-MM-DD]
@@ -406,6 +409,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   check  工程ごとの漏れと承認待ちを出す。漏れがあれば終了コード 1（CI でも使える）
          --log を付けると、チェックの記録（.tadori/checks.tsv）に 5W1H で足す
   why    1 件から上下に辿り、線が切れている所を出す
+  before 改修に手を付ける前に読む、つながった過去の指摘と、その再発防止の行とルールを出す
   projects  案件ごとに、漏れ・承認待ち・遅れているタスク・今日が期日のタスクを並べる（合計や順位は出さない）。フォルダを渡さなければ、デスクトップアプリの最近の案件
   serve  手元（127.0.0.1）で画面を立ち上げる
   daily  人単位の 1 日の進行（今日・次の作業日・相談・補足）。--who で担当を絞る
@@ -689,4 +693,15 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'Saved wiki page {name}. {commit}': 'wiki のページ {name} を保存しました。{commit}',
   'Remove a wiki page (git keeps the earlier versions)': 'wiki のページを消す（前の版は git に残る）',
   'Removed wiki page {name}. {commit}': 'wiki のページ {name} を消しました。{commit}',
+  'Before starting a change, list the past findings linked to it: findings (kind F and FL) downstream of the change row or of a row it is directly based on, with the preventive rows (kind R) and rules grown from each. Pass a WBS task, a design section or any ledger ID. It only lists what the ledger links by ID; read them before you start.': '改修に手を付ける前に、つながった過去の指摘を並べる。改修の行か、その行が直接元にしている行から下流に出た指摘（種類 F と FL）と、それぞれの再発防止の行（種類 R）と、そこから生まれたルール。WBS のタスク・設計の節など、台帳のどの ID でも渡せる。台帳に ID で書かれたつながりを並べるだけ。手を付ける前に読む。',
+  'IDs of the change (e.g. W-07, DD-3.2)': '改修の ID（例：W-07、DD-3.2）',
+  'Give the IDs of the change (e.g. W-07)': '改修の ID を渡してください（例：W-07）',
+  'Not in the ledger: {ids}': '台帳にありません：{ids}',
+  'No past finding is linked to {ids}. Nothing to read before starting': '{ids} につながる過去の指摘はありません。手を付ける前に読むものはありません',
+  '- {id} {title} (linked through {via})': '- {id} {title}（つながり：{via}）',
+  'Preventive rows: {rows}': '再発防止：{rows}',
+  'There is no preventive row yet': '再発防止の行はまだありません',
+  'Rules grown from it: {rules}': 'そこから生まれたルール：{rules}',
+  'Past findings to read before starting {ids}: {count}': '{ids} に手を付ける前に読む過去の指摘 {count} 件',
+  'Give the IDs of the change (e.g. tadori before W-07)': '改修の ID を指定してください（例：tadori before W-07）',
 }

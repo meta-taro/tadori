@@ -1,7 +1,8 @@
 import './i18n.js'
 import { readFile } from 'node:fs/promises'
 import { createInterface } from 'node:readline'
-import { currentLang, FAILURE_KINDS, joinList, lessonsByFailure, mentionsInHumanLogs, parseTsv, searchHumanLogs, t, trace, type HumanLogResult } from '@tadori/core'
+import { beforeChange, currentLang, FAILURE_KINDS, joinList, lessonsByFailure, mentionsInHumanLogs, parseTsv, searchHumanLogs, t, trace, type HumanLogResult } from '@tadori/core'
+import { beforeIds, formatBefore } from './before.js'
 import { fixText, formatCheck, formatTrace, originText } from './format.js'
 import { howTo } from './guide.js'
 import { committed, writeTools, type WriteContext } from './mcp-write.js'
@@ -240,6 +241,19 @@ function buildProjectTools(options: McpOptions): Tool[] {
           id: r.item.id, title: r.item.title, rules: r.rules.length ? joinList(r.rules.map(x => x.id), '、') : t('no rule'),
         }))
         return text([t('{count} failure rows ({without} without a rule)', { count: rows.length, without }), ...lines].join('\n'))
+      }),
+    },
+    {
+      name: 'before',
+      description: t('Before starting a change, list the past findings linked to it: findings (kind F and FL) downstream of the change row or of a row it is directly based on, with the preventive rows (kind R) and rules grown from each. '
+        + 'Pass a WBS task, a design section or any ledger ID. It only lists what the ledger links by ID; read them before you start.'),
+      inputSchema: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' }, description: t('IDs of the change (e.g. W-07, DD-3.2)') } }, required: ['ids'], additionalProperties: false },
+      run: async args => withState(({ project }) => {
+        const ids = beforeIds(args.ids)
+        if (!ids.length) return text(t('Give the IDs of the change (e.g. W-07)'), true)
+        const result = beforeChange(project, ids)
+        if (result.missing.length) return text(t('Not in the ledger: {ids}', { ids: joinList([...result.missing], '、') }), true)
+        return text(formatBefore(ids, result))
       }),
     },
     {

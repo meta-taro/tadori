@@ -13,6 +13,7 @@ export { appendSeen, CHECKPOINT_SEEN, readSeen, type SeenRow } from './infrastru
 export { trace, type TraceResult, type TraceStep } from './usecase/trace.js'
 export { summarizeProject, type ProjectSummary, type LateTask, type TaskFact } from './usecase/project-summary.js'
 export { lessonsByFailure, FAILURE_KINDS, type FailureLessons } from './usecase/lessons.js'
+export { beforeChange, BEFORE_FINDING_KINDS, BEFORE_PREVENTION_KINDS, type BeforeFinding, type BeforeOptions, type BeforeResult } from './usecase/before.js'
 export { validatePhases, validateStatuses } from './usecase/settings.js'
 export { resolvedItems, type ResolvedItem } from './usecase/history.js'
 export { buildDaily, shortOf, nextWorkday, ownersOf, type DailyLine, type DailySheet, type StatusChange } from './usecase/daily.js'
