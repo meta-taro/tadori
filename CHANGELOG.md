@@ -2,6 +2,10 @@
 
 One line per version: what the version is about. From 0.3.0, version numbers follow the rules in the README ("Versions"). Trial builds (`-rc.N`) are not listed here.
 
+## 0.11.0
+
+Read the past before a change: `tadori before` and MCP `before` list the past findings linked by ID to a change (a WBS task or a design section), with their preventive rows and the rules grown from them; daily progress no longer re-reads every past commit of the ledger and WBS each time it opens.
+
 ## 0.10.0
 
 A playbook in the guide: `how_to` and `tadori how-to` have a `playbook` topic for setting up a project from zero (the order of the first weeks, growing rules from failures, what to do before a regular meeting or a report, before asking a person or posting outside); `start` and `agent-rules` point to it.
