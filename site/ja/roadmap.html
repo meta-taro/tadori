@@ -38,13 +38,36 @@
 <main id="main">
   <section class="hero">
     <div class="wrap">
-      <span class="eyebrow">2026 年 12 月 14 日 更新</span>
+      <span class="eyebrow">2026 年 12 月 23 日 更新</span>
       <h1>ロードマップ</h1>
       <p class="lede">段ごとに「次へ進んでよい条件」を置いて進めています。
         tadori が役に立つかどうかは、実際の案件で人が<strong>「確かにそこが漏れていた」</strong>と言えるかで決めます。言えなければ、開発をやめて公開を畳みます。</p>
     </div>
   </section>
 
+  <section id="progress" style="padding-top:0">
+    <div class="wrap article">
+      <h2>進み具合</h2>
+      <p>印の意味：<b>済み</b>＝画面で確かめた物（画面に出ない物は「画面の外」と、何で確かめたかを書く）・<b>途中</b>・<b>残り</b>。下の段ごとの本文は、書いた時のまま残しています。</p>
+      <table>
+        <thead><tr><th>項目</th><th>印</th><th>何で確かめたか</th></tr></thead>
+        <tbody>
+          <tr><td>1. 手元で起動する（MVP）</td><td>済み</td><td>画面（出す前の検査の画面の試験と、紹介ページの写真）</td></tr>
+          <tr><td>2. エージェントと一緒に進める</td><td>済み</td><td>画面と MCP（画面の試験・組んだ CLI と MCP を本物のプロセスで動かす試験）</td></tr>
+          <tr><td>0.3.0〜0.9.0 の主題</td><td>済み</td><td>画面（版ごとに撮り直した紹介ページの写真）</td></tr>
+          <tr><td>0.10.0 立ち回りの型</td><td>済み</td><td>画面の外（<code>tadori how-to playbook</code> の出力と手引きの試験）</td></tr>
+          <tr><td>macOS のインストーラーの署名と公証</td><td>済み</td><td>画面の外（リリースの CI で codesign・stapler・spctl）</td></tr>
+          <tr><td>3. 実際の案件 2 件で回す</td><td>残り</td><td>人の手が要る</td></tr>
+          <tr><td>Windows のインストーラーの署名</td><td>残り</td><td>人の手が要る（署名の審査）</td></tr>
+          <tr><td>最後の 0.x から 1.0 への自動更新を実機で確かめる</td><td>残り</td><td>人の手が要る</td></tr>
+          <tr><td>リリース前の確認（<code>tadori before</code>）</td><td>残り</td><td></td></tr>
+          <tr><td>同じ漏れの繰り返しを見る（<code>tadori repeat</code>）</td><td>残り</td><td></td></tr>
+          <tr><td>ほかの台帳から取り込む（<code>tadori import</code>）</td><td>残り</td><td></td></tr>
+          <tr><td>Node.js を同梱した版</td><td>残り</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
   <section style="padding-top:0">
     <div class="wrap road">
       <article class="stage">
