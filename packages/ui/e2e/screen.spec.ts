@@ -1605,3 +1605,34 @@ test.describe('1 日の進行：残り', () => {
     await expect(marks).toContainText(['理由なし', '見込みなし', 'シートのリンクなし'])
   })
 })
+
+test.describe('1 日の進行：今日の一言', () => {
+  test('一言は「その日の予定」のすぐ下に、行の一覧とは別の欄で出る。画面で直すと保存される', async ({ page }) => {
+    const day = '2026-10-21'
+    const lead = '貸出の上限は、あと少しで確かめ終わり、いまのところ問題はありません。返却の画面はもう少し確認が要ります。'
+    const res = await page.request.post(`/api/daily/${day}/entries`, { headers: { 'x-tadori': '1', 'content-type': 'application/json' }, data: { who: '設計担当', section: 'lead', text: lead } })
+    expect(res.ok()).toBe(true)
+    await page.goto('/#daily')
+    await expect(page.locator('#daily-date')).toBeVisible()
+    const loaded = page.waitForResponse(r => r.url().includes(`/api/daily?date=${day}`))
+    await page.locator('#daily-date').fill(day)
+    await page.locator('#daily-date').dispatchEvent('change')
+    await loaded
+    const box = page.locator('.daily-lead')
+    await expect(box.locator('textarea')).toHaveValue(lead)
+    // 並び：その日の予定 → 今日の一言 → 行の一覧（一言は行の一覧に入らない）
+    const order = await page.evaluate(() => {
+      const [timeline, leadBox, sheet] = ['.daily-timeline', '.daily-lead', '.daily-sheet'].map(s => document.querySelector(s))
+      return Boolean(timeline && leadBox && sheet && timeline.nextElementSibling === leadBox && (leadBox.compareDocumentPosition(sheet) & Node.DOCUMENT_POSITION_FOLLOWING))
+    })
+    expect(order).toBe(true)
+    await expect(page.locator('.daily-sheet')).not.toContainText('返却の画面はもう少し')
+    // 写す文でも、一言がいちばん先に出る
+    await expect(page.locator('.daily-preview')).toContainText(lead)
+    // 画面で直すと、その行が保存される
+    const saved = page.waitForResponse(r => r.request().method() === 'PUT' && r.url().includes(`/api/daily/${day}/entries/`))
+    await box.locator('textarea').fill(`${lead}直しました。`)
+    await box.locator('textarea').dispatchEvent('change')
+    expect((await saved).ok()).toBe(true)
+  })
+})

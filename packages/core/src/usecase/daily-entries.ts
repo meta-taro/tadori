@@ -29,9 +29,11 @@ export interface DailyBadge {
  * upkeep＝台帳の整備（台帳の行を足した・直した。成果物の作業とは分けて出す）
  * summary＝課題ごとの要約（会議で読み上げる一言〜三言。書くのはエージェントか人で、tadori は文を作らない）
  * remain＝残り（試験の正本のシートにまだ空の欄がある分。書くのはエージェントか人で、tadori は欄を数えない。文の頭に出す）
+ * lead＝今日の一言（要するに今日はこうだった、を話し言葉の 1 段落で。担当ごとに 1 日 1 つ。行の一覧とは別の、報告の要点。
+ *   書くのはエージェントか人で、tadori は文を作らない。文と画面のいちばん先に出す）
  */
-export type DailySection = 'today' | 'next' | 'consult' | 'upkeep' | 'summary' | 'remain'
-export const DAILY_SECTIONS: readonly DailySection[] = ['today', 'next', 'consult', 'upkeep', 'summary', 'remain']
+export type DailySection = 'today' | 'next' | 'consult' | 'upkeep' | 'summary' | 'remain' | 'lead'
+export const DAILY_SECTIONS: readonly DailySection[] = ['today', 'next', 'consult', 'upkeep', 'summary', 'remain', 'lead']
 
 /**
  * auto＝tadori が作った下書きのまま / edited＝人かエージェントが直した / manual＝人かエージェントが足した /

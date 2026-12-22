@@ -169,7 +169,7 @@ From 0.3.0, each part of the version number means something (versions already re
 - **MAJOR** (1.0.0): every condition for 1.0 is met
 - Trial builds are pre-releases such as `v0.3.0-rc.1` and are not offered as automatic updates
 
-**Done — 0.8.0:** usable by keyboard, at any text size, without relying on colour. All 12 screens (light and dark) and every page of the website pass the axe-core check for WCAG 2.2 AA in the release check; text colours meet AA contrast, the keyboard focus is always visible, reduced motion stops animation, screens do not overflow at 200% text, and lateness is written in words as well as colour. With 0.7.0, every MCP tool and screen is in the guide; with 0.6.0, the project files are documented and a 0.5.0 project is checked to read the same.
+**Done — 0.9.0:** the day in a word. Apart from the list of lines, daily progress takes one spoken paragraph per person per day (`section: lead`) saying what the day came to. An agent or a person writes it (tadori does not write the text); it sits right under the plan for the day, can be edited in place, and comes first in the read-out text and the copied text.
 
 **Next — 1.0.0:** the remaining conditions below need people: use on two real projects, a signed Windows installer, and the automatic update checked on real macOS and Windows machines.
 

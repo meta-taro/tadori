@@ -20,6 +20,8 @@ let date = ''
 const SECTIONS = [['today', 'Today'], ['next', 'Next working day'], ['consult', 'Questions'], ['upkeep', 'Ledger upkeep']]
 /** 残り（試験シートのまだ空の欄。エージェントか人が書く）。行がある日だけ、いちばん上に出す */
 const REMAIN = /** @type {const} */ (['remain', 'Remaining'])
+/** 今日の一言（要するに今日はこうだった、を話し言葉で。担当ごとに 1 日 1 つ）。行の一覧とは別に、その日の予定のすぐ下に出す */
+const LEAD = /** @type {const} */ (['lead', 'The day in a word'])
 
 /** 読み上げ（課題ごとの要約だけ）か、詳しく（今までどおりの細かい行）か。会議で読む・聞かれたら引く、を切り替える */
 let readMode = false
@@ -70,6 +72,30 @@ function remainHtml(entries, origins = {}) {
   if (!list.length) return ''
   const rows = list.map((e, i) => entryRow(e, i + 1, origins, !getWho())).join('')
   return `<section class="daily-section" data-section="remain"><h2>${esc(t(REMAIN[1]))} ${esc(t('{n} items', { n: list.length }))}</h2><ol class="daily-list">${rows}</ol></section>`
+}
+
+/**
+ * 今日の一言の欄。報告の要点なので、行の一覧の飾りではなく、その日の予定のすぐ下に大きく出し、その場で直せるようにする。
+ * 担当を選んでいて一言がまだ無ければ、空の欄に書くと足す（1 日 1 人に 1 つ）
+ * @param {readonly DailyEntry[]} entries
+ */
+function leadHtml(entries) {
+  const who = getWho()
+  const list = entries.filter(e => e.section === LEAD[0])
+  const box = (/** @type {string} */ attrs, /** @type {string} */ value, /** @type {string} */ label) =>
+    `<textarea class="inline-input daily-text daily-lead-text" ${attrs} rows="${Math.min(6, Math.max(3, Math.ceil(value.length / 60)))}" maxlength="500" aria-label="${esc(label)}" placeholder="${esc(t('e.g. The lending limit is almost checked and has no problems so far. The return screen still needs a little more checking.'))}">${esc(value)}</textarea>`
+  const rows = list.map(e => `<div class="daily-lead-row">
+      ${who ? '' : `<span class="daily-who">${esc(e.who)}</span>`}
+      ${box(`data-entry="${esc(e.id)}"`, e.text, t('The day in a word for {who}', { who: e.who }))}
+      <button type="button" class="btn-ghost" data-remove="${esc(e.id)}">${esc(t('Remove'))}</button>
+    </div>`).join('')
+  const blank = !list.length && who ? `<div class="daily-lead-row">${box('data-lead-new="1"', '', t('The day in a word for {who}', { who }))}</div>` : ''
+  const empty = !list.length && !who ? `<p class="cond">${esc(t('Nobody has written it yet. An agent writes it with daily_add (section lead), or pick an owner above and write it here.'))}</p>` : ''
+  return `<section class="panel daily-lead" aria-labelledby="daily-lead-head">
+    <h2 id="daily-lead-head">${esc(t(LEAD[1]))}</h2>
+    <p class="cond daily-lead-hint">${esc(t('What the day came to, in one spoken paragraph of about 300 characters. For each issue: done or how much is left, and any problems; then only the caution that affects a decision.'))}</p>
+    ${rows}${blank}${empty}
+  </section>`
 }
 
 const MARK_LOOK = /** @type {const} */ ({ ok: ['ok', 'Check recorded'], open: ['hole', 'Check has open misses'], missing: ['wait', 'No check record'] })
@@ -318,7 +344,12 @@ export async function renderDaily(view, state) {
   }
   // 課題ごとのときは、文の形も課題 → 工程 → 行のツリー（読み上げでも詳しくでも同じ形）
   const numbered = savedNumbers()
-  const copyText = byIssue ? issueTreeText(daily.entries, issueContext, numbered) : daily.text
+  // 課題ごとの並べ方でも、今日の一言は課題のツリーに入れず、文のいちばん先に出す
+  const leads = daily.entries.filter(e => e.section === LEAD[0])
+  const treeEntries = daily.entries.filter(e => e.section !== LEAD[0])
+  const leadText = leads.length ? `${t(LEAD[1])}\n${leads.map(e => (getWho() ? e.text : `${e.who}：${e.text}`)).join('\n')}\n\n` : ''
+  const leadPreview = leads.length ? `<section class="tree-lead"><h3>${esc(t(LEAD[1]))}</h3>${leads.map(e => `<p>${getWho() ? '' : `<strong>${esc(e.who)}</strong>：`}${esc(e.text)}</p>`).join('')}</section>` : ''
+  const copyText = byIssue ? leadText + issueTreeText(treeEntries, issueContext, numbered) : daily.text
   view.innerHTML = `
     <h1>${esc(t('Daily progress'))}</h1>
     <p class="lede">${daily.intro ? esc(daily.intro) : esc(t('Daily progress per person. The draft is built from WBS status changes, ledger changes and the check log. Edit the text in place; edited, added and removed rows stay even when the draft is rebuilt.'))}</p>
@@ -344,9 +375,10 @@ export async function renderDaily(view, state) {
     ${daily.missingIssueLinks?.length ? `<div class="note daily-missing-links" role="status">${ICON_INFO}<span>${esc(t('The source WBS row is not in the ledger for these issues: {ids}. Write its URL in the ledger', { ids: daily.missingIssueLinks.join(', ') }))}</span></div>` : ''}
     ${daily.saved ? '' : `<div class="note">${ICON_INFO}<span>${esc(t('This draft is not saved to the daily file yet. It is saved as soon as you edit or add a row.'))}</span></div>`}
     ${timelineHtml(daily.timeline ?? [], date)}
-    ${byIssue ? focusHtml(daily.entries, issueContext) : ''}
+    ${leadHtml(daily.entries)}
+    ${byIssue ? focusHtml(treeEntries, issueContext) : ''}
     <div class="panel daily-sheet">
-      ${byIssue ? remainHtml(daily.entries, state.origins ?? {}) + issueGroupsHtml(daily.entries.filter(e => e.section !== REMAIN[0]), issueContext) : sectionsHtml(daily.entries, state.origins ?? {})}
+      ${byIssue ? remainHtml(daily.entries, state.origins ?? {}) + issueGroupsHtml(daily.entries.filter(e => e.section !== REMAIN[0] && e.section !== LEAD[0]), issueContext) : sectionsHtml(daily.entries, state.origins ?? {})}
       <form class="add" id="daily-add">
         <label>${esc(t('Section'))}<select name="section">${[...SECTIONS, REMAIN].map(([id, label]) => `<option value="${id}" ${id === 'consult' ? 'selected' : ''}>${esc(t(label))}</option>`).join('')}</select></label>
         <label>${esc(t('Owner'))}<input name="who" value="${esc(getWho())}" maxlength="100"></label>
@@ -355,7 +387,7 @@ export async function renderDaily(view, state) {
       </form>
     </div>
     <h2>${esc(t('Text (with notes)'))}</h2>
-    <div class="panel daily-preview">${byIssue ? issueTreeHtml(daily.entries, issueContext, numbered) : previewHtml(daily.text, daily.links ?? [], daily.tags ?? [], daily.whoMarks ?? [], daily.entries ?? [])}</div>`
+    <div class="panel daily-preview">${byIssue ? leadPreview + issueTreeHtml(treeEntries, issueContext, numbered) : previewHtml(daily.text, daily.links ?? [], daily.tags ?? [], daily.whoMarks ?? [], daily.entries ?? [])}</div>`
 
   const dateInput = /** @type {HTMLInputElement} */ (within(view, '#daily-date'))
   dateInput.addEventListener('change', () => { if (dateInput.value) { date = dateInput.value; rerender() } })
@@ -383,6 +415,12 @@ export async function renderDaily(view, state) {
   const removeButtons = /** @type {NodeListOf<HTMLButtonElement>} */ (view.querySelectorAll('[data-remove]'))
   removeButtons.forEach(button => button.addEventListener('click', () =>
     write(`${base}/entries/${encodeURIComponent(button.dataset.remove ?? '')}`, 'DELETE', {}, t('the removal'), rerender)))
+  // 今日の一言がまだ無い担当は、空の欄に書くと一言の行として足す
+  const newLead = /** @type {HTMLTextAreaElement | null} */ (view.querySelector('[data-lead-new]'))
+  newLead?.addEventListener('change', () => {
+    const value = newLead.value.trim()
+    if (value) write(`${base}/entries`, 'POST', { section: LEAD[0], who: getWho(), text: value }, t('the row'), rerender)
+  })
   const addForm = /** @type {HTMLFormElement} */ (within(view, '#daily-add'))
   addForm.addEventListener('submit', e => {
     e.preventDefault()

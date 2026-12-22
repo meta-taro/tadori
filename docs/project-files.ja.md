@@ -264,7 +264,7 @@ tadori（`checkpoint_record`）が追記だけします。手で直さないこ�
 |---|---|
 | `id` | 行の ID |
 | `who` | 誰の行か |
-| `section` | `today`・`next`・`consult`・`upkeep`・`summary`・`remain` |
+| `section` | `today`・`next`・`consult`・`upkeep`・`summary`・`remain`・`lead`（今日の一言。担当ごとに 1 日 1 つ） |
 | `text` | 本文 |
 | `wbs` | WBS の ID。`,` で区切る |
 | `issue` | 課題の ID |
@@ -283,7 +283,7 @@ tadori（`checkpoint_record`）が追記だけします。手で直さないこ�
 
 無くてもよい。1 日の進行の文の形。`key`・`value` の行で、変えたいものだけ書きます。既定は手引き（`tadori how-to daily`）にあります。
 
-key：`today`・`next`・`consult`・`notes`・`wbs`・`continued`・`numbering`・`today_label`・`next_label`・`consult_label`・`group_after`・`intro`・`upkeep`・`upkeep_mode`・`remain`・`remain_reason`・`remain_due`・`tag_done`・`tag_doing`・`tag_plan`・`tag_wait`・`tag_upkeep`・`tag_checked`・`issue_link_field`・`issue_link_label`・`tag_format`・`who_format`・`badge_format`・`stale_hours`・`wait_words`・`check_tags`・`check_ok`・`check_open`・`check_missing`・`check_format`・`issue_order`
+key：`today`・`next`・`consult`・`notes`・`wbs`・`continued`・`numbering`・`today_label`・`next_label`・`consult_label`・`group_after`・`intro`・`upkeep`・`upkeep_mode`・`remain`・`lead`・`remain_reason`・`remain_due`・`tag_done`・`tag_doing`・`tag_plan`・`tag_wait`・`tag_upkeep`・`tag_checked`・`issue_link_field`・`issue_link_label`・`tag_format`・`who_format`・`badge_format`・`stale_hours`・`wait_words`・`check_tags`・`check_ok`・`check_open`・`check_missing`・`check_format`・`issue_order`
 
 ### `.tadori/calendar/recurring.yaml`
 

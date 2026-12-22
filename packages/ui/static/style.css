@@ -1015,6 +1015,13 @@
 /* いちばん上の帯：今日動かす課題を大きく、待ちだけの課題は線の下に小さく */
 /* その日の予定：「ある 1 日の流れ」の形。左に時刻、真ん中に縦の線と種類の丸、右に札。種類ごとに色を分け、過ぎた予定は薄く、今の時刻に印を置く */
 .daily-timeline { padding:18px 22px 20px; margin:0 0 16px; }
+/* 今日の一言：報告の要点。その日の予定のすぐ下に、行の一覧より目立つ形で置く */
+.daily-lead { padding:16px 22px 18px; margin:0 0 16px; border-left:4px solid var(--accent); }
+.daily-lead h2 { margin:0 0 4px; font-size:18px; font-weight:700; }
+.daily-lead-hint { margin:0 0 10px; font-size:12px; }
+.daily-lead-row { display:flex; gap:10px; align-items:flex-start; margin:0 0 8px; }
+.daily-lead-row .daily-who { flex:none; padding-top:8px; font-weight:600; }
+.daily-lead-text { flex:1; min-width:0; resize:vertical; font:inherit; font-size:15px; line-height:1.7; padding:8px 10px; white-space:pre-wrap; }
 .dl-top { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:0 0 12px; }
 .dl-top .cond { margin:0; font-size:12px; font-weight:600; letter-spacing:.02em; }
 .dl-open { font-size:12px; color:var(--accent-ink); text-decoration:none; }

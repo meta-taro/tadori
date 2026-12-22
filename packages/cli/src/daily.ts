@@ -437,9 +437,11 @@ async function addDailyNow(dir: string, date: string, input: unknown): Promise<{
     const same = entries.find(e => e.section === 'summary' && e.issue === issue && e.origin !== 'removed')
     if (same) throw new DailyInputError(t('{issue} already has a summary for this day ({id}). Edit that row instead', { issue, id: same.id }))
   }
+  const who = text(body, 'who', false) ?? ''
+  if (chosenSection === 'lead') assertOneLead(entries, who)
   const entry: DailyEntry = await withIssueHead(dir, {
     id: `m${n}`,
-    who: text(body, 'who', false) ?? '',
+    who,
     section: chosenSection,
     text: text(body, 'text', true) as string,
     wbs: (await wbsIds(dir, wbsList(body))) ?? [],
@@ -459,10 +461,22 @@ async function addDailyNow(dir: string, date: string, input: unknown): Promise<{
 }
 
 /**
+ * 今日の一言は、担当を付けて 1 日 1 人に 1 つ（2 つ目は今ある一言を直してもらう）。
+ * except は直している行（自分自身とは比べない）
+ */
+function assertOneLead(entries: readonly DailyEntry[], who: string, except?: string): void {
+  if (!who) throw new DailyInputError(t('A one-line summary of the day needs who (it is one per person per day)'))
+  const same = entries.find(e => e.section === 'lead' && e.who === who && e.id !== except && e.origin !== 'removed')
+  if (same) throw new DailyInputError(t('{who} already has a one-line summary for this day ({id}). Edit that row instead', { who, id: same.id }))
+}
+
+/**
  * 課題のある行の頭に、自動の行と同じ「課題番号 短い件名 」を付ける（読み上げで、どの課題の話か分かるように）。
  * もう課題番号で始まっていれば付けない（二重にしない）。短い件名は台帳の short 列、無ければ title
  */
 async function withIssueHead(dir: string, entry: DailyEntry): Promise<DailyEntry> {
+  // 今日の一言は話し言葉の 1 段落なので、課題番号を頭に付けない
+  if (entry.section === 'lead') return entry
   if (!entry.issue || entry.text.startsWith(`${entry.issue} `) || entry.text === entry.issue) return entry
   const item = (await loadProject(dir)).items.find(i => i.id === entry.issue)
   const name = item ? (shortOf(item.id, item.fields.short) || item.title) : ''
@@ -512,6 +526,7 @@ async function updateDailyNow(dir: string, date: string, id: string, input: unkn
     ...(checks?.length ? { checks } : {}),
     ...(thread ? { thread } : {}),
   }
+  if (merged.section === 'lead') assertOneLead(entries, merged.who, id)
   const headed = patch.text !== undefined || patch.issue !== undefined ? await withIssueHead(dir, merged) : merged
   const { entry, dropped } = dropLostPersonMarks(headed)
   const commit = await writeDaily(dir, date, entries.map(e => (e.id === id ? entry : e)), t('Edit daily progress line {id} ({date})', { id, date }))

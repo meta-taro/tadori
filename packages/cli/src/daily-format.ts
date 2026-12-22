@@ -38,6 +38,8 @@ export interface DailyFormat {
   readonly upkeep_mode: string
   /** 残り（試験の正本のシートにまだ空の欄がある分）の見出し。{count}＝件数。残りの行がある日だけ、今日より先に出す */
   readonly remain: string
+  /** 今日の一言（要するに今日はこうだった）の見出し。一言のある日だけ、いちばん先に出す */
+  readonly lead: string
   /** 残りの行で、理由・完了の見込みと読む語（「語：中身」の形で本文か補足に書く。「・」か「,」で区切る） */
   readonly remain_reason: string
   readonly remain_due: string
@@ -97,6 +99,7 @@ export const DEFAULT_DAILY_FORMAT: DailyFormat = {
   get upkeep() { return t('Ledger upkeep') },
   upkeep_mode: 'show',
   get remain() { return t('Remaining: {count}') },
+  get lead() { return t('The day in a word') },
   // 英語の語（Reason・Due）は、どの言語で読んでも足す（エージェントが英語で書いても通るように）
   get remain_reason() { return [...new Set([t('Reason (words)'), 'Reason'])].join('・') },
   get remain_due() { return [...new Set([t('Due (words)'), 'Due'])].join('・') },
@@ -289,7 +292,11 @@ export function formatEntries(entries: readonly DailyEntry[], project: Project, 
   // 残りは番号を振らない（今日からの通しの番号を変えないため）。会議でまず残りを見るので、いちばん先に出す
   const remains = entries.filter(e => e.section === 'remain')
   const remainLines = remains.map(e => `- ${whoText(e.who)}${e.text}${badgeText(e, format)}${remainingText(options.remaining?.get(e.id))}`)
+  // 今日の一言は報告の要点なので、残りよりも先に出す。番号は振らない。全員の分を並べるときは担当名を頭に付ける
+  const leads = entries.filter(e => e.section === 'lead')
+  const leadLines = leads.map(e => (options.showWho ? `${whoText(e.who)}${e.text}` : e.text))
   return [
+    ...(leads.length ? [[format.lead, ...leadLines].join('\n')] : []),
     ...(remains.length ? [[fill(format.remain, { count: String(remains.length) }), ...remainLines].join('\n')] : []),
     [fill(format.today, { date: mdWeekday(date), count: String(today) }), ...lines('today')].join('\n'),
     [fill(format.next, { date: mdWeekday(nextWorkday(date)) }), ...lines('next')].join('\n'),

@@ -264,7 +264,7 @@ One file per day. Written by tadori (`daily_add`, `daily_update`, the screen).
 |---|---|
 | `id` | Line ID |
 | `who` | Whose line |
-| `section` | `today`, `next`, `consult`, `upkeep`, `summary` or `remain` |
+| `section` | `today`, `next`, `consult`, `upkeep`, `summary`, `remain` or `lead` (the day in a word; one per person per day) |
 | `text` | The line |
 | `wbs` | WBS IDs, separated by `,` |
 | `issue` | Issue ID |
@@ -283,7 +283,7 @@ One file per day. Written by tadori (`daily_add`, `daily_update`, the screen).
 
 Optional. The text form of the daily progress, as `key` / `value` rows. Write only what you change. Defaults are in the guide (`tadori how-to daily`).
 
-Keys: `today`, `next`, `consult`, `notes`, `wbs`, `continued`, `numbering`, `today_label`, `next_label`, `consult_label`, `group_after`, `intro`, `upkeep`, `upkeep_mode`, `remain`, `remain_reason`, `remain_due`, `tag_done`, `tag_doing`, `tag_plan`, `tag_wait`, `tag_upkeep`, `tag_checked`, `issue_link_field`, `issue_link_label`, `tag_format`, `who_format`, `badge_format`, `stale_hours`, `wait_words`, `check_tags`, `check_ok`, `check_open`, `check_missing`, `check_format`, `issue_order`.
+Keys: `today`, `next`, `consult`, `notes`, `wbs`, `continued`, `numbering`, `today_label`, `next_label`, `consult_label`, `group_after`, `intro`, `upkeep`, `upkeep_mode`, `remain`, `lead`, `remain_reason`, `remain_due`, `tag_done`, `tag_doing`, `tag_plan`, `tag_wait`, `tag_upkeep`, `tag_checked`, `issue_link_field`, `issue_link_label`, `tag_format`, `who_format`, `badge_format`, `stale_hours`, `wait_words`, `check_tags`, `check_ok`, `check_open`, `check_missing`, `check_format`, `issue_order`.
 
 ### `.tadori/calendar/recurring.yaml`
 

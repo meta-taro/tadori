@@ -31,6 +31,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'Next working day': '次の作業日',
   'Ledger upkeep': '台帳の整備',
   'Remaining: {count}': '残り：{count} 件',
+  'The day in a word': '今日の一言',
   'Reason (words)': '理由',
   'Due (words)': '見込み・見込・完了見込',
   'no reason': '理由なし',
@@ -153,6 +154,8 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'Status {no} has the wrong shape (id, name and tone are required)': '{no} 番目のステータスの形が違います（id・name・tone が要ります）',
   'Not found': '見つかりません',
   'No tadori screen is open. Open the screen, then send again': 'tadori の画面が開いていません。画面を開いてから送ってください',
+  'A one-line summary of the day needs who (it is one per person per day)': '今日の一言には who（担当）が要ります（一言は担当ごとに 1 日 1 つです）',
+  '{who} already has a one-line summary for this day ({id}). Edit that row instead': '{who} のこの日の一言はもうあります（{id}）。その行を直してください',
   'A summary needs issue (the summary is one per issue)': '要約には issue（課題）が要ります（要約は課題ごとに 1 つです）',
   '{issue} already has a summary for this day ({id}). Edit that row instead': '{issue} にはこの日の要約がもうあります（{id}）。その行を直してください',
   'Another write is being saved in this project ({seconds} seconds so far). Nothing was changed. Try again in a moment': 'この案件では別の書き込みを保存しています（{seconds} 秒前から）。今回の変更はしていません。少し待ってからもう一度送ってください',
@@ -274,8 +277,8 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'No row matches "{query}"': '「{query}」に合う行がありません',
   '- {id} ({kind}) {title}': '- {id}（{kind}）{title}',
   '{count} more. Add words to narrow it down': 'ほか {count} 件。言葉を足して絞ってください',
-  'today = Today / next = Next working day / consult = Questions / upkeep = Ledger upkeep (not work on deliverables) / summary = a short summary per issue to read out (needs issue, one per issue per day: what happened, which phase it is in, whether it finishes today, what comes next) / remain = work left in a test sheet (one line per sheet: the sheet name and the empty No.s in text, "Reason: …" and "Due: …" in text or note, the sheet URL in links; update it every day until the sheet is filled. It is carried to the next day and shown first)':
-    'today＝今日 / next＝次の作業日 / consult＝相談 / upkeep＝台帳の整備（成果物の作業ではないもの） / summary＝課題ごとの読み上げ用の要約（issue が要る・1 日 1 課題に 1 つ。何があって・今どの工程か・今日終わるか・終わったら何をするか） / remain＝試験シートの残り（シート 1 つに 1 行。text にシートの名前と空の No.、text か note に「理由：…」と「見込：…」、links にシートの URL。シートが埋まるまで毎日直す。次の日へ持ち越し、文のいちばん先に出る）',
+  'lead = the day in a word: what the day came to, as one spoken paragraph of about 300 characters (needs who, one per person per day; not a list. For each issue, start with whether it is done or how much is left and whether there are problems, then add only the caution that affects a decision. Shown first on the screen, in the read-aloud text and in the notes) / today = Today / next = Next working day / consult = Questions / upkeep = Ledger upkeep (not work on deliverables) / summary = a short summary per issue to read out (needs issue, one per issue per day: what happened, which phase it is in, whether it finishes today, what comes next) / remain = work left in a test sheet (one line per sheet: the sheet name and the empty No.s in text, "Reason: …" and "Due: …" in text or note, the sheet URL in links; update it every day until the sheet is filled. It is carried to the next day and shown first)':
+    'lead＝今日の一言（要するに今日はこうだった、を話し言葉の 1 段落・300 文字前後で。who が要る・担当ごとに 1 日 1 つ。箇条書きにしない。課題ごとに、終わったか・あとどれくらいか・問題の有無から始め、判断に関わる要注意だけを一言足す。画面・読み上げの文・カンペのいちばん先に出る） / today＝今日 / next＝次の作業日 / consult＝相談 / upkeep＝台帳の整備（成果物の作業ではないもの） / summary＝課題ごとの読み上げ用の要約（issue が要る・1 日 1 課題に 1 つ。何があって・今どの工程か・今日終わるか・終わったら何をするか） / remain＝試験シートの残り（シート 1 つに 1 行。text にシートの名前と空の No.、text か note に「理由：…」と「見込：…」、links にシートの URL。シートが埋まるまで毎日直す。次の日へ持ち越し、文のいちばん先に出る）',
   '{n} remaining lines are missing something: {list}. Fix them with daily_update.': '残りの行のうち {n} 件に足りないものがあります：{list}。daily_update で直してください。',
   'true for the text to read out: an issue with a summary shows the summary instead of its detailed lines for Today': 'true で読み上げの文にする（要約のある課題は、今日の細かい行の代わりに要約を出す）',
   'today = Today / next = Next working day / consult = Questions / upkeep = Ledger upkeep (not work on deliverables)':
