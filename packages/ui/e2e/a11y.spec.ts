@@ -16,6 +16,9 @@ const SITE_DIR = fileURLToPath(new URL('../../../site/', import.meta.url))
 
 /** 見つかった問題を、どこの何かが読める 1 行ずつにする（落ちたときの出力を読むため） */
 async function violations(page: Page): Promise<string[]> {
+  // 画面の知らせ（toast）は 0.2 秒かけて出入りする。その途中は半ば透けて色の比べが下がるので、動き終わってから測る
+  // （ほかの試験が案件のファイルを書くと、開いている画面に「変更を反映しました」が出ることがある）
+  await page.waitForFunction(() => !document.getElementById('toast')?.getAnimations().some(a => a.playState === 'running'))
   const result = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
   return result.violations.flatMap(v => v.nodes.map(n => `${v.id}: ${n.target.join(' ')} — ${n.failureSummary?.split('\n')[1]?.trim() ?? v.help}`))
 }
