@@ -2,6 +2,10 @@
 
 One line per version: what the version is about. From 0.3.0, version numbers follow the rules in the README ("Versions"). Trial builds (`-rc.N`) are not listed here.
 
+## 0.10.0
+
+A playbook in the guide: `how_to` and `tadori how-to` have a `playbook` topic for setting up a project from zero (the order of the first weeks, growing rules from failures, what to do before a regular meeting or a report, before asking a person or posting outside); `start` and `agent-rules` point to it.
+
 ## 0.9.0
 
 The day in a word: daily progress takes one spoken paragraph per person per day (`section: lead`, apart from the list of lines) saying what the day came to; it sits right under the plan for the day on the screen, can be edited in place, and comes first in the read-out and copied text. tadori does not write it.
