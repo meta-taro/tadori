@@ -16,11 +16,23 @@ const SITE_DIR = fileURLToPath(new URL('../../../site/', import.meta.url))
 
 /** 見つかった問題を、どこの何かが読める 1 行ずつにする（落ちたときの出力を読むため） */
 async function violations(page: Page): Promise<string[]> {
-  // 画面の知らせ（toast）は 0.2 秒かけて出入りする。その途中は半ば透けて色の比べが下がるので、動き終わってから測る
-  // （ほかの試験が案件のファイルを書くと、開いている画面に「変更を反映しました」が出ることがある）
-  await page.waitForFunction(() => !document.getElementById('toast')?.getAnimations().some(a => a.playState === 'running'))
-  const result = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
+  // 画面の知らせ（toast）は、ほかの試験が案件のファイルを書いたときなどに勝手に出て、0.2 秒かけて出入りする。
+  // その途中は半ば透けて色の比べが下がり、検査が揺れる。画面ごとの検査からは外し、出し切った知らせを下の試験で測る
+  const result = await new AxeBuilder({ page }).withTags(WCAG_TAGS).exclude('#toast').analyze()
   return result.violations.flatMap(v => v.nodes.map(n => `${v.id}: ${n.target.join(' ')} — ${n.failureSummary?.split('\n')[1]?.trim() ?? v.help}`))
+}
+
+/** 出し切った画面の知らせ（toast）だけを測る（明・暗） */
+for (const theme of ['light', 'dark']) {
+  test(`画面の知らせ（${theme}）は、出し切った状態で WCAG 2.2 AA の自動検査で見つかる問題が無い`, async ({ page }) => {
+    await page.addInitScript(value => localStorage.setItem('tadori-theme', value), theme)
+    await page.goto('/#browse')
+    await expect(page.locator('#view')).not.toBeEmpty()
+    await page.evaluate(() => { const el = document.getElementById('toast'); if (el) { el.textContent = '変更を反映しました'; el.classList.add('show') } })
+    await page.waitForFunction(() => { const el = document.getElementById('toast'); return Boolean(el) && getComputedStyle(el as HTMLElement).opacity === '1' })
+    const result = await new AxeBuilder({ page }).withTags(WCAG_TAGS).include('#toast').analyze()
+    expect(result.violations.flatMap(v => v.nodes.map(n => `${v.id}: ${n.failureSummary ?? v.help}`))).toEqual([])
+  })
 }
 
 /** 画面が描き終わるのを待つ（画面は変更の知らせを受ける線を開いたままにするので、通信が止むのは待てない） */
