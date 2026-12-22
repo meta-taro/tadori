@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { joinList, t } from '../i18n.js'
 import { memberOf, type DailyEntry, type Member } from '../usecase/daily-entries.js'
+import { gitShow } from './git-show.js'
 import { PATHS } from './repository.js'
 import { parseTsv } from './tsv.js'
 
@@ -15,8 +16,7 @@ const rowsOf = (text: string): Rows => new Map(parseTsv(text).rows.filter(r => r
 
 async function show(dir: string, rev: string): Promise<Rows> {
   try {
-    const { stdout } = await run('git', ['show', `${rev}:./${PATHS.items}`], { cwd: dir, maxBuffer: MAX_BUFFER })
-    return rowsOf(stdout)
+    return rowsOf(await gitShow(dir, rev, PATHS.items))
   } catch {
     // その版に台帳が無い（最初の commit の前など）
     return new Map()

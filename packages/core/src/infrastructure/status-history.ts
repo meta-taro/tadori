@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import type { StatusChange } from '../usecase/daily.js'
+import { gitShow } from './git-show.js'
 import { PATHS } from './repository.js'
 import { parseTsv } from './tsv.js'
 
@@ -37,9 +38,8 @@ export async function readStatusChanges(dir: string, today: string): Promise<Sta
   const changes: StatusChange[] = []
   let previous: Map<string, string> | null = null
   for (const line of log.split('\n').filter(Boolean)) {
-    const [hash, date = ''] = line.split(' ')
-    const { stdout } = await run('git', ['show', `${hash}:./${PATHS.wbs}`], { cwd: dir, maxBuffer: MAX_BUFFER })
-    const current = statusesOf(stdout)
+    const [hash = '', date = ''] = line.split(' ')
+    const current = statusesOf(await gitShow(dir, hash, PATHS.wbs))
     if (previous) changes.push(...diff(previous, current, date))
     previous = current
   }
