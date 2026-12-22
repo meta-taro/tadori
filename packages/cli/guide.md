@@ -26,6 +26,8 @@ Look up the meaning of a word with the `glossary` tool (gap, phase gate, remaini
 5. Write phases → WBS → ledger → rules in that order (topic: ledger, rules), then see the gaps with `tadori check` (topic: check).
    A phase with no rules shows as "No rules (not checked yet)". That does not mean it passed.
 
+Read next: `playbook` (starting from zero, growing the rules, before a meeting).
+
 ## ledger Writing the ledger
 
 The files are TSV (tab-separated). Lines starting with `#` are comments and are skipped. Leave a cell empty when it has no value (do not fill it with `—` or `N/A`).
@@ -357,6 +359,57 @@ The ledger is a local copy; the source of truth (documents, sheets, issues) live
 tadori does not sync with the source of truth. For a row shown as stale, a person or an agent compares it with the source of truth; if they fixed it, record it with `item_update` (with `synced_by`), and if it is fine as is, with `item_synced`.
 Write URLs only in the project's `.tadori/sources.tsv` (never in tadori itself).
 
+## playbook How to work (starting from zero, growing the rules, before a meeting)
+
+A way of working for a person and an agent setting up a project for the first time. How each tool works is in its own topic (`start`, `daily`, `checkpoint`, `write` and so on).
+
+### Starting from zero
+
+Do not try to write a complete ruleset up front. Run the daily work, and add one rule each time a failure shows up. In the first one or two weeks, go in this order:
+
+1. Create the project (`start`). Put the WBS and the issues in the ledger, and write the links to the source of truth in `.tadori/sources.tsv` (`sources`). Do not copy the contents of the source into the ledger
+2. Write daily progress every day (`daily`). In the morning, the plan for the day with `daily_plan`; during the work, add and edit lines as things happen; in the evening, the day in a word (`section: lead`). That is enough at first
+3. Choose checkpoints (`checkpoint`). Two are enough at first: before posting outside (`before-post`) and before a regular meeting (for example `before-meeting`, added in `.tadori/checkpoints.tsv`). Also decide the meeting time, and that preparation starts an hour before it
+4. Keep the human logs. Keep what people told you and what you posted in chat, as is, in one md per day, and write where they are in `.tadori/human-logs.tsv` (`human-logs`). Later you can find "was this said?" with `find_items` and `trace`
+5. When a finding or a failure shows up, add it to the ledger and the rules in the way described under "Growing the rules" below. In the first month, one or two new rules a day is normal
+6. From the failures that happened twice, stop them with hooks or checking tools (`tadori checkpoint verify`, `tadori nudge`). Rely less on people paying attention
+7. Once a week, look at failures without a rule with `list_lessons`, and at the rules that are often missed (how many misses checkpoints found) on the rules screen and in `list_rules`, and fix them together with a person
+
+### Growing the rules (failure → mechanism)
+
+- When a finding or a failure shows up, use `lesson_add` on the spot. It adds the failure row to the ledger (kind `FL` by default) and the rule born from it, with `source`. Do not end with "I will be careful"
+- Attach a rule to the checkpoint where it should work (`at`). A rule placed where nobody reads it does not work
+- Before adding a rule, write one bad example the rule should stop, and check that it stops it (write the failing example first, for rules too)
+- When the same failure happens a second time, turn it into a machine stop (a hook or a checking tool), not only a written rule. Do not rely on attention for the third time
+- Add where you checked (file:line, a ledger ID or a URL) to every statement you make firmly. Write "(checking)" for what you have not checked. `checkpoint_record` does not accept a "checked" that is only your own word either
+- Apply what people tell you to the way work is done now (the columns of the sheet, how results are judged), not word for word. Do not change the way of working on your own
+
+### Before a regular meeting or a report
+
+- Start preparing about an hour before the meeting, without being told. tadori does not start on its own, so call `tadori nudge --at <the before-meeting checkpoint>` from a scheduled start or a hook. Starting just before is too late
+- The order: read the source of truth again → fix the daily progress lines → read the before-meeting checkpoint with `checkpoint` and record it with `checkpoint_record` → hand over the text from `daily` with `read: true` as it is. Do not write your own separate notes
+- Put the day in a word at the top of the notes: about 300 characters of spoken words a person can read out as is. It is "what the day came to", apart from the list, and the most important part of the report
+- The first line of a report is "done / not yet, how much is left (estimate) / problems or not". Do not start with the details. Example: "Almost all checked, no problems. The return screen is still being checked and needs half a day more."
+- Before the meeting, read waiting lines again to see whether an answer came. Do not report an old screen state as a fact (`daily` can check whether a waited-for thread has an answer)
+- Raise another owner's delay as a question, without blame (`section: consult`)
+
+### Before asking a person, before posting outside
+
+- Before asking a person, follow the ledger, My wiki and the human logs (`find_items`, `trace`, `wiki_read`). If the answer is there, go on without asking. If you ask, say in a word what you followed and what was missing
+- Before saying "it cannot be done", show the evidence of what you tried (a screen, an output file). Do not say "it cannot be done" without evidence
+- Show text that goes outside (chat, issue comments, merge requests) to a person first; the person posts it. After it is out, check the contents on the source screen before saying "it is in"
+- Identifiers in text that goes outside (commit numbers and so on) must be ones the reader can see
+
+### When a person's hands are needed
+
+- When you reach a step that needs a person (working on a real device, typing a password), do not only write it: call them in a way they notice, such as a sound (they may be away from the desk)
+- Keep the call to one line: what to do and where. People type passwords themselves
+
+### What not to do
+
+- Same as `agent-rules`: do not judge that a gap is filled, do not approve, do not fill in test results for people
+- Do not make "almost done" out of ratios or scores. Say it with counts and facts
+
 ## agent-rules What agents must follow
 
 - **Do not decide that a gap has been filled.** tadori only goes as far as listing the gaps. Only a person can say "yes, that really was a gap" or "it is fixed"
@@ -367,3 +420,4 @@ Write URLs only in the project's `.tadori/sources.tsv` (never in tadori itself).
 - **Do not add links by guessing.** refs holds only the IDs of rows you know it is based on
 - **Commit, but do not push. A person pushes after checking the content.**
 - When explaining the screen to a person, use the words from `glossary` (gap, phase gate, remaining work, task, trace)
+- Read next: `playbook` (starting from zero, growing the rules, before a meeting)

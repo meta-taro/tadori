@@ -35,3 +35,23 @@ describe('howTo（CLI の tadori how-to と MCP の how_to が同じものを返
     expect(topicsOf(en.text)).toEqual(topicsOf(ja.text))
   })
 })
+
+describe('playbook（ゼロからの始め方・ルールの育て方・会議の前の動き方）', () => {
+  test('話題の一覧に並び、日本語と英語の両方で引ける', async () => {
+    expect((await howTo(GUIDE, '')).text).toContain('playbook')
+    const ja = await howTo(GUIDE, 'playbook')
+    expect(ja.isError).toBe(false)
+    expect(ja.text).toMatch(/^## playbook/)
+    for (const word of ['lesson_add', 'list_lessons', 'before-post', 'read: true', '今日の一言']) expect(ja.text).toContain(word)
+    const en = await withLang('en', () => howTo(GUIDE, 'playbook'))
+    expect(en.isError).toBe(false)
+    for (const word of ['lesson_add', 'list_lessons', 'before-post', 'read: true', 'the day in a word']) expect(en.text).toContain(word)
+  })
+
+  test('start と agent-rules から、次に読むものとして playbook を案内する', async () => {
+    for (const topic of ['start', 'agent-rules']) {
+      expect((await howTo(GUIDE, topic)).text).toContain('playbook')
+      expect((await withLang('en', () => howTo(GUIDE, topic))).text).toContain('playbook')
+    }
+  })
+})

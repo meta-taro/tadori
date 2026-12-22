@@ -169,7 +169,7 @@ From 0.3.0, each part of the version number means something (versions already re
 - **MAJOR** (1.0.0): every condition for 1.0 is met
 - Trial builds are pre-releases such as `v0.3.0-rc.1` and are not offered as automatic updates
 
-**Done — 0.9.0:** the day in a word. Apart from the list of lines, daily progress takes one spoken paragraph per person per day (`section: lead`) saying what the day came to. An agent or a person writes it (tadori does not write the text); it sits right under the plan for the day, can be edited in place, and comes first in the read-out text and the copied text.
+**Done — 0.10.0:** a playbook in the guide. `how_to` (and `tadori how-to playbook`) has a `playbook` topic for a person and an agent setting up a project from zero: the order of the first weeks, how to grow rules from failures, what to do before a regular meeting or a report, before asking a person or posting outside, and when a person's hands are needed. `start` and `agent-rules` point to it.
 
 **Next — 1.0.0:** the remaining conditions below need people: use on two real projects, a signed Windows installer, and the automatic update checked on real macOS and Windows machines.
 
