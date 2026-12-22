@@ -2,6 +2,10 @@
 
 One line per version: what the version is about. From 0.3.0, version numbers follow the rules in the README ("Versions"). Trial builds (`-rc.N`) are not listed here.
 
+## 0.9.0
+
+The day in a word: daily progress takes one spoken paragraph per person per day (`section: lead`, apart from the list of lines) saying what the day came to; it sits right under the plan for the day on the screen, can be edited in place, and comes first in the read-out and copied text. tadori does not write it.
+
 ## 0.8.0
 
 Usable by keyboard, at any text size, without relying on colour: all 12 screens (light and dark) and every page of the website pass the axe-core check for WCAG 2.2 AA in the release check; text colours meet AA contrast, keyboard focus is always visible, reduced motion stops animation, screens do not overflow at 200% text, and lateness is written in words as well as colour.
