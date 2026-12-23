@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { loadProject } from '../src/infrastructure/repository.js'
 import { trace } from '../src/usecase/trace.js'
-import { addLesson, removeItem, removeMember, removeRule, saveItem, saveMember, saveRule, saveTask, WriteRefused } from '../src/infrastructure/project-writer.js'
+import { addItems, addLesson, removeItem, removeMember, removeRule, saveItem, saveMember, saveRule, saveTask, WriteRefused } from '../src/infrastructure/project-writer.js'
 
 // 架空の見本の案件を写して使う
 const EXAMPLE = resolve(import.meta.dirname, '../../../examples/lend-v12')
@@ -166,5 +166,27 @@ describe('ルールを束ねる（merged_from）', () => {
     await saveRule(dir, { id: 'N94', kind: 'note', label: '残っている約束' }, { create: true })
     await expect(saveRule(dir, { id: 'N95', merged_from: 'N94' }, { create: false })).rejects.toThrow(/N94/)
     await expect(saveRule(dir, { id: 'N95', merged_from: 'N95' }, { create: false })).rejects.toThrow(WriteRefused)
+  })
+})
+
+describe('台帳の行をまとめて足す（addItems・tadori import が使う）', () => {
+  test('何行でも 1 回で書き、先に足した行を後の行の refs にできる', async () => {
+    await addItems(dir, [
+      { id: 'F-30', kind: 'F', title: '先の指摘', source: 'review.csv:2', refs: ['TC-07'] },
+      { id: 'F-31', kind: 'F', title: '後の指摘', source: 'review.csv:3', refs: ['F-30'] },
+    ], 'Import 2 rows')
+    const items = (await loadProject(dir)).items
+    expect(items.find(i => i.id === 'F-31')?.refs).toEqual(['F-30'])
+    expect(items.find(i => i.id === 'F-30')?.source).toBe('review.csv:2')
+  })
+
+  test('1 行でも断る理由があれば、どの行も書かない', async () => {
+    const before = await readFile(join(dir, 'ledger/items.tsv'), 'utf8')
+    await expect(addItems(dir, [
+      { id: 'F-30', kind: 'F', title: '書ける行', refs: [] },
+      { id: 'F-02', kind: 'F', title: 'もうある ID', refs: [] },
+    ], 'x')).rejects.toThrow(WriteRefused)
+    await expect(addItems(dir, [{ id: 'F-32', kind: 'F', title: 'x', refs: ['NOPE-1'] }], 'x')).rejects.toThrow(/NOPE-1/)
+    expect(await readFile(join(dir, 'ledger/items.tsv'), 'utf8')).toBe(before)
   })
 })

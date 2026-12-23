@@ -155,6 +155,35 @@ export async function saveItem(dir: string, input: ItemInput, { create, synced }
   return writeChecked(dir, PATHS.items, upsertRow(original, 'id', id, values), original, create ? t('Add {id} to the ledger', { id }) : t('Edit {id} in the ledger', { id }))
 }
 
+/**
+ * 台帳に何行かをまとめて足し、1 回で commit する（tadori import が使う）。
+ * 先に足す行を、後の行の refs にできる。1 行でも断る理由があれば、どの行も書かない。
+ */
+export async function addItems(dir: string, inputs: readonly ItemInput[], message: string): Promise<CommitResult> {
+  const project = await loadProject(dir)
+  const known = new Set(project.items.map(i => i.id))
+  const problems: string[] = []
+  for (const input of inputs) {
+    const id = (input.id ?? '').trim()
+    if (!ID_PATTERN.test(id)) { problems.push(BAD_ID.item(id)); continue }
+    if (known.has(id)) problems.push(t('{id} is already in the ledger (use update to change it)', { id }))
+    if (!input.kind?.trim()) problems.push(t('A new row needs a kind'))
+    const missing = (input.refs ?? []).filter(r => !known.has(r))
+    if (missing.length) problems.push(t('refs contains IDs that are not in the ledger: {ids} (do not link by guesswork; add those rows first)', { ids: joinList(missing) }))
+    known.add(id)
+  }
+  if (problems.length) throw new WriteRefused(problems)
+
+  const original = await readFile(join(dir, PATHS.items), 'utf8')
+  const next = inputs.reduce((text, input) => upsertRow(text, 'id', input.id.trim(), {
+    kind: input.kind ?? '',
+    title: input.title ?? '',
+    source: input.source ?? '',
+    refs: (input.refs ?? []).join('、'),
+  }), original)
+  return writeChecked(dir, PATHS.items, next, original, message)
+}
+
 /** 台帳の行を消す。ほかの行の refs や WBS の issue が指している行は、つながりが切れるので消さない */
 export async function removeItem(dir: string, rawId: string): Promise<CommitResult> {
   const id = checkId(rawId, 'item')

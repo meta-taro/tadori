@@ -21,6 +21,7 @@ import { isDay, loadDaily } from './daily.js'
 import { parentPidFromEnv, watchParent } from './parent-watch.js'
 import { projectsText, readRecentProjects } from './projects.js'
 import { beforeIds, formatBefore, formatRepeat } from './before.js'
+import { importRecords } from './import.js'
 
 const DEFAULT_PORT = 4870
 /** 使い方（いまの言語で。日本語の文は i18n-ja.ts） */
@@ -30,6 +31,7 @@ const usage = (): string => t(`Usage:
   tadori why <ID> [project folder]
   tadori before <ID>[,<ID>...] [project folder]
   tadori repeat [project folder]
+  tadori import <CSV or TSV> --kind <kind> --title <column> [--id <column>] [--refs <column>] [--prefix <ID head>] [--write] [project folder]
   tadori projects [project folder...] [--today YYYY-MM-DD]
   tadori serve [project folder] [--port {port}] [--today YYYY-MM-DD]
   tadori daily [project folder] [--who owner] [--date YYYY-MM-DD]
@@ -49,6 +51,8 @@ const usage = (): string => t(`Usage:
   why    Follow links up and down from one row and show where they break
   before Before starting a change, list the past findings linked to it, with their preventive rows and rules
   repeat Findings that came back (refs name an earlier finding, its preventive row or its rule), under the first finding
+  import Turn records exported from another ledger (review notes, finding memos, issue tickets) into ledger rows: ID, kind, title, the place and line of the record, and refs. Other columns are not copied.
+         Without --write it only shows the rows. Rows whose refs are not in the ledger, and IDs already in it, are skipped
   projects  For each project, show gaps, pending approvals, late tasks and tasks due today (no totals or ranking). Without folders, the desktop app's recent projects
   serve  Start the screen on this machine (127.0.0.1)
   daily  Daily progress per person (Today, Next working day, Questions, Notes). --who filters by owner
@@ -88,6 +92,12 @@ const { values, positionals } = parseArgs({
     'stale-waits': { type: 'boolean' },
     hook: { type: 'string' },
     since: { type: 'string' },
+    kind: { type: 'string' },
+    title: { type: 'string' },
+    id: { type: 'string' },
+    refs: { type: 'string' },
+    prefix: { type: 'string' },
+    write: { type: 'boolean' },
     help: { type: 'boolean', short: 'h' },
   },
 })
@@ -176,6 +186,24 @@ async function main(): Promise<void> {
   if (command === 'repeat') {
     const { project } = await loadState(resolve(rest[0] ?? '.'), today)
     process.stdout.write(`${formatRepeat(repeatedFindings(project))}\n`)
+    return
+  }
+
+  if (command === 'import') {
+    const file = rest[0]
+    if (!file || !values.kind || !values.title) fail(t('Give the file, --kind and --title (e.g. tadori import review.csv --kind F --title subject)'))
+    const columns = {
+      kind: values.kind, title: values.title,
+      ...(values.id ? { id: values.id } : {}),
+      ...(values.refs ? { refs: values.refs } : {}),
+      ...(values.prefix ? { prefix: values.prefix } : {}),
+    }
+    try {
+      process.stdout.write(`${await importRecords(resolve(rest[1] ?? '.'), resolve(file), columns, values.write === true)}\n`)
+    } catch (error: unknown) {
+      if (error instanceof ProjectLoadError) throw error
+      fail(error instanceof Error ? error.message : String(error))
+    }
     return
   }
 

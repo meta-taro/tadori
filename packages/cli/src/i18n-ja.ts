@@ -354,6 +354,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   tadori why <ID> [project folder]
   tadori before <ID>[,<ID>...] [project folder]
   tadori repeat [project folder]
+  tadori import <CSV or TSV> --kind <kind> --title <column> [--id <column>] [--refs <column>] [--prefix <ID head>] [--write] [project folder]
   tadori projects [project folder...] [--today YYYY-MM-DD]
   tadori serve [project folder] [--port {port}] [--today YYYY-MM-DD]
   tadori daily [project folder] [--who owner] [--date YYYY-MM-DD]
@@ -373,6 +374,8 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   why    Follow links up and down from one row and show where they break
   before Before starting a change, list the past findings linked to it, with their preventive rows and rules
   repeat Findings that came back (refs name an earlier finding, its preventive row or its rule), under the first finding
+  import Turn records exported from another ledger (review notes, finding memos, issue tickets) into ledger rows: ID, kind, title, the place and line of the record, and refs. Other columns are not copied.
+         Without --write it only shows the rows. Rows whose refs are not in the ledger, and IDs already in it, are skipped
   projects  For each project, show gaps, pending approvals, late tasks and tasks due today (no totals or ranking). Without folders, the desktop app's recent projects
   serve  Start the screen on this machine (127.0.0.1)
   daily  Daily progress per person (Today, Next working day, Questions, Notes). --who filters by owner
@@ -395,6 +398,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   tadori why <ID> [案件のフォルダ]
   tadori before <ID>[,<ID>...] [案件のフォルダ]
   tadori repeat [案件のフォルダ]
+  tadori import <CSV か TSV> --kind <種類> --title <列> [--id <列>] [--refs <列>] [--prefix <ID の頭>] [--write] [案件のフォルダ]
   tadori projects [案件のフォルダ...] [--today YYYY-MM-DD]
   tadori serve [案件のフォルダ] [--port {port}] [--today YYYY-MM-DD]
   tadori daily [案件のフォルダ] [--who 担当] [--date YYYY-MM-DD]
@@ -414,6 +418,8 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   why    1 件から上下に辿り、線が切れている所を出す
   before 改修に手を付ける前に読む、つながった過去の指摘と、その再発防止の行とルールを出す
   repeat 同じ漏れの繰り返し（前の指摘・その再発防止・そこから生まれたルールを refs に書いた指摘）を、最初の指摘の下に並べる
+  import ほかの台帳から書き出した記録（レビュー記録・指摘メモ・課題票）を台帳の行に起こす。ID・種類・件名・記録の場所と行番号・元にした行だけで、ほかの列は写さない。
+         --write が無ければ下見だけ。台帳に無い ID を元にした行と、台帳に既にある ID は飛ばす
   projects  案件ごとに、漏れ・承認待ち・遅れているタスク・今日が期日のタスクを並べる（合計や順位は出さない）。フォルダを渡さなければ、デスクトップアプリの最近の案件
   serve  手元（127.0.0.1）で画面を立ち上げる
   daily  人単位の 1 日の進行（今日・次の作業日・相談・補足）。--who で担当を絞る
@@ -715,4 +721,15 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   '- {id} {title}: repeated {count} times': '- {id} {title}：{count} 回繰り返した',
   'Findings that came back: {count}': '繰り返した漏れ {count} 件',
   '{id} {title} (linked through {via})': '{id} {title}（つながり：{via}）',
+  'line {line}: the title is empty': '{line} 行目：件名が空です',
+  'line {line}: {ids} is already in the ledger': '{line} 行目：{ids} は台帳にもうあります',
+  'line {line}: {ids} appears twice in the file': '{line} 行目：{ids} がファイルの中に 2 回あります',
+  'line {line}: refs name IDs that are not in the ledger: {ids}': '{line} 行目：元にした行が台帳にありません：{ids}',
+  'Not imported ({count}):': '起こさなかった行（{count} 件）：',
+  'Rows that would be added to the ledger from {file}: {count}': '{file} から台帳に起こす行 {count} 件',
+  'Nothing was written. Check the rows, then run again with --write': 'まだ何も書いていません。行を確かめてから --write を付けてもう一度流してください',
+  'Import {count} rows from {file} into the ledger': '{file} から {count} 行を台帳に起こす',
+  'Committed (push is for a person)': 'commit しました（push は人）',
+  'Added {count} rows from {file} to the ledger': '{file} から {count} 行を台帳に起こしました',
+  'Give the file, --kind and --title (e.g. tadori import review.csv --kind F --title subject)': 'ファイルと --kind と --title を指定してください（例：tadori import review.csv --kind F --title 件名）',
 }

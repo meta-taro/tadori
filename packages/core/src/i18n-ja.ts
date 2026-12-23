@@ -87,6 +87,7 @@ export const JA: Readonly<Record<string, string>> = {
   'The rule ID "{id}" cannot be used (IDs must not be empty, start with a space or #, or exceed 64 characters)': 'ルールの ID「{id}」は使えません（空・空白や # で始まる・64 文字を超える ID は不可）',
   'The person ID "{id}" cannot be used (IDs must not be empty, start with a space or #, or exceed 64 characters)': '人の ID「{id}」は使えません（空・空白や # で始まる・64 文字を超える ID は不可）',
   '{id} is already in the ledger (use update to change it)': '台帳に {id} はもうあります（直すなら update で）',
+  'No such column: {columns} (columns: {header})': '列がありません：{columns}（ある列：{header}）',
   '{id} is not in the ledger (use add to add it)': '台帳に {id} はありません（足すなら add で）',
   'A new row needs a kind': '足す行には kind（種類）が要ります',
   'refs contains IDs that are not in the ledger: {ids} (do not link by guesswork; add those rows first)': 'refs に台帳に無い ID があります：{ids}（推測でつながない。先にその行を足してください）',
