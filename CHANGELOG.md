@@ -2,6 +2,10 @@
 
 One line per version: what the version is about. From 0.3.0, version numbers follow the rules in the README ("Versions"). Trial builds (`-rc.N`) are not listed here.
 
+## 0.12.0
+
+The same leak coming back, and records from other ledgers: `tadori repeat` and MCP `repeat` list findings whose refs name an earlier finding, its preventive row or its rule, under the first finding; `tadori import` turns review notes, finding memos and issue tickets exported as CSV or TSV into ledger rows (ID, kind, title, place and line, refs; bodies are not copied).
+
 ## 0.11.0
 
 Read the past before a change: `tadori before` and MCP `before` list the past findings linked by ID to a change (a WBS task or a design section), with their preventive rows and the rules grown from them; daily progress no longer re-reads every past commit of the ledger and WBS each time it opens.

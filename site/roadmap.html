@@ -55,6 +55,7 @@
           <tr><td>1. Runs on your machine (MVP)</td><td>Done</td><td>On screen (the screen tests in the pre-release check, and the photos on this site)</td></tr>
           <tr><td>2. Working with an agent</td><td>Done</td><td>On screen and over MCP (screen tests, and tests that run the built CLI and MCP as real processes)</td></tr>
           <tr><td>Themes of 0.3.0 to 0.9.0</td><td>Done</td><td>On screen (site photos retaken for each version)</td></tr>
+          <tr><td>0.12.0 The same leak coming back, and imports</td><td>Done</td><td>Off screen (CLI and MCP tests, and the output on the sample project)</td></tr>
           <tr><td>0.11.0 Read the past before a change</td><td>Done</td><td>Off screen (CLI and MCP tests, and the output on the sample project)</td></tr>
           <tr><td>0.10.0 How to work</td><td>Done</td><td>Off screen (output of <code>tadori how-to playbook</code> and the guide tests)</td></tr>
           <tr><td>Signed and notarized macOS installers</td><td>Done</td><td>Off screen (codesign, stapler and spctl in the release CI)</td></tr>
@@ -64,7 +65,7 @@
           <tr><td>Past findings to read before a change (<code>tadori before</code>)</td><td>Done</td><td>Off screen (CLI and MCP tests, and the output of <code>tadori before DD-3.2</code> on the sample project)</td></tr>
           <tr><td>See the same leak repeat (<code>tadori repeat</code>)</td><td>Done</td><td>Off screen (CLI and MCP tests, and the output of <code>tadori repeat</code> on the sample project with one repeated finding added)</td></tr>
           <tr><td>Import from other ledgers (<code>tadori import</code>)</td><td>In progress</td><td>From local CSV and TSV files: done, off screen (CLI tests, and the preview and write output with a made-up finding memo in the sample project). Importing straight from issue trackers and code review stays left until how to hold their credentials is decided</td></tr>
-          <tr><td>A build with Node.js bundled</td><td>Left</td><td></td></tr>
+          <tr><td>A build with Node.js bundled</td><td>Left</td><td>Not bundled for now. It starts as soon as one person needs to use tadori on a PC without Node (the packed Node adds about 20 MB, making the download 6 to 10 times larger)</td></tr>
         </tbody>
       </table>
     </div>
@@ -184,6 +185,11 @@
       <h3>Done: 0.11.0 — read the past before a change</h3>
       <ul>
         <li><code>tadori before</code> and MCP <code>before</code>: the past findings linked by ID to a change, with their preventive rows and rules</li>
+      </ul>
+      <h3>Done: 0.12.0 — the same leak coming back, and imports</h3>
+      <ul>
+        <li><code>tadori repeat</code> and MCP <code>repeat</code>: findings whose refs name an earlier finding, its preventive row or its rule, under the first finding</li>
+        <li><code>tadori import</code>: turn records exported as CSV or TSV into ledger rows (bodies are not copied)</li>
       </ul>
       <h3>Next: 1.0.0 — the conditions that need people</h3>
       <ul>

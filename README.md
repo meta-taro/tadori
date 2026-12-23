@@ -172,6 +172,8 @@ From 0.3.0, each part of the version number means something (versions already re
 - **MAJOR** (1.0.0): every condition for 1.0 is met
 - Trial builds are pre-releases such as `v0.3.0-rc.1` and are not offered as automatic updates
 
+**Done — 0.12.0:** the same leak coming back, and records from other ledgers. `tadori repeat` and MCP `repeat` list findings whose refs name an earlier finding, its preventive row or a rule grown from it, under the first finding; findings that only come from the same place are not guessed to be repeats. `tadori import` turns review notes, finding memos and issue tickets exported from a spreadsheet or an issue tracker as CSV or TSV into ledger rows (ID, kind, title, place and line of the record, refs; bodies are not copied).
+
 **Done — 0.11.0:** read the past before a change. `tadori before <ID>` and MCP `before` list the past findings linked by ID to a change (a WBS task or a design section), with their preventive rows and the rules grown from them. A finding with no preventive row is listed as such; whether that is enough is for a person to decide. Daily progress also stops re-reading every past commit each time it opens.
 
 **Done — 0.10.0:** a playbook in the guide. `how_to` (and `tadori how-to playbook`) has a `playbook` topic for a person and an agent setting up a project from zero: the order of the first weeks, how to grow rules from failures, what to do before a regular meeting or a report, before asking a person or posting outside, and when a person's hands are needed. `start` and `agent-rules` point to it.

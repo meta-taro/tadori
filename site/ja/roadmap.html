@@ -55,6 +55,7 @@
           <tr><td>1. 手元で起動する（MVP）</td><td>済み</td><td>画面（出す前の検査の画面の試験と、紹介ページの写真）</td></tr>
           <tr><td>2. エージェントと一緒に進める</td><td>済み</td><td>画面と MCP（画面の試験・組んだ CLI と MCP を本物のプロセスで動かす試験）</td></tr>
           <tr><td>0.3.0〜0.9.0 の主題</td><td>済み</td><td>画面（版ごとに撮り直した紹介ページの写真）</td></tr>
+          <tr><td>0.12.0 漏れの繰り返しと取り込み</td><td>済み</td><td>画面の外（CLI と MCP の試験・見本の案件での出力）</td></tr>
           <tr><td>0.11.0 改修の前に過去を読む</td><td>済み</td><td>画面の外（CLI と MCP の試験・見本の案件での出力）</td></tr>
           <tr><td>0.10.0 立ち回りの型</td><td>済み</td><td>画面の外（<code>tadori how-to playbook</code> の出力と手引きの試験）</td></tr>
           <tr><td>macOS のインストーラーの署名と公証</td><td>済み</td><td>画面の外（リリースの CI で codesign・stapler・spctl）</td></tr>
@@ -64,7 +65,7 @@
           <tr><td>改修に手を付ける前に読む過去の指摘（<code>tadori before</code>）</td><td>済み</td><td>画面の外（CLI と MCP の試験・見本の案件で <code>tadori before DD-3.2</code> の出力）</td></tr>
           <tr><td>同じ漏れの繰り返しを見る（<code>tadori repeat</code>）</td><td>済み</td><td>画面の外（CLI と MCP の試験・見本の案件に繰り返しの指摘を 1 行足して <code>tadori repeat</code> の出力）</td></tr>
           <tr><td>ほかの台帳から取り込む（<code>tadori import</code>）</td><td>途中</td><td>手元の CSV・TSV からは済み、画面の外（CLI の試験・見本の案件に架空の指摘メモを置いて下見と書き込みの出力）。課題管理やコードレビューから直接取り込む形は、認証の持ち方が決まるまで残り</td></tr>
-          <tr><td>Node.js を同梱した版</td><td>残り</td><td></td></tr>
+          <tr><td>Node.js を同梱した版</td><td>残り</td><td>いまは同梱しない。Node の無い PC で使う人が 1 人でも出たら始める（固めた Node が約 20 MB 増え、配る物が 6〜10 倍になるため）</td></tr>
         </tbody>
       </table>
     </div>
@@ -184,6 +185,11 @@
       <h3>済み：0.11.0 — 改修の前に過去を読む</h3>
       <ul>
         <li><code>tadori before</code> と MCP の <code>before</code>：改修に ID でつながった過去の指摘と、その再発防止の行とルール</li>
+      </ul>
+      <h3>済み：0.12.0 — 漏れの繰り返しと取り込み</h3>
+      <ul>
+        <li><code>tadori repeat</code> と MCP の <code>repeat</code>：前の指摘・その再発防止・ルールを refs に書いた指摘を、最初の指摘の下に</li>
+        <li><code>tadori import</code>：書き出した CSV・TSV の記録を台帳の行に起こす（本文は写さない）</li>
       </ul>
       <h3>次：1.0.0 — 人の手が要る条件</h3>
       <ul>
