@@ -353,6 +353,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   tadori check [project folder] [--log --who name --why reason] [--today YYYY-MM-DD]
   tadori why <ID> [project folder]
   tadori before <ID>[,<ID>...] [project folder]
+  tadori repeat [project folder]
   tadori projects [project folder...] [--today YYYY-MM-DD]
   tadori serve [project folder] [--port {port}] [--today YYYY-MM-DD]
   tadori daily [project folder] [--who owner] [--date YYYY-MM-DD]
@@ -371,6 +372,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
          With --log, add the results to the check records (.tadori/checks.tsv) as 5W1H
   why    Follow links up and down from one row and show where they break
   before Before starting a change, list the past findings linked to it, with their preventive rows and rules
+  repeat Findings that came back (refs name an earlier finding, its preventive row or its rule), under the first finding
   projects  For each project, show gaps, pending approvals, late tasks and tasks due today (no totals or ranking). Without folders, the desktop app's recent projects
   serve  Start the screen on this machine (127.0.0.1)
   daily  Daily progress per person (Today, Next working day, Questions, Notes). --who filters by owner
@@ -392,6 +394,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   tadori check [案件のフォルダ] [--log --who 名前 --why 理由] [--today YYYY-MM-DD]
   tadori why <ID> [案件のフォルダ]
   tadori before <ID>[,<ID>...] [案件のフォルダ]
+  tadori repeat [案件のフォルダ]
   tadori projects [案件のフォルダ...] [--today YYYY-MM-DD]
   tadori serve [案件のフォルダ] [--port {port}] [--today YYYY-MM-DD]
   tadori daily [案件のフォルダ] [--who 担当] [--date YYYY-MM-DD]
@@ -410,6 +413,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
          --log を付けると、チェックの記録（.tadori/checks.tsv）に 5W1H で足す
   why    1 件から上下に辿り、線が切れている所を出す
   before 改修に手を付ける前に読む、つながった過去の指摘と、その再発防止の行とルールを出す
+  repeat 同じ漏れの繰り返し（前の指摘・その再発防止・そこから生まれたルールを refs に書いた指摘）を、最初の指摘の下に並べる
   projects  案件ごとに、漏れ・承認待ち・遅れているタスク・今日が期日のタスクを並べる（合計や順位は出さない）。フォルダを渡さなければ、デスクトップアプリの最近の案件
   serve  手元（127.0.0.1）で画面を立ち上げる
   daily  人単位の 1 日の進行（今日・次の作業日・相談・補足）。--who で担当を絞る
@@ -704,4 +708,11 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'Rules grown from it: {rules}': 'そこから生まれたルール：{rules}',
   'Past findings to read before starting {ids}: {count}': '{ids} に手を付ける前に読む過去の指摘 {count} 件',
   'Give the IDs of the change (e.g. tadori before W-07)': '改修の ID を指定してください（例：tadori before W-07）',
+  'List findings that came back: a finding (kind F and FL) whose refs name an earlier finding, its preventive row (kind R) or a rule grown from it, grouped under the first finding with its preventive rows and rules. Only what the ledger links by ID counts; findings from the same place are not guessed to be repeats. Whether the prevention was enough is for a person to decide.':
+    '同じ漏れの繰り返しを並べる。refs に前の指摘・その再発防止の行（種類 R）・そこから生まれたルールを書いた指摘（種類 F と FL）を、最初の指摘の下に、その再発防止の行とルールと一緒に並べる。台帳に ID で書かれたつながりだけを数え、同じ場所から出ただけの指摘を繰り返しと推測しない。再発防止が足りていたかは人が決める。',
+  'No finding repeats an earlier one. Only findings whose refs name an earlier finding, its preventive row or a rule grown from it are counted':
+    '繰り返した指摘はありません。refs に前の指摘・その再発防止の行・そこから生まれたルールを書いた指摘だけを数えています',
+  '- {id} {title}: repeated {count} times': '- {id} {title}：{count} 回繰り返した',
+  'Findings that came back: {count}': '繰り返した漏れ {count} 件',
+  '{id} {title} (linked through {via})': '{id} {title}（つながり：{via}）',
 }

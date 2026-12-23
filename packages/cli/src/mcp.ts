@@ -1,8 +1,8 @@
 import './i18n.js'
 import { readFile } from 'node:fs/promises'
 import { createInterface } from 'node:readline'
-import { beforeChange, currentLang, FAILURE_KINDS, joinList, lessonsByFailure, mentionsInHumanLogs, parseTsv, searchHumanLogs, t, trace, type HumanLogResult } from '@tadori/core'
-import { beforeIds, formatBefore } from './before.js'
+import { beforeChange, repeatedFindings, currentLang, FAILURE_KINDS, joinList, lessonsByFailure, mentionsInHumanLogs, parseTsv, searchHumanLogs, t, trace, type HumanLogResult } from '@tadori/core'
+import { beforeIds, formatBefore, formatRepeat } from './before.js'
 import { fixText, formatCheck, formatTrace, originText } from './format.js'
 import { howTo } from './guide.js'
 import { committed, writeTools, type WriteContext } from './mcp-write.js'
@@ -255,6 +255,13 @@ function buildProjectTools(options: McpOptions): Tool[] {
         if (result.missing.length) return text(t('Not in the ledger: {ids}', { ids: joinList([...result.missing], '、') }), true)
         return text(formatBefore(ids, result))
       }),
+    },
+    {
+      name: 'repeat',
+      description: t('List findings that came back: a finding (kind F and FL) whose refs name an earlier finding, its preventive row (kind R) or a rule grown from it, grouped under the first finding with its preventive rows and rules. '
+        + 'Only what the ledger links by ID counts; findings from the same place are not guessed to be repeats. Whether the prevention was enough is for a person to decide.'),
+      inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      run: async () => withState(({ project }) => text(formatRepeat(repeatedFindings(project)))),
     },
     {
       name: 'find_items',
