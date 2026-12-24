@@ -1,7 +1,7 @@
 import './i18n.js'
 import { readFile } from 'node:fs/promises'
 import { extname, relative } from 'node:path'
-import { addItems, joinList, loadProject, parseDelimited, planImport, t, WriteRefused, type ImportPlan, type ImportSkip } from '@tadori/core'
+import { addItems, joinList, loadProject, parseDelimited, planImport, t, WriteRefused, type CommitResult, type ImportPlan, type ImportSkip, type Project } from '@tadori/core'
 
 /** tadori import の列の指定 */
 export interface ImportColumns {
@@ -26,27 +26,39 @@ function formatPlan(plan: ImportPlan): string[] {
   ]
 }
 
+/** 区切り文字：拡張子が .csv ならカンマ、それ以外はタブ */
+export const delimiterOf = (name: string): ',' | '\t' => (extname(name).toLowerCase() === '.csv' ? ',' : '\t')
+
+/** 書き出した表の文字から、台帳に起こす行を決める（place は source に書く場所。本文は写さない） */
+export function planFromText(project: Project, text: string, place: string, columns: ImportColumns): ImportPlan {
+  return planImport(project, parseDelimited(text, delimiterOf(place)), {
+    file: place, kind: columns.kind, titleColumn: columns.title,
+    ...(columns.id ? { idColumn: columns.id } : {}),
+    ...(columns.refs ? { refsColumn: columns.refs } : {}),
+    ...(columns.prefix ? { prefix: columns.prefix } : {}),
+  })
+}
+
+/** 決めた行を 1 回の commit で台帳に足す（形が合わなければ WriteRefused で、何も書かない） */
+export function writePlan(dir: string, plan: ImportPlan, place: string): Promise<CommitResult> {
+  return addItems(dir, plan.rows, t('Import {count} rows from {file} into the ledger', { count: plan.rows.length, file: place }))
+}
+
 /**
  * ほかの台帳から書き出した CSV・TSV を、台帳の行に起こす（write が false なら下見だけ）。
  * 拡張子が .csv ならカンマ区切り、それ以外はタブ区切りとして読む。
  * source には案件のフォルダからの場所と行番号を書き、本文は写さない。
  */
 export async function importRecords(dir: string, file: string, columns: ImportColumns, write: boolean): Promise<string> {
-  const table = parseDelimited(await readFile(file, 'utf8'), extname(file).toLowerCase() === '.csv' ? ',' : '\t')
   const place = relative(dir, file).replaceAll('\\', '/')
-  const plan = planImport(await loadProject(dir), table, {
-    file: place, kind: columns.kind, titleColumn: columns.title,
-    ...(columns.id ? { idColumn: columns.id } : {}),
-    ...(columns.refs ? { refsColumn: columns.refs } : {}),
-    ...(columns.prefix ? { prefix: columns.prefix } : {}),
-  })
+  const plan = planFromText(await loadProject(dir), await readFile(file, 'utf8'), place, columns)
   const lines = formatPlan(plan)
   if (!write || !plan.rows.length) {
     const head = t('Rows that would be added to the ledger from {file}: {count}', { file: place, count: plan.rows.length })
     return [head, ...lines, ...(plan.rows.length ? [t('Nothing was written. Check the rows, then run again with --write')] : [])].join('\n')
   }
   try {
-    const result = await addItems(dir, plan.rows, t('Import {count} rows from {file} into the ledger', { count: plan.rows.length, file: place }))
+    const result = await writePlan(dir, plan, place)
     const commit = result.committed ? t('Committed (push is for a person)') : (result.reason ?? '')
     return [t('Added {count} rows from {file} to the ledger', { file: place, count: plan.rows.length }), ...lines, commit].join('\n')
   } catch (error: unknown) {

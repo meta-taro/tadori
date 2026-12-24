@@ -1,5 +1,6 @@
-// 設定：工程とステータス。保存すると TSV に書き戻し、案件が git リポジトリなら commit する
+// 設定：工程とステータス。保存すると TSV に書き戻し、案件が git リポジトリなら commit する。下に CSV・TSV からの取り込み
 import { t, lang } from './i18n.js'
+import { bindImportPanel, importPanelHtml } from './import-panel.js'
 import { api, ApiError, chip, esc, ICON_INFO, messageOf, toast, toastCommit, within, idPill } from './util.js'
 
 /** @typedef {import('./types').ProjectState} ProjectState */
@@ -122,11 +123,14 @@ export function renderSettings(view, state, reload) {
         <label>${esc(t('Name'))}<input name="name" required maxlength="20" placeholder="${esc(t('e.g. Sent back'))}"></label>
         <label>${esc(t('Color meaning'))}<select name="tone">${Object.entries(TONES).map(([k, v]) => `<option value="${k}">${esc(t(v))}</option>`).join('')}</select></label>
         <div class="actions"><button type="submit" class="btn-primary">${esc(t('Add status'))}</button></div>
-      </form></div>`
+      </form></div>
+    ${importPanelHtml()}`
 
   // 下の data-* は、どれも直前に描いた要素に付けたもの
   const all = (/** @type {string} */ selector) => /** @type {NodeListOf<HTMLElement>} */ (view.querySelectorAll(selector))
   const inputs = (/** @type {string} */ selector) => /** @type {NodeListOf<HTMLInputElement | HTMLSelectElement>} */ (view.querySelectorAll(selector))
+
+  bindImportPanel(view, reload)
 
   all('[data-theme-choice]').forEach(b => b.addEventListener('click', () => {
     window.tadoriTheme?.set(b.dataset.themeChoice ?? '')

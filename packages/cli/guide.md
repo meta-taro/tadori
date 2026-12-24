@@ -294,7 +294,7 @@ Notes that people and agents keep together: test accounts, local and shared deve
 | Trace | `#trace` | One ledger row and everything linked to it, up and down, with the source of truth. `#trace-<ID>` starts from that row. If there are past findings to read before changing that row (the same as `before`), they are listed with their preventive rows |
 | Document versions | `#doc` | The git history of a document named in the ledger's `source`, and the diff between two versions. `#doc-<path>` opens a document |
 | Projects | `#projects` | Projects opened on this PC; open another one from here |
-| Settings | `#settings` | Phases and WBS statuses of the project, and the look of the screen on this PC (color scheme) |
+| Settings | `#settings` | Phases and WBS statuses of the project, and the look of the screen on this PC (color scheme). Below, "Import from CSV or TSV": choose an exported file, pick the kind and the columns, preview, and add the rows to the ledger after checking (the same as `tadori import`; the text itself is not copied) |
 | Glossary | `#glossary` | The words tadori uses on its screens, with what they mean |
 
 ## write Writing tools (MCP)

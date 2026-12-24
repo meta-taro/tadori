@@ -1672,3 +1672,53 @@ test.describe('1 日の進行：今日の一言', () => {
     expect((await saved).ok()).toBe(true)
   })
 })
+
+test.describe('設定の画面で CSV・TSV から台帳に起こす', () => {
+  const csv = 'No,件名,元\n1,貸出の上限を超えて借りられた,TC-07\n2,,TC-07\n3,返却日が空のまま,TC-99\n'
+  const pick = async (page: import('@playwright/test').Page) => {
+    await page.goto('/#settings')
+    const panel = page.locator('#import-panel')
+    await panel.locator('[name="file"]').setInputFiles({ name: 'review.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
+    await panel.locator('[name="title"]').selectOption('件名')
+    await panel.locator('[name="refs"]').selectOption('元')
+    return panel
+  }
+
+  test('ファイルを選ぶと列を選べ、下見で足す行と起こさない行の理由を出す（まだ書かない）', async ({ page }) => {
+    const panel = await pick(page)
+    await expect(panel.locator('[name="id"] option')).toHaveText(['（使わない）', 'No', '件名', '元'])
+    await panel.getByRole('button', { name: '下見' }).click()
+    const result = page.locator('#import-result')
+    await expect(result).toContainText('台帳に足す行 1 件（まだ書いていません）')
+    await expect(result).toContainText('F-03 貸出の上限を超えて借りられた review.csv:2 ← TC-07')
+    await expect(result).toContainText('3 行目：件名が空です')
+    await expect(result).toContainText('4 行目：元にした行に、台帳に無い ID があります：TC-99')
+  })
+
+  test('「この行を台帳に足す」で write を付けて送る（台帳は試験の数を変えないよう、答えを差し替えて見る）', async ({ page }) => {
+    const panel = await pick(page)
+    await panel.getByRole('button', { name: '下見' }).click()
+    let sentWrite = false
+    await page.route('**/api/import', async route => {
+      const body = route.request().postDataJSON() as { write?: boolean }
+      if (!body.write) return route.continue()
+      sentWrite = true
+      await route.fulfill({ json: { rows: [], skipped: [], written: true, commit: { committed: false, reason: '' } } })
+    })
+    await page.getByRole('button', { name: 'この行を台帳に足す' }).click()
+    await expect.poll(() => sentWrite).toBe(true)
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+  })
+
+  test('無い列を選んだときなどは理由を出す', async ({ page }) => {
+    await page.goto('/#settings')
+    const panel = page.locator('#import-panel')
+    await panel.locator('[name="file"]').setInputFiles({ name: 'memo.tsv', mimeType: 'text/plain', buffer: Buffer.from('a\tb\n1\t2\n') })
+    await panel.locator('[name="kind"]').fill('')
+    await panel.locator('[name="kind"]').fill('F')
+    await page.route('**/api/import', route => route.fulfill({ status: 400, json: { error: '列がありません：x（列：a, b）', problems: [] } }))
+    await panel.getByRole('button', { name: '下見' }).click()
+    await expect(page.locator('#import-result')).toContainText('列がありません')
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+  })
+})

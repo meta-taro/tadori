@@ -526,3 +526,38 @@ describe('wiki（画面の口）', () => {
     expect((await send('DELETE', `/api/wiki/${encodeURIComponent('備忘メモ')}`)).status).toBe(200)
   })
 })
+
+describe('POST /api/import（画面から CSV・TSV を取り込む）', () => {
+  const send = (body: unknown, headers: Record<string, string> = WRITE_HEADERS) =>
+    fetch(`${base}/api/import`, { method: 'POST', headers, body: JSON.stringify(body) })
+  const csv = 'No,件名,元\n1,貸出の上限を超えて借りられた,TC-07\n2,,TC-07\n3,返却日が空のまま,TC-99\n'
+  const columns = { file: 'review.csv', text: csv, kind: 'F', title: '件名', refs: '元' }
+
+  test('write が無ければ下見だけを返し、台帳は変えない', async () => {
+    const result = await (await send(columns)).json()
+    expect(result.written).toBe(false)
+    expect(result.rows).toEqual([{ id: 'F-03', kind: 'F', title: '貸出の上限を超えて借りられた', source: 'review.csv:2', refs: ['TC-07'] }])
+    expect(result.skipped.map((s: { line: number; reason: string }) => [s.line, s.reason])).toEqual([[3, 'empty-title'], [4, 'unknown-refs']])
+    const state = await (await fetch(`${base}/api/state`)).json()
+    expect(state.items.map((i: { id: string }) => i.id)).not.toContain('F-03')
+  })
+
+  test('無い列は 400 で、どの列があるかを返す', async () => {
+    const res = await send({ ...columns, title: 'nope' })
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toContain('件名')
+  })
+
+  test('場所の名前からはフォルダを落とし、書く印の無い頼みは 403', async () => {
+    const result = await (await send({ ...columns, file: '../../etc/review.csv' })).json()
+    expect(result.rows[0].source).toBe('review.csv:2')
+    expect((await send(columns, { 'content-type': 'application/json' })).status).toBe(403)
+  })
+
+  test('write: true なら台帳に足す', async () => {
+    const result = await (await send({ ...columns, write: true })).json()
+    expect(result.written).toBe(true)
+    const state = await (await fetch(`${base}/api/state`)).json()
+    expect(state.items.find((i: { id: string }) => i.id === 'F-03')?.title).toBe('貸出の上限を超えて借りられた')
+  })
+})

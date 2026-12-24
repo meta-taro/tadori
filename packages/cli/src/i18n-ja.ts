@@ -729,6 +729,8 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'Rows that would be added to the ledger from {file}: {count}': '{file} から台帳に起こす行 {count} 件',
   'Nothing was written. Check the rows, then run again with --write': 'まだ何も書いていません。行を確かめてから --write を付けてもう一度流してください',
   'Import {count} rows from {file} into the ledger': '{file} から {count} 行を台帳に起こす',
+  'Choose the kind and the title column': '種類と、件名にする列を選んでください',
+  'Nothing was written': '書きませんでした（ファイルは元のまま）',
   'Committed (push is for a person)': 'commit しました（push は人）',
   'Added {count} rows from {file} to the ledger': '{file} から {count} 行を台帳に起こしました',
   'Give the file, --kind and --title (e.g. tadori import review.csv --kind F --title subject)': 'ファイルと --kind と --title を指定してください（例：tadori import review.csv --kind F --title 件名）',

@@ -333,6 +333,15 @@
   form.add select, form.add input { font:inherit; color:var(--ink); background:var(--surface-2); border:1px solid var(--hairline-strong); border-radius:var(--r-sm); padding:7px 10px; }
   form.add input::placeholder { color:var(--ink-tertiary); }
   form.add .actions { grid-column:1 / -1; display:flex; justify-content:flex-end; }
+  /* CSV・TSV から台帳に起こす（設定の画面） */
+  .import-panel > p { margin:0; padding:14px 16px 0; }
+  .import-panel select:disabled { opacity:.6; }
+  #import-result { padding:0 16px 14px; display:flex; flex-direction:column; gap:6px; }
+  #import-result p { margin:0; }
+  #import-result ul { list-style:none; margin:0; padding:0; }
+  #import-result li { padding:5px 0; border-top:1px solid var(--hairline); font-size:13px; overflow-wrap:anywhere; }
+  #import-result .actions { display:flex; justify-content:flex-end; }
+  @media (max-width:640px) { #import-form { grid-template-columns:1fr; } }
   .btn-primary { font:inherit; font-weight:500; color:#fff; background:var(--accent); border:none; border-radius:var(--r-md); padding:8px 16px; cursor:pointer; transition:background .12s; }
   .btn-primary:hover { background:var(--accent-hover); }
   tr.fresh td { animation:fresh 1.6s ease-out; }

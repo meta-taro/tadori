@@ -5,13 +5,14 @@ import { checkUpdate, sourceBuildInfo, type UpdateInfo } from './update-check.js
 import { CLI_VERSION } from './version.js'
 import { appendServerError, defaultLogDir } from './error-log.js'
 import { readBuildInfo } from './build-info.js'
+import { planFromText, writePlan } from './import.js'
 import { fileURLToPath } from 'node:url'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, extname, join, normalize, resolve, sep } from 'node:path'
+import { basename, dirname, extname, join, normalize, resolve, sep } from 'node:path'
 import {
   appendSeen, beforeChange, langOf, ProjectLoadError, removeRule, repeatedFindings, saveRule, saveSettings, saveTaskStatus, t, trace, validatePhases, validateStatuses, withLang, WriteRefused,
-  type Lang, type Phase, type RuleInput, type StatusDef,
+  type ImportPlan, type Lang, type Phase, type RuleInput, type StatusDef,
 } from '@tadori/core'
 import { loadState, localToday } from './state.js'
 import { docView, DocRefused } from './mcp-docs.js'
@@ -480,6 +481,32 @@ async function route(options: ServerOptions, port: number, notifier: ChangeNotif
   if (req.method === 'GET' && url.pathname === '/api/repeat') {
     const { project } = await loadState(dir, today)
     return sendJson(res, 200, { groups: repeatedFindings(project) })
+  }
+
+  // 画面から CSV・TSV を取り込む（tadori import と同じ。write が無ければ下見だけ）。
+  // 場所は人が選んだファイルの名前だけを source に書き、本文は写さない
+  if (req.method === 'POST' && url.pathname === '/api/import') {
+    assertWriteAllowed(req)
+    const body = await readJson(req) as Record<string, unknown>
+    const text = (key: string): string => (typeof body[key] === 'string' ? (body[key] as string).trim() : '')
+    const place = basename(text('file').replaceAll('\\', '/')) || 'import.tsv'
+    const columns = { kind: text('kind'), title: text('title'), id: text('id'), refs: text('refs'), prefix: text('prefix') }
+    if (!columns.kind || !columns.title) throw new HttpError(400, t('Choose the kind and the title column'))
+    const { project } = await loadState(dir, today)
+    let plan: ImportPlan
+    try {
+      plan = planFromText(project, typeof body.text === 'string' ? body.text : '', place, columns)
+    } catch (error: unknown) {
+      throw new HttpError(400, error instanceof Error ? error.message : String(error))
+    }
+    if (body.write !== true || !plan.rows.length) return sendJson(res, 200, { ...plan, written: false })
+    try {
+      const commit = await serialized(() => writePlan(dir, plan, place))
+      return sendJson(res, 200, { ...plan, written: true, commit })
+    } catch (error: unknown) {
+      if (error instanceof WriteRefused) throw new HttpError(400, t('Nothing was written'), [...error.problems])
+      throw error
+    }
   }
 
   // ルールを画面から足す・直す・消す（形と ID は核が確かめる。読めなくなる書き方は元に戻して断る）
