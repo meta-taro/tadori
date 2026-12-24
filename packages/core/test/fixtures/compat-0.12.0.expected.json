@@ -1,0 +1,1570 @@
+{
+  "project": {
+    "name": "備品貸出アプリ 改修 v1.2（架空の見本）",
+    "phases": [
+      {
+        "id": "bd",
+        "name": "基本設計",
+        "order": 1
+      },
+      {
+        "id": "dd",
+        "name": "詳細設計",
+        "order": 2
+      },
+      {
+        "id": "impl",
+        "name": "実装",
+        "order": 3
+      },
+      {
+        "id": "it",
+        "name": "結合テスト",
+        "order": 4
+      },
+      {
+        "id": "rel",
+        "name": "リリース",
+        "order": 5
+      }
+    ],
+    "rules": [
+      {
+        "id": "N1",
+        "phase": "",
+        "kind": "note",
+        "from": "",
+        "to": "",
+        "field": "",
+        "label": "朝会のカンペは、1 行目に結論（終わった・遅れている・相談がある）を書く",
+        "group": "visible",
+        "at": [
+          "cases-written",
+          "before-post"
+        ],
+        "check": "1 行目に結論（終わった・遅れている・相談がある）が書いてあるか"
+      },
+      {
+        "id": "N2",
+        "phase": "",
+        "kind": "note",
+        "from": "",
+        "to": "",
+        "field": "",
+        "label": "遅れは日数で書き、理由と次の手を 1 行ずつ添える",
+        "group": "visible",
+        "at": [
+          "cases-written",
+          "before-post"
+        ],
+        "check": "遅れを日数で書き、理由と次の手を 1 行ずつ添えているか"
+      },
+      {
+        "id": "N3",
+        "phase": "",
+        "kind": "note",
+        "from": "",
+        "to": "",
+        "field": "",
+        "label": "エージェントは「漏れを埋めた」と書かない。漏れの一覧までを出し、認めるのは人",
+        "group": "agreement"
+      },
+      {
+        "id": "N4",
+        "phase": "",
+        "kind": "note",
+        "from": "",
+        "to": "",
+        "field": "",
+        "label": "チャットの返事は、1 行目で用件を言い、できていないことはできていないと書く",
+        "group": "agreement"
+      },
+      {
+        "id": "R1",
+        "phase": "bd",
+        "kind": "refers",
+        "from": "BD",
+        "to": "W",
+        "field": "",
+        "label": "どの基本設計の章にも WBS のタスクが紐づいている",
+        "owner": "設計担当",
+        "group": "product"
+      },
+      {
+        "id": "R2",
+        "phase": "bd",
+        "kind": "approval",
+        "from": "",
+        "to": "",
+        "field": "",
+        "label": "基本設計書をレビュー担当が承認した",
+        "owner": "レビュー担当",
+        "group": "product"
+      },
+      {
+        "id": "R3",
+        "phase": "dd",
+        "kind": "covered",
+        "from": "BD",
+        "to": "DD",
+        "field": "",
+        "label": "基本設計の章から詳細設計の節が出ている",
+        "owner": "設計担当",
+        "group": "product"
+      },
+      {
+        "id": "R4",
+        "phase": "dd",
+        "kind": "filled",
+        "from": "DD",
+        "to": "",
+        "field": "change",
+        "label": "詳細設計の節に改修後の対応（変わる／変わらない／未決）が書いてある",
+        "owner": "設計担当",
+        "group": "product"
+      },
+      {
+        "id": "R5",
+        "phase": "dd",
+        "kind": "filled",
+        "from": "Q",
+        "to": "",
+        "field": "verifier",
+        "label": "未確認の項目に確かめる人が書いてある",
+        "owner": "設計担当",
+        "group": "product"
+      },
+      {
+        "id": "R6",
+        "phase": "impl",
+        "kind": "covered",
+        "from": "DD",
+        "to": "COMMIT",
+        "field": "",
+        "label": "改修後に「変わる」詳細設計の節が commit から参照されている",
+        "only": {
+          "field": "change",
+          "value": "変わる",
+          "values": [
+            "変わる"
+          ],
+          "negate": false
+        },
+        "owner": "開発担当",
+        "group": "product"
+      },
+      {
+        "id": "R8",
+        "phase": "it",
+        "kind": "covered",
+        "from": "V",
+        "to": "TC",
+        "field": "",
+        "label": "観点ごとに試験ケースがある",
+        "owner": "検証担当",
+        "group": "product"
+      },
+      {
+        "id": "R9",
+        "phase": "it",
+        "kind": "covered",
+        "from": "TC",
+        "to": "RUN",
+        "field": "",
+        "label": "試験ケースに実施の記録がある",
+        "owner": "検証担当",
+        "group": "product"
+      },
+      {
+        "id": "R11",
+        "phase": "it",
+        "kind": "approval",
+        "from": "",
+        "to": "",
+        "field": "",
+        "label": "試験結果を実物を見た人が記入した",
+        "owner": "検証担当",
+        "group": "product"
+      },
+      {
+        "id": "R12",
+        "phase": "rel",
+        "kind": "covered",
+        "from": "F",
+        "to": "R",
+        "field": "",
+        "label": "指摘に再発防止がある",
+        "owner": "PM",
+        "group": "product"
+      },
+      {
+        "id": "R13",
+        "phase": "rel",
+        "kind": "approval",
+        "from": "",
+        "to": "",
+        "field": "",
+        "label": "リリースを責任者が判断した",
+        "owner": "リーダー",
+        "group": "product"
+      },
+      {
+        "id": "N90",
+        "phase": "",
+        "kind": "note",
+        "from": "",
+        "to": "",
+        "field": "",
+        "label": "受入の前に、延滞の境界日（当日・翌日）の試験を流したかを書く",
+        "at": [
+          "cases-written"
+        ],
+        "source": "FL-01"
+      },
+      {
+        "id": "N91",
+        "phase": "it",
+        "kind": "forbidden",
+        "from": "TC",
+        "to": "",
+        "field": "title",
+        "label": "延滞の試験は境界日を書く",
+        "values": [
+          "延滞"
+        ],
+        "source": "FL-01"
+      }
+    ],
+    "items": [
+      {
+        "id": "W-01",
+        "kind": "W",
+        "title": "要件の整理",
+        "source": "ledger/wbs.tsv",
+        "refs": [],
+        "fields": {},
+        "file": "ledger/wbs.tsv",
+        "line": 2
+      },
+      {
+        "id": "W-02",
+        "kind": "W",
+        "title": "基本設計書の作成",
+        "source": "ledger/wbs.tsv",
+        "refs": [],
+        "fields": {},
+        "file": "ledger/wbs.tsv",
+        "line": 3
+      },
+      {
+        "id": "W-03",
+        "kind": "W",
+        "title": "基本設計レビュー",
+        "source": "ledger/wbs.tsv",
+        "refs": [],
+        "fields": {},
+        "file": "ledger/wbs.tsv",
+        "line": 4
+      },
+      {
+        "id": "W-04",
+        "kind": "W",
+        "title": "詳細設計（貸出上限）",
+        "source": "ledger/wbs.tsv",
+        "refs": [],
+        "fields": {},
+        "file": "ledger/wbs.tsv",
+        "line": 5
+      },
+      {
+        "id": "W-05",
+        "kind": "W",
+        "title": "詳細設計（延滞）",
+        "source": "ledger/wbs.tsv",
+        "refs": [],
+        "fields": {},
+        "file": "ledger/wbs.tsv",
+        "line": 6
+      },
+      {
+        "id": "W-06",
+        "kind": "W",
+        "title": "貸出上限の改修",
+        "source": "ledger/wbs.tsv",
+        "refs": [],
+        "fields": {},
+        "file": "ledger/wbs.tsv",
+        "line": 7
+      },
+      {
+        "id": "W-07",
+        "kind": "W",
+        "title": "延滞者の貸出制限",
+        "source": "ledger/wbs.tsv",
+        "refs": [],
+        "fields": {},
+        "file": "ledger/wbs.tsv",
+        "line": 8
+      },
+      {
+        "id": "W-08",
+        "kind": "W",
+        "title": "観点表の作成",
+        "source": "ledger/wbs.tsv",
+        "refs": [],
+        "fields": {},
+        "file": "ledger/wbs.tsv",
+        "line": 9
+      },
+      {
+        "id": "W-09",
+        "kind": "W",
+        "title": "試験ケースの作成",
+        "source": "ledger/wbs.tsv",
+        "refs": [],
+        "fields": {},
+        "file": "ledger/wbs.tsv",
+        "line": 10
+      },
+      {
+        "id": "W-10",
+        "kind": "W",
+        "title": "結合テストの実施",
+        "source": "ledger/wbs.tsv",
+        "refs": [],
+        "fields": {},
+        "file": "ledger/wbs.tsv",
+        "line": 11
+      },
+      {
+        "id": "W-11",
+        "kind": "W",
+        "title": "リリース判断",
+        "source": "ledger/wbs.tsv",
+        "refs": [],
+        "fields": {},
+        "file": "ledger/wbs.tsv",
+        "line": 12
+      },
+      {
+        "id": "BD-2",
+        "kind": "BD",
+        "title": "2. 貸出上限",
+        "source": "docs/basic-design.md §2",
+        "refs": [
+          "W-06"
+        ],
+        "fields": {
+          "change": "",
+          "verifier": ""
+        },
+        "file": "ledger/items.tsv",
+        "line": 4
+      },
+      {
+        "id": "BD-3",
+        "kind": "BD",
+        "title": "3. 延滞の扱い",
+        "source": "docs/basic-design.md §3",
+        "refs": [
+          "W-07"
+        ],
+        "fields": {
+          "change": "",
+          "verifier": ""
+        },
+        "file": "ledger/items.tsv",
+        "line": 5
+      },
+      {
+        "id": "DD-2.3",
+        "kind": "DD",
+        "title": "貸出上限の判定",
+        "source": "docs/detail-design.md §2.3",
+        "refs": [
+          "BD-2"
+        ],
+        "fields": {
+          "change": "",
+          "verifier": ""
+        },
+        "file": "ledger/items.tsv",
+        "line": 6
+      },
+      {
+        "id": "DD-3.1",
+        "kind": "DD",
+        "title": "返却期限の扱い",
+        "source": "docs/detail-design.md §3.1",
+        "refs": [
+          "BD-3"
+        ],
+        "fields": {
+          "change": "変わらない",
+          "verifier": ""
+        },
+        "file": "ledger/items.tsv",
+        "line": 7
+      },
+      {
+        "id": "DD-3.2",
+        "kind": "DD",
+        "title": "延滞中の貸出拒否",
+        "source": "docs/detail-design.md §3.2",
+        "refs": [
+          "BD-3"
+        ],
+        "fields": {
+          "change": "変わる",
+          "verifier": ""
+        },
+        "file": "ledger/items.tsv",
+        "line": 8
+      },
+      {
+        "id": "Q-1",
+        "kind": "Q",
+        "title": "返却期限の祝日扱い",
+        "source": "docs/detail-design.md §3.1",
+        "refs": [
+          "DD-3.1"
+        ],
+        "fields": {
+          "change": "",
+          "verifier": ""
+        },
+        "file": "ledger/items.tsv",
+        "line": 9
+      },
+      {
+        "id": "a1b2c3d",
+        "kind": "COMMIT",
+        "title": "貸出上限を 3 件にする",
+        "source": "src/lend/limit.ts",
+        "refs": [
+          "DD-2.3"
+        ],
+        "fields": {
+          "change": "",
+          "verifier": ""
+        },
+        "file": "ledger/items.tsv",
+        "line": 10
+      },
+      {
+        "id": "e4f5a6b",
+        "kind": "COMMIT",
+        "title": "延滞中は貸出ボタンを無効にする",
+        "source": "src/lend/guard.ts:42",
+        "refs": [
+          "DD-3.2"
+        ],
+        "fields": {
+          "change": "",
+          "verifier": ""
+        },
+        "file": "ledger/items.tsv",
+        "line": 11
+      },
+      {
+        "id": "V-03",
+        "kind": "V",
+        "title": "延滞の境界（当日・翌日）",
+        "source": "qa/viewpoints.tsv",
+        "refs": [
+          "DD-3.2"
+        ],
+        "fields": {
+          "change": "",
+          "verifier": ""
+        },
+        "file": "ledger/items.tsv",
+        "line": 12
+      },
+      {
+        "id": "V-05",
+        "kind": "V",
+        "title": "同時に貸出を押す",
+        "source": "qa/viewpoints.tsv",
+        "refs": [
+          "DD-2.3"
+        ],
+        "fields": {
+          "change": "",
+          "verifier": ""
+        },
+        "file": "ledger/items.tsv",
+        "line": 13
+      },
+      {
+        "id": "TC-04",
+        "kind": "TC",
+        "title": "貸出上限ちょうどで借りる",
+        "source": "qa/test-spec.tsv",
+        "refs": [
+          "V-05"
+        ],
+        "fields": {
+          "change": "",
+          "verifier": ""
+        },
+        "file": "ledger/items.tsv",
+        "line": 14
+      },
+      {
+        "id": "TC-07",
+        "kind": "TC",
+        "title": "延滞中の人は借りられない",
+        "source": "qa/test-spec.tsv",
+        "refs": [
+          "V-03"
+        ],
+        "fields": {
+          "change": "",
+          "verifier": ""
+        },
+        "file": "ledger/items.tsv",
+        "line": 15
+      },
+      {
+        "id": "RUN-0012",
+        "kind": "RUN",
+        "title": "TC-04 の実施",
+        "source": "runs/RUN-0012/run.json",
+        "refs": [
+          "TC-04"
+        ],
+        "fields": {
+          "change": "",
+          "verifier": ""
+        },
+        "file": "ledger/items.tsv",
+        "line": 16
+      },
+      {
+        "id": "F-02",
+        "kind": "F",
+        "title": "延滞中なのに借りられた（受入）",
+        "source": "指摘の台帳",
+        "refs": [
+          "TC-07"
+        ],
+        "fields": {
+          "change": "",
+          "verifier": ""
+        },
+        "file": "ledger/items.tsv",
+        "line": 17
+      },
+      {
+        "id": "FL-01",
+        "kind": "FL",
+        "title": "受入の前に延滞の境界日を試していなかった",
+        "source": "",
+        "refs": [
+          "F-02"
+        ],
+        "fields": {
+          "change": "",
+          "verifier": ""
+        },
+        "file": "ledger/items.tsv",
+        "line": 18
+      },
+      {
+        "id": "R-01",
+        "kind": "R",
+        "title": "延滞の判定に境界日の試験を足す",
+        "source": "指摘の台帳",
+        "refs": [
+          "F-02"
+        ],
+        "fields": {
+          "change": "",
+          "verifier": ""
+        },
+        "file": "ledger/items.tsv",
+        "line": 19
+      },
+      {
+        "id": "F-03",
+        "kind": "F",
+        "title": "また延滞中に借りられた（結合）",
+        "source": "指摘の台帳",
+        "refs": [
+          "TC-07",
+          "R-01"
+        ],
+        "fields": {
+          "change": "",
+          "verifier": ""
+        },
+        "file": "ledger/items.tsv",
+        "line": 20
+      },
+      {
+        "id": "F-04",
+        "kind": "F",
+        "title": "貸出の上限を超えて借りられた",
+        "source": "review.csv:2",
+        "refs": [
+          "TC-07"
+        ],
+        "fields": {
+          "change": "",
+          "verifier": ""
+        },
+        "file": "ledger/items.tsv",
+        "line": 21
+      },
+      {
+        "id": "TC-11",
+        "kind": "TC",
+        "title": "返却日を過ぎて返す",
+        "source": "qa/return-sheet.tsv",
+        "refs": [
+          "V-03"
+        ],
+        "fields": {
+          "結果": "OK"
+        },
+        "file": "qa/return-sheet.tsv",
+        "line": 5,
+        "rowId": "r0000000000a1"
+      },
+      {
+        "id": "r0000000000a2",
+        "kind": "TC",
+        "title": "返却を取り消す",
+        "source": "qa/return-sheet.tsv",
+        "refs": [
+          "V-03"
+        ],
+        "fields": {
+          "結果": ""
+        },
+        "file": "qa/return-sheet.tsv",
+        "line": 6,
+        "rowId": "r0000000000a2"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "W-01",
+        "phase": "bd",
+        "name": "要件の整理",
+        "status": "done",
+        "start": "2026-09-01",
+        "end": "2026-09-11",
+        "owner": "設計担当",
+        "line": 2
+      },
+      {
+        "id": "W-02",
+        "phase": "bd",
+        "name": "基本設計書の作成",
+        "status": "done",
+        "start": "2026-09-14",
+        "end": "2026-10-09",
+        "owner": "設計担当",
+        "line": 3
+      },
+      {
+        "id": "W-03",
+        "phase": "bd",
+        "name": "基本設計レビュー",
+        "status": "review",
+        "start": "2026-10-12",
+        "end": "2026-10-20",
+        "owner": "設計担当",
+        "links": [
+          {
+            "label": "レビュー記録",
+            "url": "https://docs.example.com/review",
+            "anchor": "レビュー"
+          },
+          {
+            "label": "指摘一覧",
+            "url": "https://sheets.example.com/notes"
+          },
+          {
+            "label": "手元の控え",
+            "url": "file:///C:/example/review-notes"
+          }
+        ],
+        "line": 4
+      },
+      {
+        "id": "W-04",
+        "phase": "dd",
+        "name": "詳細設計（貸出上限）",
+        "status": "review",
+        "start": "2026-10-14",
+        "end": "2026-10-23",
+        "owner": "設計担当",
+        "line": 5
+      },
+      {
+        "id": "W-05",
+        "phase": "dd",
+        "name": "詳細設計（延滞）",
+        "status": "hold",
+        "start": "2026-10-21",
+        "end": "2026-10-29",
+        "owner": "設計担当",
+        "line": 6
+      },
+      {
+        "id": "W-06",
+        "phase": "impl",
+        "name": "貸出上限の改修",
+        "status": "doing",
+        "start": "2026-10-26",
+        "end": "2026-11-03",
+        "owner": "開発担当",
+        "line": 7
+      },
+      {
+        "id": "W-07",
+        "phase": "impl",
+        "name": "延滞者の貸出制限",
+        "status": "doing",
+        "start": "2026-11-05",
+        "end": "2026-11-18",
+        "owner": "開発担当",
+        "line": 8
+      },
+      {
+        "id": "W-08",
+        "phase": "it",
+        "name": "観点表の作成",
+        "status": "doing",
+        "start": "2026-11-09",
+        "end": "2026-11-16",
+        "owner": "検証担当",
+        "line": 9
+      },
+      {
+        "id": "W-09",
+        "phase": "it",
+        "name": "試験ケースの作成",
+        "status": "todo",
+        "start": "2026-11-16",
+        "end": "2026-11-24",
+        "owner": "検証担当",
+        "line": 10
+      },
+      {
+        "id": "W-10",
+        "phase": "it",
+        "name": "結合テストの実施",
+        "status": "todo",
+        "start": "2026-11-25",
+        "end": "2026-12-09",
+        "owner": "検証担当",
+        "line": 11
+      },
+      {
+        "id": "W-11",
+        "phase": "rel",
+        "name": "リリース判断",
+        "status": "todo",
+        "start": "2026-12-14",
+        "end": "2026-12-18",
+        "owner": "PM",
+        "line": 12
+      }
+    ],
+    "approvals": [
+      {
+        "rule": "R2",
+        "status": "差し戻し",
+        "who": "レビュー担当",
+        "when": "2026-10-20"
+      }
+    ],
+    "statuses": [
+      {
+        "id": "todo",
+        "name": "未着手",
+        "tone": "none"
+      },
+      {
+        "id": "doing",
+        "name": "進行中",
+        "tone": "wait"
+      },
+      {
+        "id": "review",
+        "name": "レビュー中",
+        "tone": "wait"
+      },
+      {
+        "id": "hold",
+        "name": "保留",
+        "tone": "hole"
+      },
+      {
+        "id": "done",
+        "name": "完了",
+        "tone": "ok"
+      }
+    ],
+    "labels": {
+      "kinds": {
+        "W": "WBS のタスク",
+        "BD": "基本設計の章",
+        "DD": "詳細設計の節",
+        "Q": "未確認の項目",
+        "COMMIT": "ソースの変更",
+        "V": "観点",
+        "TC": "試験ケース",
+        "RUN": "試験の記録",
+        "F": "指摘",
+        "R": "再発防止"
+      },
+      "columns": {
+        "change": "改修後の対応",
+        "verifier": "確かめる人"
+      },
+      "workKinds": []
+    },
+    "links": [
+      {
+        "tool": "md-business",
+        "url": "md-business://open?repo=github.com/meta-taro/tadori&path={repopath}&line={line}&id={rowid}"
+      }
+    ],
+    "sources": [
+      {
+        "name": "指摘の台帳",
+        "url": "https://issues.example.com/lend-v12",
+        "locator": "",
+        "staleDays": 14
+      }
+    ],
+    "ruleGroups": [
+      {
+        "id": "visible",
+        "name": "見える化（カンペ・報告の書き方）",
+        "order": 1,
+        "color": "blue",
+        "scope": "team"
+      },
+      {
+        "id": "product",
+        "name": "プロダクト向け（工程ごとの判定）",
+        "order": 2,
+        "scope": "team"
+      },
+      {
+        "id": "agreement",
+        "name": "人とエージェントの間の約束",
+        "order": 3,
+        "color": "purple",
+        "scope": "team"
+      }
+    ],
+    "checkpoints": [
+      {
+        "id": "sheet-start",
+        "name": "試験書・作業に手を付ける前"
+      },
+      {
+        "id": "cases-written",
+        "name": "試験ケースを書いた"
+      },
+      {
+        "id": "before-judge",
+        "name": "判定の前"
+      },
+      {
+        "id": "before-post",
+        "name": "外へ出す前"
+      },
+      {
+        "id": "before-commit",
+        "name": "commit の前",
+        "nudge": "block",
+        "enter": "^git commit"
+      }
+    ]
+  },
+  "leaks": [
+    {
+      "rule": "R4",
+      "itemId": "DD-2.3",
+      "message": "DD-2.3「貸出上限の判定」の改修後の対応が空（詳細設計の節に改修後の対応（変わる／変わらない／未決）が書いてある）",
+      "fix": "ledger/items.tsv の DD-2.3 の行（6 行目）の「改修後の対応」列に書く",
+      "file": "ledger/items.tsv",
+      "line": 6,
+      "owner": "設計担当"
+    },
+    {
+      "rule": "R5",
+      "itemId": "Q-1",
+      "message": "Q-1「返却期限の祝日扱い」の確かめる人が空（未確認の項目に確かめる人が書いてある）",
+      "fix": "ledger/items.tsv の Q-1 の行（9 行目）の「確かめる人」列に書く",
+      "file": "ledger/items.tsv",
+      "line": 9,
+      "owner": "設計担当"
+    },
+    {
+      "rule": "R9",
+      "itemId": "TC-07",
+      "message": "TC-07「延滞中の人は借りられない」に試験の記録が紐づいていない（試験ケースに実施の記録がある）",
+      "fix": "ledger/items.tsv に試験の記録（RUN）の行を足し、その refs に TC-07 を書く",
+      "file": "ledger/items.tsv",
+      "line": 15,
+      "owner": "検証担当"
+    },
+    {
+      "rule": "R9",
+      "itemId": "TC-11",
+      "message": "TC-11「返却日を過ぎて返す」に試験の記録が紐づいていない（試験ケースに実施の記録がある）",
+      "fix": "ledger/items.tsv に試験の記録（RUN）の行を足し、その refs に TC-11 を書く",
+      "file": "qa/return-sheet.tsv",
+      "line": 5,
+      "rowId": "r0000000000a1",
+      "owner": "検証担当"
+    },
+    {
+      "rule": "R9",
+      "itemId": "r0000000000a2",
+      "message": "r0000000000a2「返却を取り消す」に試験の記録が紐づいていない（試験ケースに実施の記録がある）",
+      "fix": "ledger/items.tsv に試験の記録（RUN）の行を足し、その refs に r0000000000a2 を書く",
+      "file": "qa/return-sheet.tsv",
+      "line": 6,
+      "rowId": "r0000000000a2",
+      "owner": "検証担当"
+    },
+    {
+      "rule": "R12",
+      "itemId": "F-03",
+      "message": "F-03「また延滞中に借りられた（結合）」に再発防止が紐づいていない（指摘に再発防止がある）",
+      "fix": "ledger/items.tsv に再発防止（R）の行を足し、その refs に F-03 を書く",
+      "file": "ledger/items.tsv",
+      "line": 20,
+      "owner": "PM"
+    },
+    {
+      "rule": "R12",
+      "itemId": "F-04",
+      "message": "F-04「貸出の上限を超えて借りられた」に再発防止が紐づいていない（指摘に再発防止がある）",
+      "fix": "ledger/items.tsv に再発防止（R）の行を足し、その refs に F-04 を書く",
+      "file": "ledger/items.tsv",
+      "line": 21,
+      "owner": "PM"
+    },
+    {
+      "rule": "N91",
+      "itemId": "TC-07",
+      "message": "TC-07「延滞中の人は借りられない」のtitleに「延滞」が入っている（疑い・延滞の試験は境界日を書く）",
+      "fix": "ledger/items.tsv の TC-07 の行（15 行目）の「title」列を見直す。そのままでよいなら、節目の記録で「該当なし（na）」と理由を書く",
+      "file": "ledger/items.tsv",
+      "line": 15
+    }
+  ],
+  "checks": [
+    {
+      "when": "2026-10-20 15:30",
+      "who": "レビュー担当",
+      "what": "R2 · 基本設計書",
+      "where": "docs/basic-design.md",
+      "why": "基本設計の完了判定",
+      "how": "目視レビュー",
+      "result": "差し戻し"
+    },
+    {
+      "when": "2026-10-30 09:00",
+      "who": "エージェント",
+      "what": "R3 · 基本設計の章から詳細設計の節が出ている",
+      "where": "",
+      "why": "詳細設計の完了判定の前",
+      "how": "tadori check",
+      "result": "満たす"
+    },
+    {
+      "when": "2026-10-30 09:00",
+      "who": "エージェント",
+      "what": "R4 · 詳細設計の節に改修後の対応（変わる／変わらない／未決）が書いてある",
+      "where": "",
+      "why": "詳細設計の完了判定の前",
+      "how": "tadori check",
+      "result": "漏れ 2 件（DD-2.3・DD-3.2）"
+    },
+    {
+      "when": "2026-10-30 09:00",
+      "who": "エージェント",
+      "what": "R8 · 観点ごとに試験ケースがある",
+      "where": "",
+      "why": "詳細設計の完了判定の前",
+      "how": "tadori check",
+      "result": "満たす"
+    },
+    {
+      "when": "2026-10-30 09:00",
+      "who": "エージェント",
+      "what": "R9 · 試験ケースに実施の記録がある",
+      "where": "",
+      "why": "詳細設計の完了判定の前",
+      "how": "tadori check",
+      "result": "漏れ 2 件（TC-04・TC-07）"
+    }
+  ],
+  "checkpointLog": [
+    {
+      "run": "20261028100000-1",
+      "when": "2026-10-28 10:00:00",
+      "who": "エージェント",
+      "at": "cases-written",
+      "target": "W-05",
+      "ruleset": "a1b2c3d",
+      "rule": "N1",
+      "result": "ok",
+      "where": "docs/briefing.md:1",
+      "note": "",
+      "issue": ""
+    },
+    {
+      "run": "20261028100000-1",
+      "when": "2026-10-28 10:00:00",
+      "who": "エージェント",
+      "at": "cases-written",
+      "target": "W-05",
+      "ruleset": "a1b2c3d",
+      "rule": "N2",
+      "result": "ok",
+      "where": "docs/briefing.md:3",
+      "note": "",
+      "issue": ""
+    },
+    {
+      "run": "20261028100000-1",
+      "when": "2026-10-28 10:00:00",
+      "who": "エージェント",
+      "at": "cases-written",
+      "target": "W-05",
+      "ruleset": "a1b2c3d",
+      "rule": "*",
+      "result": "clear",
+      "where": "cases-written：該当ルール 2 件すべて OK（確かめた 2・該当なし 0）",
+      "note": "N1|N2",
+      "issue": ""
+    },
+    {
+      "run": "20261029170000-2",
+      "when": "2026-10-29 17:00:00",
+      "who": "エージェント",
+      "at": "before-post",
+      "target": "W-05",
+      "ruleset": "a1b2c3d",
+      "rule": "N1",
+      "result": "ok",
+      "where": "docs/briefing.md:1",
+      "note": "",
+      "issue": ""
+    },
+    {
+      "run": "20261029170000-2",
+      "when": "2026-10-29 17:00:00",
+      "who": "エージェント",
+      "at": "before-post",
+      "target": "W-05",
+      "ruleset": "a1b2c3d",
+      "rule": "N2",
+      "result": "fixed",
+      "where": "docs/briefing.md:4",
+      "note": "遅れの理由が無かった。理由と次の手を 1 行ずつ足した",
+      "issue": ""
+    },
+    {
+      "run": "20261029170000-2",
+      "when": "2026-10-29 17:00:00",
+      "who": "エージェント",
+      "at": "before-post",
+      "target": "W-05",
+      "ruleset": "a1b2c3d",
+      "rule": "*",
+      "result": "clear",
+      "where": "before-post：該当ルール 2 件中 1 件ミス（対応済み 1・未対応 0）",
+      "note": "N1|N2",
+      "issue": ""
+    },
+    {
+      "run": "20261030090000-3",
+      "when": "2026-10-30 09:00:00",
+      "who": "エージェント",
+      "at": "before-post",
+      "target": "W-04",
+      "ruleset": "a1b2c3d",
+      "rule": "N1",
+      "result": "open",
+      "where": "docs/briefing.md:1",
+      "note": "結論が 3 行目にあった。書いた人に確かめてから直す",
+      "issue": ""
+    },
+    {
+      "run": "20261030090000-3",
+      "when": "2026-10-30 09:00:00",
+      "who": "エージェント",
+      "at": "before-post",
+      "target": "W-04",
+      "ruleset": "a1b2c3d",
+      "rule": "N2",
+      "result": "na",
+      "where": "遅れていない",
+      "note": "",
+      "issue": ""
+    },
+    {
+      "run": "20261030090000-3",
+      "when": "2026-10-30 09:00:00",
+      "who": "エージェント",
+      "at": "before-post",
+      "target": "W-04",
+      "ruleset": "a1b2c3d",
+      "rule": "*",
+      "result": "open",
+      "where": "before-post：該当ルール 2 件中 1 件ミス（対応済み 0・未対応 1）",
+      "note": "N1|N2",
+      "issue": ""
+    }
+  ],
+  "checkpointSeen": [
+    {
+      "run": "20261028100000-1",
+      "rule": "N1",
+      "who": "レビュー担当",
+      "when": "2026-10-28T11:00+09:00"
+    }
+  ],
+  "members": [
+    {
+      "name": "設計担当",
+      "git": "sekkei",
+      "roles": [
+        "設計担当"
+      ]
+    },
+    {
+      "name": "検証担当",
+      "git": "",
+      "roles": [
+        "検証担当",
+        "レビュー担当"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "m1",
+      "who": "検証担当",
+      "section": "remain",
+      "text": "返却の検証シート No.2 が空",
+      "wbs": [],
+      "note": "理由：仕様の確認待ち / 見込み：10/23",
+      "origin": "manual",
+      "links": [
+        {
+          "label": "返却の検証シート",
+          "url": "https://example.com/sheets/return"
+        }
+      ],
+      "updated": "2026-10-21T09:10"
+    },
+    {
+      "id": "m2",
+      "who": "検証担当",
+      "section": "today",
+      "text": "観点表を見直した",
+      "wbs": [
+        "W-05"
+      ],
+      "origin": "manual",
+      "tag": "done",
+      "badges": [
+        {
+          "tone": "ok",
+          "text": "済み"
+        }
+      ],
+      "updated": "2026-10-21T10:00",
+      "checks": [
+        "20261028100000-1"
+      ],
+      "highlights": [
+        {
+          "kind": "key",
+          "anchor": "観点表"
+        }
+      ]
+    },
+    {
+      "id": "m3",
+      "who": "検証担当",
+      "section": "consult",
+      "text": "TC-07 の手順を誰が直すか",
+      "wbs": [],
+      "origin": "manual",
+      "tag": "wait",
+      "badges": [
+        {
+          "tone": "wait",
+          "text": "返事待ち"
+        }
+      ],
+      "updated": "2026-10-21T11:00",
+      "thread": "https://example.slack.com/archives/C000000/p1000000000000000",
+      "highlights": [
+        {
+          "kind": "note",
+          "anchor": "誰が直すか"
+        }
+      ]
+    },
+    {
+      "id": "m4",
+      "who": "設計担当",
+      "section": "next",
+      "text": "詳細設計の 3 章を書く",
+      "wbs": [],
+      "origin": "manual",
+      "tag": "plan",
+      "updated": "2026-10-21T17:00"
+    }
+  ],
+  "dailyFormat": {
+    "numbering": "per-section",
+    "wait_words": "確認中,返事待ち",
+    "remain_due": "見込み"
+  },
+  "recurring": [
+    {
+      "id": "r1",
+      "title": "朝会",
+      "days": "weekdays",
+      "start": "09:30",
+      "end": "09:45",
+      "kind": "meeting",
+      "where": "会議室 A"
+    },
+    {
+      "id": "r2",
+      "title": "昼休み",
+      "days": "weekdays",
+      "start": "12:00",
+      "end": "13:00",
+      "kind": "break"
+    },
+    {
+      "id": "r3",
+      "title": "週次の定例",
+      "days": "thu",
+      "start": "14:00",
+      "end": "15:00",
+      "kind": "meeting"
+    },
+    {
+      "id": "r4",
+      "title": "夕会",
+      "days": "mon-fri",
+      "start": "18:00",
+      "kind": "meeting"
+    }
+  ],
+  "calendarYaml": {
+    "events": [
+      {
+        "id": "e1",
+        "start": "09:00",
+        "end": "09:30",
+        "title": "試験の結果を読む",
+        "kind": "work",
+        "who": "検証担当"
+      },
+      {
+        "id": "e2",
+        "start": "10:00",
+        "end": "11:30",
+        "title": "観点表を書く",
+        "kind": "work",
+        "who": "検証担当"
+      },
+      {
+        "id": "e3",
+        "start": "15:30",
+        "end": "17:00",
+        "title": "画面の直し",
+        "kind": "work",
+        "who": "開発担当"
+      }
+    ],
+    "skip": []
+  },
+  "calendarFrom030": {
+    "skip": [],
+    "events": [
+      {
+        "id": "p1",
+        "start": "10:00",
+        "end": "11:00",
+        "title": "観点表を見直す",
+        "kind": "work",
+        "who": "検証担当"
+      },
+      {
+        "id": "m1",
+        "start": "16:00",
+        "end": "16:30",
+        "title": "臨時の打ち合わせ",
+        "kind": "meeting",
+        "note": "見積もりの確認"
+      }
+    ]
+  },
+  "wiki": {
+    "name": "test-accounts",
+    "title": "試験用アカウント",
+    "text": "# 試験用アカウント\n\n架空の見本です。パスワードは書かず、置き場所だけを書きます。\n\n| アカウント | 権限 | 環境 | パスワードの置き場所 |\n|---|---|---|---|\n| admin-test | 管理者 | 共通の開発環境 | チームの共有の金庫 |\n| staff-test | 一般 | 共通の開発環境 | チームの共有の金庫 |\n| admin-local | 管理者 | ローカル | 手元の .env（git に入れない） |\n\n- 管理者は貸出の取り消しができる。一般はできない\n- 試験の前に、貸出中の備品を 1 件作っておく\n"
+  },
+  "humanLogPlaces": [
+    {
+      "path": "notes",
+      "label": "打ち合わせの記録"
+    }
+  ],
+  "humanLogHits": {
+    "hits": [
+      {
+        "date": "2026-10-21",
+        "label": "打ち合わせの記録",
+        "file": "notes/2026-10-21.md",
+        "line": 3,
+        "text": "- TC-07 の手順は来週の版で直すと話した"
+      }
+    ],
+    "problems": []
+  },
+  "before": {
+    "findings": [
+      {
+        "item": {
+          "id": "F-02",
+          "kind": "F",
+          "title": "延滞中なのに借りられた（受入）",
+          "source": "指摘の台帳",
+          "refs": [
+            "TC-07"
+          ],
+          "fields": {
+            "change": "",
+            "verifier": ""
+          },
+          "file": "ledger/items.tsv",
+          "line": 17
+        },
+        "via": [
+          "TC-07",
+          "V-03"
+        ],
+        "preventions": [
+          {
+            "id": "R-01",
+            "kind": "R",
+            "title": "延滞の判定に境界日の試験を足す",
+            "source": "指摘の台帳",
+            "refs": [
+              "F-02"
+            ],
+            "fields": {
+              "change": "",
+              "verifier": ""
+            },
+            "file": "ledger/items.tsv",
+            "line": 19
+          }
+        ],
+        "rules": []
+      },
+      {
+        "item": {
+          "id": "FL-01",
+          "kind": "FL",
+          "title": "受入の前に延滞の境界日を試していなかった",
+          "source": "",
+          "refs": [
+            "F-02"
+          ],
+          "fields": {
+            "change": "",
+            "verifier": ""
+          },
+          "file": "ledger/items.tsv",
+          "line": 18
+        },
+        "via": [
+          "TC-07",
+          "V-03"
+        ],
+        "preventions": [],
+        "rules": [
+          {
+            "id": "N90",
+            "phase": "",
+            "kind": "note",
+            "from": "",
+            "to": "",
+            "field": "",
+            "label": "受入の前に、延滞の境界日（当日・翌日）の試験を流したかを書く",
+            "at": [
+              "cases-written"
+            ],
+            "source": "FL-01"
+          },
+          {
+            "id": "N91",
+            "phase": "it",
+            "kind": "forbidden",
+            "from": "TC",
+            "to": "",
+            "field": "title",
+            "label": "延滞の試験は境界日を書く",
+            "values": [
+              "延滞"
+            ],
+            "source": "FL-01"
+          }
+        ]
+      },
+      {
+        "item": {
+          "id": "F-03",
+          "kind": "F",
+          "title": "また延滞中に借りられた（結合）",
+          "source": "指摘の台帳",
+          "refs": [
+            "TC-07",
+            "R-01"
+          ],
+          "fields": {
+            "change": "",
+            "verifier": ""
+          },
+          "file": "ledger/items.tsv",
+          "line": 20
+        },
+        "via": [
+          "TC-07",
+          "V-03"
+        ],
+        "preventions": [],
+        "rules": []
+      },
+      {
+        "item": {
+          "id": "F-04",
+          "kind": "F",
+          "title": "貸出の上限を超えて借りられた",
+          "source": "review.csv:2",
+          "refs": [
+            "TC-07"
+          ],
+          "fields": {
+            "change": "",
+            "verifier": ""
+          },
+          "file": "ledger/items.tsv",
+          "line": 21
+        },
+        "via": [
+          "TC-07",
+          "V-03"
+        ],
+        "preventions": [],
+        "rules": []
+      }
+    ],
+    "missing": []
+  },
+  "repeat": [
+    {
+      "origin": {
+        "id": "F-02",
+        "kind": "F",
+        "title": "延滞中なのに借りられた（受入）",
+        "source": "指摘の台帳",
+        "refs": [
+          "TC-07"
+        ],
+        "fields": {
+          "change": "",
+          "verifier": ""
+        },
+        "file": "ledger/items.tsv",
+        "line": 17
+      },
+      "preventions": [
+        {
+          "id": "R-01",
+          "kind": "R",
+          "title": "延滞の判定に境界日の試験を足す",
+          "source": "指摘の台帳",
+          "refs": [
+            "F-02"
+          ],
+          "fields": {
+            "change": "",
+            "verifier": ""
+          },
+          "file": "ledger/items.tsv",
+          "line": 19
+        }
+      ],
+      "rules": [],
+      "repeats": [
+        {
+          "item": {
+            "id": "FL-01",
+            "kind": "FL",
+            "title": "受入の前に延滞の境界日を試していなかった",
+            "source": "",
+            "refs": [
+              "F-02"
+            ],
+            "fields": {
+              "change": "",
+              "verifier": ""
+            },
+            "file": "ledger/items.tsv",
+            "line": 18
+          },
+          "via": [
+            "F-02"
+          ]
+        },
+        {
+          "item": {
+            "id": "F-03",
+            "kind": "F",
+            "title": "また延滞中に借りられた（結合）",
+            "source": "指摘の台帳",
+            "refs": [
+              "TC-07",
+              "R-01"
+            ],
+            "fields": {
+              "change": "",
+              "verifier": ""
+            },
+            "file": "ledger/items.tsv",
+            "line": 20
+          },
+          "via": [
+            "R-01"
+          ]
+        }
+      ]
+    }
+  ]
+}

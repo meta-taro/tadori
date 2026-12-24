@@ -1,0 +1,20 @@
+# その日の予定（tadori のカレンダー）。エージェントか人が書く。kind: work / meeting / break / other。skip はその日だけ開かない定例の名前
+events:
+  - id: e1
+    start: "09:00"
+    end: "09:30"
+    title: 試験の結果を読む
+    kind: work
+    who: 検証担当
+  - id: e2
+    start: "10:00"
+    end: "11:30"
+    title: 観点表を書く
+    kind: work
+    who: 検証担当
+  - id: e3
+    start: "15:30"
+    end: "17:00"
+    title: 画面の直し
+    kind: work
+    who: 開発担当

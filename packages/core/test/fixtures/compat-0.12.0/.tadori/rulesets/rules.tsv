@@ -1,0 +1,3 @@
+id	phase	kind	from	to	field	only	values	group	owner	label	at	source
+N90		note								受入の前に、延滞の境界日（当日・翌日）の試験を流したかを書く	cases-written	FL-01
+N91	it	forbidden	TC		title		延滞			延滞の試験は境界日を書く		FL-01

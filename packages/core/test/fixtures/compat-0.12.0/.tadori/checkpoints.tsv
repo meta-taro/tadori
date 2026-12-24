@@ -1,0 +1,6 @@
+id	name	nudge	enter
+sheet-start	試験書・作業に手を付ける前		
+cases-written	試験ケースを書いた		
+before-judge	判定の前		
+before-post	外へ出す前	notify	
+before-commit	commit の前	block	^git commit
