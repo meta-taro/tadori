@@ -1,5 +1,6 @@
 // ルールセット：1,000 行を超えても探せるように、探す欄・絞り込み・工程ごとの帯・少しずつ出す
 import { t } from './i18n.js'
+import { repeatHtml } from './past-findings.js'
 import { api, ApiError, esc, isApproved, ICON_INFO, isMine, kindLabel, messageOf, peopleOf, toastCommit, within, judgeBadge, personChips, sourcesOf } from './util.js'
 
 /** @typedef {import('./types').ProjectState} ProjectState */
@@ -300,7 +301,8 @@ export function renderRules(view, state, reload) {
     </div>
     <div class="cond rules-total" id="rules-total"></div>
     <div class="panel rules-list" id="rules-list"></div>
-    ${unruledFailuresHtml(state)}`
+    ${unruledFailuresHtml(state)}
+    <div id="rules-repeat-slot"></div>`
 
   const list = within(view, '#rules-list')
   const total = within(view, '#rules-total')
@@ -321,6 +323,7 @@ export function renderRules(view, state, reload) {
   }
   draw()
   bindRuleEditing(view, state, reload)
+  void drawRepeats(within(view, '#rules-repeat-slot'))
   // 打つたびに一覧だけ描き直す（欄ごと描き直すと、打っている途中で入力が切れる）
   const query = /** @type {HTMLInputElement} */ (within(view, '#rules-query'))
   query.addEventListener('input', () => { filters.query = query.value; shownCount.clear(); draw() })
@@ -332,6 +335,18 @@ export function renderRules(view, state, reload) {
     // 読み直しの口も渡す（渡さないと、絞り込みを替えたあとの保存で一覧が新しくならない）
     renderRules(view, state, reload)
   }))
+}
+
+/** 繰り返した漏れを読んで出す。読めなければ理由を出す（一覧の表示は止めない） */
+/** @param {HTMLElement} slot */
+async function drawRepeats(slot) {
+  try {
+    /** @type {{ groups: import('./types').RepeatGroup[] }} */
+    const { groups } = await api('/api/repeat')
+    slot.innerHTML = repeatHtml(groups)
+  } catch (error) {
+    slot.innerHTML = `<div class="note">${ICON_INFO}<span>${esc(messageOf(error))}</span></div>`
+  }
 }
 
 /** 足す・直す・消す（保存したら案件を読み直す。断られたら理由を欄に出し、一覧は変えない） */

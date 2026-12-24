@@ -3,6 +3,7 @@ import { t } from './i18n.js'
 import { api, chip, esc, ICON_INFO, idPill, kindLabel, messageOf, originHtml, toast, within, ICON_LINK, personChips } from './util.js'
 import { renderPicker } from './trace-picker.js'
 import { renderCheckpoints } from './view-checkpoints.js'
+import { beforeHtml } from './past-findings.js'
 
 /** @typedef {import('./types').ProjectState} ProjectState */
 /** @typedef {import('./types').TraceResult} TraceResult */
@@ -231,6 +232,7 @@ export async function renderTrace(view, state, startId) {
         <div class="trace-head"><h2>${start ? esc(t('Traced from {id} “{title}”', { title: start.title })).replace('{id}', () => `<span class="big-id">${esc(start.id)}</span>`) : esc(t('Trace result'))}</h2>${start ? `<button type="button" class="btn-ghost" id="copy-link" title="${esc(t('A link that opens this result (to share in a meeting)'))}">${ICON_LINK}<span>${esc(t('Copy link'))}</span></button>` : ''}</div>
         <div id="trace-summary"></div>
         <div id="trace-lessons"></div>
+        <div id="trace-before"></div>
         <div class="story-path" id="story"><div class="cond">${esc(startId ? t('Loading…') : t('Choose the row to start from on the left'))}</div></div>
         <div class="verdict"><span>${esc(t('A person decides where on this line the gap was. Once you have checked, record it in the check log as a human row.'))}</span></div>
       </section>
@@ -254,5 +256,12 @@ export async function renderTrace(view, state, startId) {
     within(view, '#trace-lessons').innerHTML = lessonsHtml(result)
   } catch (error) {
     within(view, '#story').innerHTML = `<div class="note">${ICON_INFO}<span>${esc(messageOf(error))}</span></div>`
+    return
+  }
+  // 手を付ける前に読む過去（読めなくても、辿った結果は消さずに理由だけ出す）
+  try {
+    within(view, '#trace-before').innerHTML = beforeHtml(await api(`/api/before/${encodeURIComponent(startId)}`), startId)
+  } catch (error) {
+    within(view, '#trace-before').innerHTML = `<div class="note">${ICON_INFO}<span>${esc(messageOf(error))}</span></div>`
   }
 }

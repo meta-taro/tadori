@@ -62,8 +62,8 @@
           <tr><td>3. 実際の案件 2 件で回す</td><td>残り</td><td>人の手が要る</td></tr>
           <tr><td>Windows のインストーラーの署名</td><td>残り</td><td>人の手が要る（署名の審査）</td></tr>
           <tr><td>最後の 0.x から 1.0 への自動更新を実機で確かめる</td><td>残り</td><td>人の手が要る</td></tr>
-          <tr><td>改修に手を付ける前に読む過去の指摘（<code>tadori before</code>）</td><td>済み</td><td>画面の外（CLI と MCP の試験・見本の案件で <code>tadori before DD-3.2</code> の出力）</td></tr>
-          <tr><td>同じ漏れの繰り返しを見る（<code>tadori repeat</code>）</td><td>済み</td><td>画面の外（CLI と MCP の試験・見本の案件に繰り返しの指摘を 1 行足して <code>tadori repeat</code> の出力）</td></tr>
+          <tr><td>改修に手を付ける前に読む過去の指摘（<code>tadori before</code>）</td><td>済み</td><td>画面の「つながりを辿る」で、見本の案件の TC-07 から辿ると、手を付ける前に読む過去の指摘 F-02 と再発防止が無いことが出る（CLI と MCP でも同じ）</td></tr>
+          <tr><td>同じ漏れの繰り返しを見る（<code>tadori repeat</code>）</td><td>済み</td><td>画面の「ルールセット」の下に、繰り返した漏れを最初の指摘ごとに再発防止と並べて出す（CLI と MCP でも同じ）</td></tr>
           <tr><td>ほかの台帳から取り込む（<code>tadori import</code>）</td><td>途中</td><td>手元の CSV・TSV からは済み、画面の外（CLI の試験・見本の案件に架空の指摘メモを置いて下見と書き込みの出力）。課題管理やコードレビューから直接取り込む形は、認証の持ち方が決まるまで残り</td></tr>
           <tr><td>Node.js を同梱した版</td><td>残り</td><td>いまは同梱しない。Node の無い PC で使う人が 1 人でも出たら始める（固めた Node が約 20 MB 増え、配る物が 6〜10 倍になるため）</td></tr>
         </tbody>

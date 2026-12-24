@@ -971,6 +971,42 @@ test.describe('ルールを画面から足す・直す・消す', () => {
     await page.unrouteAll({ behavior: 'ignoreErrors' })
   })
 
+  test('繰り返した漏れが無ければ、ルールの画面の下に無いと出す', async ({ page }) => {
+    await page.goto('/#rules')
+    const section = page.locator('#rules-repeat')
+    await expect(section.locator('h2')).toHaveText('繰り返した漏れ')
+    await expect(section).toContainText('繰り返した指摘はありません')
+  })
+
+  test('繰り返した漏れは、最初の指摘の下に繰り返しと再発防止を並べ、どれも辿る画面へ行ける', async ({ page }) => {
+    const item = (id: string, kind: string, title: string, refs: string[] = []) => ({ id, kind, title, source: '', refs, fields: {} })
+    await page.route('**/api/repeat', route => route.fulfill({ json: { groups: [{
+      origin: item('F-02', 'F', '延滞中なのに借りられた（受入）'),
+      preventions: [item('R-01', 'R', '延滞の判定を試験に足す', ['F-02'])],
+      rules: [],
+      repeats: [{ item: item('F-09', 'F', 'また延滞中に借りられた（試験用）', ['R-01']), via: ['R-01'] }],
+    }] } }))
+    await page.goto('/#rules')
+    const section = page.locator('#rules-repeat')
+    await expect(section).toContainText('1 回繰り返した')
+    await expect(section).toContainText('再発防止：R-01 延滞の判定を試験に足す')
+    await expect(section).toContainText('（つながり：R-01）')
+    await expect(section).toHaveCSS('padding-left', '16px')
+    await section.getByRole('link', { name: 'F-09' }).click()
+    await expect(page).toHaveURL(/#trace-F-09$/)
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+  })
+
+  test('辿る画面で、改修の行から下流に出た過去の指摘と、再発防止が無いことを出す', async ({ page }) => {
+    await page.goto('/#trace-TC-07')
+    const section = page.locator('#trace-before-list')
+    await expect(section).toContainText('TC-07 に手を付ける前に読む過去の指摘 1 件')
+    await expect(section).toContainText('F-02')
+    await expect(section).toContainText('再発防止の行はまだありません')
+    await section.getByRole('link', { name: 'F-02' }).click()
+    await expect(page).toHaveURL(/#trace-F-02$/)
+  })
+
   test('知らない種類のルールなど、保存できないときは理由を出し、一覧は変えない', async ({ page }) => {
     await page.goto('/#rules')
     await page.getByRole('button', { name: 'ルールを足す' }).click()

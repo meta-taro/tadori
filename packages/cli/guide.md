@@ -289,9 +289,9 @@ Notes that people and agents keep together: test accounts, local and shared deve
 | Daily progress | `#daily` | Each person's day: today, the next working day, things to discuss, ledger upkeep and what is left, as text to read out and as a tree per issue (topic: daily) |
 | Calendar | `#calendar` | The week and month of events and regular meetings; people add, edit and remove events here. `#calendar-2026-09-24` opens a day |
 | My wiki | `#wiki` | The project's notes in `.tadori/wiki/` (topic: wiki). `#wiki-<name>` opens a page |
-| Rulesets | `#rules` | The rules by category, with how often each checkpoint found a miss in the last 30 days (topic: rules) |
+| Rulesets | `#rules` | The rules by category, with how often each checkpoint found a miss in the last 30 days (topic: rules). Below them, failures without a rule and the findings that came back (the same as `repeat`) |
 | Check log | `#log` | Checkpoint records and the check log, with a signal per rule and **Seen** for people (topic: checkpoint). `#log-<record ID>` opens a record, `#log?issue=<ID>` narrows to an issue |
-| Trace | `#trace` | One ledger row and everything linked to it, up and down, with the source of truth. `#trace-<ID>` starts from that row |
+| Trace | `#trace` | One ledger row and everything linked to it, up and down, with the source of truth. `#trace-<ID>` starts from that row. If there are past findings to read before changing that row (the same as `before`), they are listed with their preventive rows |
 | Document versions | `#doc` | The git history of a document named in the ledger's `source`, and the diff between two versions. `#doc-<path>` opens a document |
 | Projects | `#projects` | Projects opened on this PC; open another one from here |
 | Settings | `#settings` | Phases and WBS statuses of the project, and the look of the screen on this PC (color scheme) |

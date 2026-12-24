@@ -10,7 +10,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path'
 import {
-  appendSeen, langOf, ProjectLoadError, removeRule, saveRule, saveSettings, saveTaskStatus, t, trace, validatePhases, validateStatuses, withLang, WriteRefused,
+  appendSeen, beforeChange, langOf, ProjectLoadError, removeRule, repeatedFindings, saveRule, saveSettings, saveTaskStatus, t, trace, validatePhases, validateStatuses, withLang, WriteRefused,
   type Lang, type Phase, type RuleInput, type StatusDef,
 } from '@tadori/core'
 import { loadState, localToday } from './state.js'
@@ -465,6 +465,21 @@ async function route(options: ServerOptions, port: number, notifier: ChangeNotif
     const result = trace(project, safeDecode(traceMatch[1] ?? ''))
     if (!result) throw new HttpError(404, t('That ID is not in the ledger'))
     return sendJson(res, 200, result)
+  }
+
+  // 改修の前に読む過去（MCP の before と同じもの）。つながりは台帳に書いた ID だけで決める
+  const beforeMatch = url.pathname.match(/^\/api\/before\/([^/]+)$/)
+  if (req.method === 'GET' && beforeMatch) {
+    const { project } = await loadState(dir, today)
+    const result = beforeChange(project, [safeDecode(beforeMatch[1] ?? '')])
+    if (result.missing.length) throw new HttpError(404, t('That ID is not in the ledger'))
+    return sendJson(res, 200, result)
+  }
+
+  // 繰り返した漏れ（MCP の repeat と同じもの）。効いていたかは人が決める
+  if (req.method === 'GET' && url.pathname === '/api/repeat') {
+    const { project } = await loadState(dir, today)
+    return sendJson(res, 200, { groups: repeatedFindings(project) })
   }
 
   // ルールを画面から足す・直す・消す（形と ID は核が確かめる。読めなくなる書き方は元に戻して断る）

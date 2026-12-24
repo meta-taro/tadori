@@ -122,6 +122,25 @@ describe('GET /api/trace/:id', () => {
   })
 })
 
+describe('GET /api/before/:id', () => {
+  test('改修の行から下流に出た過去の指摘と、その再発防止とルールを返す', async () => {
+    const result = await (await fetch(`${base}/api/before/TC-07`)).json()
+    expect(result.findings.map((f: { item: { id: string } }) => f.item.id)).toEqual(['F-02'])
+    expect(result.findings[0].via).toContain('TC-07')
+    expect(result.findings[0].preventions).toEqual([])
+  })
+
+  test('無い ID は 404', async () => {
+    expect((await fetch(`${base}/api/before/NOPE`)).status).toBe(404)
+  })
+})
+
+describe('GET /api/repeat', () => {
+  test('refs で前の指摘につないだ指摘が無ければ、空の一覧を返す', async () => {
+    expect(await (await fetch(`${base}/api/repeat`)).json()).toEqual({ groups: [] })
+  })
+})
+
 /** fetch では Host を変えられないので、node:http で送る */
 function rawRequest(path: string, headers: Record<string, string>, method = 'GET', body = ''): Promise<number> {
   const port = (server.address as AddressInfo).port

@@ -24,6 +24,9 @@ export type CommitResult = import('../../core/src/infrastructure/git.js').Commit
 // つながりを辿った結果（/api/trace が返す形）
 export type TraceResult = import('../../core/src/usecase/trace.js').TraceResult
 export type TraceStep = TraceResult['steps'][number]
+// 改修の前に読む過去（/api/before）と、繰り返した漏れ（/api/repeat の groups）
+export type BeforeResult = import('../../core/src/usecase/before.js').BeforeResult
+export type RepeatGroup = import('../../core/src/usecase/repeat.js').RepeatGroup
 // エージェントが専用カーソルで画面を操作する指示（/api/events の agent で届く形）
 export type AgentAction = import('../../cli/src/agent.js').AgentAction
 // 新しい版があるか（/api/update が返す形）
