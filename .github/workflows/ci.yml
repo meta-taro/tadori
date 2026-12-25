@@ -32,6 +32,9 @@ jobs:
       - name: 型を確かめる
         run: pnpm -r --filter '!@tadori/desktop' typecheck
 
+      - name: 公開してはいけない語とコメントの検査そのもののテスト
+        run: pnpm test:guards
+
       - name: 単体のテスト
         run: pnpm -r --filter '!@tadori/desktop' test
 

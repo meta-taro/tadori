@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 // 架空の見本の案件（備品貸出アプリ 改修 v1.2）で、画面の振る舞いを確かめる。
 // 見た目の細部ではなく、人が使うときに困ること（動かない帯・押せないリンク・はみ出す札）を見る。
 
-/** エージェントの指示を画面へ送る（MCP の screen と同じ口） */
+/** エージェントの命令を画面へ送る（MCP の screen と同じ口） */
 async function agent(page: Page, body: Record<string, unknown>): Promise<void> {
   const res = await page.request.post('/api/agent', { headers: { 'x-tadori': '1', 'content-type': 'application/json' }, data: body })
   expect(res.ok()).toBe(true)

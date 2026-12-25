@@ -3,5 +3,5 @@
 # 有効にするには（このリポジトリで 1 回だけ）: git config core.hooksPath .githooks
 set -euo pipefail
 bash .github/scripts/oss-placement-check.sh
-OSS_DENY_WORDS="${OSS_DENY_WORDS:-$(bash .githooks/deny-words.sh)}" bash .github/scripts/oss-privacy-check.sh
+OSS_REQUIRE_DENY_WORDS=1 OSS_DENY_WORDS="${OSS_DENY_WORDS:-$(bash .githooks/deny-words.sh)}" bash .github/scripts/oss-privacy-check.sh
 pnpm -s verify

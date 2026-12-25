@@ -25,7 +25,7 @@ set -uo pipefail
 # 画面（GitHub の Merge ボタン）で作られる commit は、author は本人の noreply だが、
 # **committer は GitHub 自身**（`GitHub <noreply@github.com>`）になる。
 # これは個人のアドレスではなく web-flow の識別子なので、**このアドレス 1 個だけ**通す
-# （`github.com` ドメイン全体ではない。2026-09-18、初めて PR を通した日に落ちた）。
+# （`github.com` ドメイン全体ではない）。
 ALLOWED_AUTHOR_RE="${OSS_ALLOWED_AUTHOR_EMAIL_REGEX:-(@users\.noreply\.github\.com|^noreply@github\.com)$}"
 # noreply@anthropic.com は AI エージェントの Co-Authored-By 用の no-reply アドレスで、
 # 個人ではない（§32 が止めたいのは実在の個人の名前とメール）。
@@ -51,8 +51,8 @@ mask_email() {
 #   "noreply@vendor.com" … そのアドレスだけを許可する（こちらのほうが穴が小さい）
 # 住所の形に当てはまるが、実体はファイル名であるもの。
 #
-# `128x128@2x.png` は住所の形にそのまま当てはまる（2026-09-07 に実際に出た。
-# アイコンを足した commit が、追加行でも commit message でも止まった）。
+# `128x128@2x.png` は住所の形にそのまま当てはまる（アイコンのファイル名が、
+# 追加行でも commit message でも引っかかる）。
 # **誤検出が続くと、検査そのものが信用されなくなる。**
 #
 # **本物の TLD と重なる拡張子は、ここに入れない**（`md` `sh` `rs` `py` `zip` `io` は
@@ -88,7 +88,7 @@ allowed_email() {
 # 走査の結果をファイルへ受け、**落ちたら止める**。
 #
 # `< <(awk ...)` は awk が死んでも気づけない。実際、`awk -v` に改行を渡して
-# awk が死んだのに、検査は「OK」で終わった（2026-09-06）。
+# awk が死んだのに、検査は「OK」で終わったことがある。
 # **安全網が黙って死ぬのがいちばん悪い。**
 scan_to() {
   local target="$1"
@@ -134,26 +134,16 @@ scan_emails() {
 # 日本語には語の区切りが無いので、既定は部分一致にしてある。
 # だが**英数字の短い語**をそのまま部分一致にすると、lock ファイルのような
 # 機械生成の文字列に偶然含まれて誤検出になる
-# （実際に `cpu: [ppc64]` の行が引っかかった。2026-09-07）。
+# （lock ファイルの `cpu: [ppc64]` のような行に当たる）。
 #
 # **誤検出が続くと、検査そのものが信用されなくなる。**
 # 英数字だけの語は前後が英数字でないことを求め、日本語を含む語は部分一致のまま。
 #
-# 正規表現は使わない。**禁止語に記号が入っていても壊れないため。**
+# 一覧の語は正規表現として読む（ドメインを `example[.]com` のように書くため）。
 scan_deny_words() {
   printf '%s\n' "$added" | awk -F'\t' -v self="$SELF_RE" -v wordsfile="$1" '
-    function alnum(c) { return (c >= "a" && c <= "z") || (c >= "0" && c <= "9") }
-    function bounded(hay, needle,   from, at, before, after) {
-      from = 1
-      while (1) {
-        at = index(substr(hay, from), needle)
-        if (at == 0) return 0
-        at = at + from - 1
-        before = (at == 1) ? "" : substr(hay, at - 1, 1)
-        after = substr(hay, at + length(needle), 1)
-        if (!alnum(before) && !alnum(after)) return 1
-        from = at + 1
-      }
+    function bounded(hay, re) {
+      return hay ~ ("(^|[^a-z0-9])(" re ")($|[^a-z0-9])")
     }
     BEGIN {
       n = 0
@@ -173,24 +163,10 @@ scan_deny_words() {
           if (bounded(lower, w[i])) print $1 "\t" $2 "\t" i
           continue
         }
-        if (index(lower, w[i]) > 0) print $1 "\t" $2 "\t" i
+        if (lower ~ w[i]) print $1 "\t" $2 "\t" i
       }
     }
   '
-}
-
-# 走査の結果をファイルへ受け、**落ちたら止める**。
-#
-# `< <(awk ...)` は awk が死んでも気づけない。実際、`awk -v` に改行を渡して
-# awk が死んだのに、検査は「OK」で終わった（2026-09-06）。
-# **安全網が黙って死ぬのがいちばん悪い。**
-scan_to() {
-  local target="$1"
-  shift
-  if ! "$@" > "$target"; then
-    note "NG [scanner-failed] 走査が失敗しました。**検査を通したことにしません。**"
-    fail=1
-  fi
 }
 
 # --- 範囲の解決 -------------------------------------------------------------
@@ -226,8 +202,15 @@ else
   note "INFO base を解決できないため commit 検査をスキップし、作業ツリー差分のみ検査します"
 fi
 
+# 一覧が空のまま「スキップ」で緑にすると、検査が無いのと同じになる。
+# 自分のリポジトリへの push と commit 前は OSS_REQUIRE_DENY_WORDS=1 で失敗にする。
+# fork からの PR は GitHub の仕様で secrets が渡らないので、そこだけはスキップを許す。
 if [ -z "$DENY_WORDS" ]; then
-  note "INFO OSS_DENY_WORDS が空のため禁止語検査はスキップします（fork からの PR では GitHub 仕様上 secrets が渡らず常に空になります）"
+  if [ "${OSS_REQUIRE_DENY_WORDS:-}" = "1" ]; then
+    note "NG [deny-words-empty] 禁止語の一覧が空です。手元は ~/.claude/deny-words.txt、CI は secrets の OSS_DENY_WORDS に置いてください"
+    exit 1
+  fi
+  note "INFO OSS_DENY_WORDS が空のため禁止語検査はスキップします（fork からの PR）"
 fi
 
 # --- 1. commit の author / committer（メール + 表示名） ---------------------
@@ -247,7 +230,7 @@ if [ -n "$RANGE" ]; then
         while IFS= read -r w; do
           i=$((i + 1))
           [ -z "$w" ] && continue
-          if printf '%s' "$n" | grep -qiF -- "$w"; then
+          if printf '%s' "$n" | grep -qiE -- "$w"; then
             note "NG [author-name] ${sha:0:8} : 表示名が禁止語 #$i に一致"
             fail=1
           fi
@@ -275,7 +258,7 @@ if [ -n "$RANGE" ]; then
       while IFS= read -r w; do
         i=$((i + 1))
         [ -z "$w" ] && continue
-        if printf '%s' "$msg" | grep -qiF -- "$w"; then
+        if printf '%s' "$msg" | grep -qiE -- "$w"; then
           note "NG [message-denyword] ${sha:0:8} : 禁止語 #$i に一致"
           fail=1
         fi

@@ -40,8 +40,10 @@ jobs:
       - name: 個人情報混入チェック
         env:
           # 実名などの禁止語は、リポジトリに置くとそれ自体が公開になるため secrets から渡す。
-          # 未設定なら禁止語検査はスキップされ、メール検査だけが走る。
+          # 自分のリポジトリの push と PR では、未設定なら失敗にする（空のまま緑にしないため）。
+          # fork からの PR は secrets が渡らないので、そこだけ禁止語検査をスキップする。
           OSS_DENY_WORDS: ${{ secrets.OSS_DENY_WORDS }}
+          OSS_REQUIRE_DENY_WORDS: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && '1' || '' }}
           OSS_ALLOWED_AUTHOR_EMAIL_REGEX: ${{ vars.OSS_ALLOWED_AUTHOR_EMAIL_REGEX }}
           OSS_ALLOWED_EMAIL_DOMAINS: ${{ vars.OSS_ALLOWED_EMAIL_DOMAINS }}
           BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
@@ -58,3 +60,15 @@ jobs:
             echo "全履歴と、追跡中の全ファイルを検査します"
           fi
           bash .github/scripts/oss-privacy-check.sh "$BASE_SHA" "$HEAD_SHA"
+
+      # GitHub の画面で merge・squash した commit は手元の commit-msg のフックを通らないので、ここで同じ検査をする。
+      - name: commit の文の検査（本文・出どころ・足したコメントの意図）
+        env:
+          OSS_DENY_WORDS: ${{ secrets.OSS_DENY_WORDS }}
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            BASE_SHA="$(git merge-base origin/main "$HEAD_SHA")"
+          fi
+          node .githooks/commit-msg.mjs --range "$BASE_SHA" "$HEAD_SHA"

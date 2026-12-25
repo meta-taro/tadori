@@ -43,7 +43,7 @@ pnpm --filter @tadori/desktop dev   # 窓が開き、案件のフォルダ（.ta
 紹介ページと画面の HTML は [html-validate](https://html-validate.org/) で検査します（`pnpm lint:html`・設定は `.htmlvalidate.mjs`）。`pnpm verify` の中で走るので、commit の前と出す前の両方で止まります。
 
 commit の前に型の検査・テスト・置き場所の検査、個人や委託先の名前の検査を走らせるには（このリポジトリで 1 回だけ）。
-名前の一覧は公開できないので、リポジトリの外の `~/.config/oss-guard/deny-words.txt` に 1 行 1 語で書きます:
+名前の一覧は公開できないので、リポジトリの外の `~/.claude/deny-words.txt`（か `~/.config/oss-guard/deny-words.txt`）に 1 行 1 語の正規表現で書きます。一覧が空なら commit も push も止まります。commit の文は、題の下に「なぜ要るか」の本文が要り、コメントを足したときは `コメントの意図:` の節に、コメント 1 つにつき「どのコメント → なぜ要るか」を 1 行書きます（`.githooks/commit-msg.mjs`）。Claude Code で開くと、書き込む前にも同じ一覧で止めます（`.claude/hooks/deny-write.mjs`）:
 
 ```bash
 git config core.hooksPath .githooks

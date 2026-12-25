@@ -40,7 +40,7 @@ Before tagging, run `pnpm release:check`. Besides the tests, it checks that this
 
 The HTML of the website and of the app screen is linted with [html-validate](https://html-validate.org/) (`pnpm lint:html`, settings in `.htmlvalidate.mjs`). It runs in `pnpm verify`, so before every commit and before shipping.
 
-To run the type check, tests, placement check and the personal/client-name check before every commit (once per clone). The name list cannot be public, so it lives outside the repository in `~/.config/oss-guard/deny-words.txt`, one word per line:
+To run the type check, tests, placement check and the personal/client-name check before every commit (once per clone). The name list cannot be public, so it lives outside the repository in `~/.claude/deny-words.txt` (or `~/.config/oss-guard/deny-words.txt`), one regular expression per line. If the list is empty, commits and pushes stop. A commit message needs a body that says why the change is needed, and when you add code comments it needs a `コメントの意図:` section with one line per comment saying why that comment is needed (`.githooks/commit-msg.mjs`). In Claude Code the same list is also checked before each file write (`.claude/hooks/deny-write.mjs`):
 
 ```bash
 git config core.hooksPath .githooks

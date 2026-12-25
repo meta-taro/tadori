@@ -128,7 +128,7 @@ export const JA_CLI: Readonly<Record<string, string>> = {
   'Send a JSON object': 'JSON のオブジェクトで渡してください',
   'No line {id} on {date}': '{date} に行 {id} はありません',
   'text cannot be empty (use daily_remove to delete the whole line)': '本文は空にできません（行ごと消すなら daily_remove を使ってください）',
-  // ---- agent.ts（画面の専用カーソルへの指示の誤り） ----
+  // ---- agent.ts（画面の専用カーソルへの命令の誤り） ----
   '{key} must be non-empty text': '{key} を文字で書いてください',
   'Send the instruction as a JSON object': '指示は JSON のオブジェクトで送ってください',
   'Unknown action: {action} (available: {list})': '知らない動きです：{action}（使えるのは {list}）',

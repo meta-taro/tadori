@@ -3,4 +3,9 @@
 # 試験導入している人へ届く前に、壊れたものを止めるため。
 set -e
 cd "$(git rev-parse --show-toplevel)"
+# 禁止語の一覧が空のまま検査を通すと、検査をしたことにならないので止める。
+if [ -z "$(bash .githooks/deny-words.sh)" ] && [ -z "${OSS_DENY_WORDS:-}" ]; then
+  echo "NG 禁止語の一覧が空です。~/.claude/deny-words.txt を置いてから push してください" >&2
+  exit 1
+fi
 pnpm -s release:check
